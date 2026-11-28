@@ -341,6 +341,7 @@ export class GenericOpenAIAdapter implements AIProvider {
     tools?: Tool[];
     extra?: Record<string, unknown>;
     signal?: AbortSignal;
+    onUsage?: (usage: { inputTokens?: number; outputTokens?: number }) => void;
   }): Promise<string> {
     const url = `${this._provider.baseUrl}${this._endpoint}`;
     const body = this._buildBody({
@@ -370,6 +371,15 @@ export class GenericOpenAIAdapter implements AIProvider {
       data = await res.json() as Record<string, unknown>;
     } catch {
       return "";
+    }
+    // Report provider-reported usage (F-07) so the pipeline can settle the
+    // budget against actual cost rather than the pre-flight estimate.
+    const usage = data.usage as Record<string, unknown> | undefined;
+    if (usage && params.onUsage) {
+      params.onUsage({
+        inputTokens: typeof usage.prompt_tokens === "number" ? usage.prompt_tokens : undefined,
+        outputTokens: typeof usage.completion_tokens === "number" ? usage.completion_tokens : undefined,
+      });
     }
     const choices = data.choices as Array<Record<string, unknown>> | undefined;
     if (!choices?.length) return "";

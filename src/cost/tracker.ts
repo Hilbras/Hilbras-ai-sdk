@@ -42,10 +42,20 @@ export class BudgetTracker {
   }
 
   /**
-   * Estimate cost before execution.
+   * Default output-token allowance used when a caller does not supply one.
+   * Chosen to be conservative enough that output-heavy models are not
+   * systematically under-reserved, without making every short reply look
+   * expensive. Override via `BudgetConfig.estimatedOutputTokens`.
    */
-  estimate(model: string, provider: string, inputTokens: number, outputTokens: number): number {
-    const result = estimateCost(inputTokens, outputTokens, provider, model);
+  static readonly DEFAULT_ESTIMATED_OUTPUT_TOKENS = 256;
+
+  /**
+   * Estimate cost before execution. When `outputTokens` is omitted, the
+   * configured `estimatedOutputTokens` allowance (or the default) is used.
+   */
+  estimate(model: string, provider: string, inputTokens: number, outputTokens?: number): number {
+    const assumedOutput = outputTokens ?? this._budget.estimatedOutputTokens ?? BudgetTracker.DEFAULT_ESTIMATED_OUTPUT_TOKENS;
+    const result = estimateCost(inputTokens, assumedOutput, provider, model);
     return result.totalCost;
   }
 

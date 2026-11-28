@@ -7,6 +7,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.0.0] - 2026-11-28
+
+Major release. Includes security hardening, cost-accounting corrections, tooling
+fixes and the breaking defaults from `ROADMAP-v4.0.0.md`. See
+`V4.0.0-PLAN.md` for the full plan and `AUDIT-2026-11-28.md` for the audit that
+motivated it.
+
+### Security
+
+- **SSRF: NAT64/SIIT IPv6 bypass closed.** `64:ff9b::/96` (NAT64) and
+  `::ffff:0:0/96` (SIIT) literals encoding loopback or cloud metadata
+  (`169.254.169.254`) previously passed both `validateBaseUrl()` and
+  `validateResolvedAddress()`. Embedded IPv4 addresses are now decoded from all
+  translation prefixes and checked against the existing private/link-local
+  ranges. Abbreviated mapped tails such as `::ffff:127.1` are also rejected.
+- **Optional DNS-resolution guard.** `validateResolvedHostname()` and
+  `client.addProviderFromCatalogStrict()` resolve a provider hostname and
+  validate every returned address before registration. The `node:dns` import is
+  dynamic so browser bundles stay clean.
+- **Browser credential isolation.** Environment-backed credentials now refuse
+  to resolve in browser-like runtimes. Pass an explicit per-request key there.
+- **Secure route-handler default.** `trustClientFields` now defaults to `false`
+  on the Next.js handler family, matching the Astro/Remix handlers.
+
+### Fixed
+
+- **Budget accounting undercounted unary requests.** Pre-flight estimates now
+  reserve a configurable output-token allowance (default 256), and adapters
+  that report usage feed actual input/output tokens into budget settlement.
+  For output-heavy models the old behaviour undercounted by ~4.8×.
+- **Provider IDs are case-insensitive.** Registering `"openai"` and calling
+  `complete({ provider: "openai" })` now resolve the same provider as
+  `"OpenAI"` (issue #121).
+- **`check:docs` false failures.** The script now checks the compiler's exit
+  status instead of treating npm's stderr notices as a compile failure.
+
+### Changed (breaking)
+
+- `trustClientFields` defaults to `false` in all framework handler families.
+  Set `true` explicitly to keep the v3 behaviour.
+- Request signing defaults to profile `v2`. Set `profile: "v1"` explicitly to
+  interoperate with existing v1 verifiers.
+- `RequestSigner.signAsync()` is the portable WebCrypto-backed signing API.
+  Sync `sign()` remains available for Node-compatible runtimes.
+- Unary `complete()` now records provider-reported token usage when available;
+  `costReport()` totals will therefore be higher and more accurate for
+  output-heavy models.
+
+### Added
+
+- Agent tool arguments are validated against each tool's declared JSON Schema
+  before execution.
+- New `estimatedOutputTokens` budget option.
+
+---
+
 ## [3.8.1] - 2026-11-12
 
 A patch release for a denial-of-service fix. Code scanning was enabled on this

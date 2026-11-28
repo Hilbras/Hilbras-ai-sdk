@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.8.1-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-4.0.0-blue" alt="version">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license">
   <img src="https://img.shields.io/badge/node-%3E%3D18-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/types-strict-blueviolet" alt="types">
-  <img src="https://img.shields.io/badge/tests-2078%20passing-brightgreen" alt="tests">
+  <img src="https://img.shields.io/badge/tests-2114%20passing-brightgreen" alt="tests">
   <img src="https://img.shields.io/badge/runtime%20deps-zero-brightgreen" alt="zero deps">
 </p>
 
@@ -15,7 +15,8 @@
 
 <p align="center">
   <strong>Provider-agnostic AI execution engine for TypeScript.</strong><br>
-  Streaming, tool calling, structured output, circuit breaker, retry, reasoning normalization, cost enforcement, plugin system, RBAC, SLA monitoring, A/B testing, and SSRF-safe provider registration — for OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, HuggingFace, Deepgram, ElevenLabs, Voyage AI, and Cohere Rerank. Zero runtime dependencies.
+  Streaming, tool calling, structured output, circuit breaker, retry, reasoning normalization, cost enforcement, plugin system, RBAC, SLA monitoring, A/B testing, and SSRF-safe provider registration — for OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, HuggingFace, Deepgram, ElevenLabs, Voyage AI, and Cohere Rerank. Zero runtime dependencies.<br>
+  13 named providers are implemented by 23 provider adapters (plus 2 shared helper modules).
 </p>
 
 ---
@@ -53,14 +54,17 @@ Application
         Groq         Ollama       Azure
 ```
 
-**Zero runtime dependencies.** Runs on Node 18+, Bun, Deno, VS Code extensions, and CLIs.
+**Zero runtime dependencies.** Verified on Node 22 and 24 in CI; the declared
+minimum is Node 18+.
 
 The root entry re-exports config loading and request signing, which import
 `node:fs` and `node:crypto`, so `import "@hilbras/sdk"` does not load in a
 browser bundle or an edge runtime without shimming those built-ins. Import the
 subpath entries (for example `@hilbras/sdk/adapters/openai`) where the root
-entry is too broad. Making the root entry portable is tracked as item 8 in
-[`ROADMAP-v4.0.0.md`](./ROADMAP-v4.0.0.md).
+entry is too broad. As of v4.0.0 the signer exposes an async WebCrypto path for
+browser-compatible runtimes; see [Request signing](docs/security.md). Bun and
+Deno are not yet covered by CI — use the subpath entries there and report any
+compatibility issues.
 
 ---
 
@@ -70,17 +74,14 @@ entry is too broad. Making the root entry portable is tracked as item 8 in
 npm install @hilbras/sdk
 ```
 
-### React (optional)
+For React bindings, install React itself (an optional peer dependency); the SDK
+package is the same:
 
 ```bash
-npm install @hilbras/sdk
+npm install @hilbras/sdk react react-dom
 ```
 
 ## Quick start
-
-```bash
-npm install @hilbras/sdk
-```
 
 ```typescript
 import { HilbrasClient } from "@hilbras/sdk";
@@ -540,7 +541,7 @@ import { exportTrainingData } from "@hilbras/sdk/fine-tune";
 ```bash
 npm install
 npm run build           # Compile TypeScript
-npm test                # Run the root test suite (2077 tests)
+npm test                # Run the root test suite (2114 tests)
 npm run typecheck:tests # Typecheck the tests (`tsc --noEmit` covers src only)
 npm run test:packages   # Build and test companion packages
 npm run test:watch      # Watch mode

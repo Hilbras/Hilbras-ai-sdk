@@ -6,17 +6,22 @@
  *
  * ## Signature profiles
  *
- * - **`"v1"` (default, deprecated).** The pre-v3.4.0 wire format, frozen so
+ * - **`"v2"` (default since v4.0.0).** The body digest, the key id, and a
+ *   per-request nonce are all bound into the canonical string.
+ * - **`"v1"` (opt-in, deprecated).** The pre-v3.4.0 wire format, frozen so
  *   existing verifiers keep working. Its canonical string covers the method,
  *   path, and the headers named in `config.headers`. The body digest is emitted
  *   as `x-content-sha256` but is **not** part of that canonical string, so a
  *   `v1` signature does not authenticate the body. `verify()` trusts a received
- *   digest header when `config.headers` names it. Do not use `v1` for new
- *   integrations.
- * - **`"v2"`.** The body digest, the key id, and a per-request nonce are all
- *   bound into the canonical string. `verify()` recomputes the digest from the
- *   received bytes and never trusts a received digest header, and a mismatched
- *   `x-hilbras-key-id` fails verification.
+ *   digest header when `config.headers` names it. Set `profile: "v1"` explicitly
+ *   to interoperate with an existing verifier; do not use it for new integrations.
+ *   `verify()` recomputes the digest from the received bytes and never trusts a
+ *   received digest header, and a mismatched `x-hilbras-key-id` fails verification.
+ *
+ * The signer uses WebCrypto (`crypto.subtle`) when available and falls back to
+ * `node:crypto` otherwise, so it works in browsers, edge runtimes, Bun and
+ * Deno as well as Node. `signAsync()` is the recommended API; sync `sign()`
+ * remains available where a WebCrypto fallback is not needed.
  *
  * Neither profile provides replay protection. Pair either with
  * {@link ReplayGuard}, or use `RequestSigner.verifyFresh()` which composes
@@ -125,7 +130,9 @@ export class RequestSigner {
       signatureHeader: config.signatureHeader ?? "x-hilbras-signature",
       keyIdHeader: config.keyIdHeader ?? "x-hilbras-key-id",
       algorithm: config.algorithm ?? "sha256",
-      profile: config.profile ?? "v1",
+      // v4.0.0: the secure profile is the default. v1 remains available for
+      // consumers that need to interoperate with the frozen wire format.
+      profile: config.profile ?? "v2",
       nonceHeader: (config.nonceHeader ?? "x-hilbras-nonce").toLowerCase(),
       contentDigestHeader: (config.contentDigestHeader ?? "x-hilbras-content-digest").toLowerCase(),
       now: config.now ?? (() => Date.now()),
@@ -184,6 +191,94 @@ export class RequestSigner {
     return createHmac(this._config.algorithm, this._config.secret)
       .update(signingString)
       .digest("hex");
+  }
+
+  /**
+   * Async signing path backed by WebCrypto (`crypto.subtle`) when available,
+   * falling back to the sync Node implementation. This produces byte-for-byte
+   * the same signature as `sign()` and is the recommended API for code that
+   * must also run in browsers, edge workers, Bun or Deno.
+   */
+  async signAsync(
+    url: string,
+    request: {
+      method?: string;
+      body?: SignableBody | FormData;
+      headers?: Record<string, string>;
+      timestamp?: string;
+      nonce?: string;
+    },
+  ): Promise<SignedRequest> {
+    const webcrypto = (globalThis as { crypto?: { subtle?: SubtleCrypto } }).crypto;
+    if (!webcrypto?.subtle) return this.sign(url, request);
+
+    const method = (request.method ?? "GET").toUpperCase();
+    const timestamp = request.timestamp ?? new Date(this._config.now()).toUTCString();
+    const parsed = new URL(url);
+    const path = parsed.pathname + parsed.search;
+
+    const hdrs: Record<string, string> = {};
+    for (const [key, value] of Object.entries(request.headers ?? {})) {
+      if (value !== undefined) hdrs[key.toLowerCase()] = value;
+    }
+    hdrs.date = timestamp;
+
+    const signable = isByteBody(request.body) ? request.body : undefined;
+    const digest = signable !== undefined ? await this._digestAsync(signable, webcrypto.subtle) : undefined;
+
+    let nonce: string | undefined;
+    if (this._config.profile === "v2") {
+      nonce = request.nonce ?? this._config.nonce();
+      hdrs[this._config.nonceHeader] = nonce;
+      if (digest !== undefined) hdrs[this._config.contentDigestHeader] = digest;
+    } else if (digest !== undefined) {
+      hdrs["x-content-sha256"] = digest;
+    }
+
+    const signingString = this._canonical({ method, path, headers: hdrs, digest, nonce });
+    const signature = await this._hmacAsync(signingString, webcrypto.subtle);
+
+    const signedHeaderKeys = [...this._config.headers].sort().join(" ");
+    const signatureInput =
+      `keyId="${this._config.keyId}",algorithm="${this._config.algorithm}",` +
+      `headers="${signedHeaderKeys}",profile="${this._config.profile}",signature="${signature}"`;
+
+    const outHeaders: Record<string, string> = { ...hdrs };
+    outHeaders[this._config.signatureHeader] = signature;
+    if (this._config.keyId) outHeaders[this._config.keyIdHeader] = this._config.keyId;
+
+    return { headers: outHeaders, signature, signatureInput };
+  }
+
+  private async _digestAsync(
+    body: SignableBody,
+    subtle: SubtleCrypto,
+  ): Promise<string> {
+    const bytes = typeof body === "string" ? new TextEncoder().encode(body) : new Uint8Array(body);
+    return this._hmacBytesAsync(bytes, subtle);
+  }
+
+  private async _hmacAsync(signingString: string, subtle: SubtleCrypto): Promise<string> {
+    return this._hmacBytesAsync(new TextEncoder().encode(signingString), subtle);
+  }
+
+  private async _hmacBytesAsync(bytes: Uint8Array, subtle: SubtleCrypto): Promise<string> {
+    // Node's algorithm names are lower-case without a dash ("sha256");
+    // WebCrypto expects "SHA-256". Accept both spellings.
+    const normalized = /^sha\d+$/i.test(this._config.algorithm)
+      ? this._config.algorithm.toUpperCase().replace(/^SHA(\d+)$/, "SHA-$1")
+      : this._config.algorithm.toUpperCase();
+    const key = await subtle.importKey(
+      "raw",
+      new TextEncoder().encode(this._config.secret),
+      { name: "HMAC", hash: normalized },
+      false,
+      ["sign"],
+    );
+    const signature = await subtle.sign("HMAC", key, bytes as BufferSource);
+    return Array.from(new Uint8Array(signature))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
   }
 
   /**

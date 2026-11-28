@@ -19,6 +19,15 @@ export class DefaultCredentialProvider implements CredentialProvider {
       case "explicit":
         return source.apiKey;
       case "environment": {
+        // v4.0.0: ambient environment credentials must never be read in a
+        // browser-like runtime. A bundled `process.env` shim could otherwise
+        // expose build-time secrets to every visitor; pass an explicit
+        // per-request credential in the browser instead.
+        if (typeof window !== "undefined" || typeof navigator !== "undefined") {
+          throw new Error(
+            "Environment credentials are not available in browser runtimes; pass the key explicitly",
+          );
+        }
         const value = process.env[source.variable];
         if (!value) {
           throw new Error(`Environment variable '${source.variable}' is not set`);

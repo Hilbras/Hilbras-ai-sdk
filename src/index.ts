@@ -199,6 +199,9 @@ export {
   normalizeHostname,
   validateUrlForTransport,
 } from "./security/url-guard.js";
+// v4.0.0: opt-in DNS-resolution SSRF preflight.
+export { validateResolvedHostname } from "./security/dns-guard.js";
+export type { DnsValidationResult } from "./security/dns-guard.js";
 
 // ─── OIDC Credentials ───────────────────────────────────────────────────────
 export { OidcCredentialProvider, OidcError, oidcSource } from "./credentials/oidc.js";

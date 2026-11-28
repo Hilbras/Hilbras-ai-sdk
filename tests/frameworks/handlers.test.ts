@@ -82,7 +82,13 @@ describe("createChatHandler", () => {
   });
 
   it("reports an unknown model as a real error status, not a 200 stream", async () => {
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    // v4: trustClientFields defaults to false, so opt in explicitly to test
+    // that a client-supplied (invalid) model is rejected by the provider.
+    const { POST } = createChatHandler({
+      provider: "openai",
+      model: "gpt-4o",
+      trustClientFields: true,
+    });
     const res = await POST(chatRequest({ ...userMessage, model: "no-such-model" }));
     expect(res.status).toBeGreaterThanOrEqual(400);
     const body = await res.json();

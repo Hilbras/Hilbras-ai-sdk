@@ -12,23 +12,48 @@ import { ProviderNotFoundError } from "../errors/index.js";
 export class ProviderRegistry {
   private _providers = new Map<string, ProviderConfig>();
 
+  /**
+   * Resolve a registered provider name case-insensitively.
+   *
+   * Provider names are canonical PascalCase in the catalog ("OpenAI",
+   * "Anthropic"), but requests routinely use the catalog id form ("openai").
+   * Matching both spellings avoids a confusing "Provider 'openai' not found"
+   * immediately after `addProviderFromCatalog("openai", ...)`.
+   * Exact matches win when two entries differ only by case.
+   */
+  private _resolveKey(name: string): string | undefined {
+    if (this._providers.has(name)) return name;
+    const lowered = name.toLowerCase();
+    for (const key of this._providers.keys()) {
+      if (key.toLowerCase() === lowered) return key;
+    }
+    return undefined;
+  }
+
   add(config: ProviderConfig): void {
     this._providers.set(config.name, cloneProviderConfig(config));
   }
 
   remove(name: string): boolean {
-    return this._providers.delete(name);
+    const key = this._resolveKey(name);
+    return key === undefined ? false : this._providers.delete(key);
+  }
+
+  /** Return the canonical registered name for a case-insensitive lookup. */
+  canonicalName(name: string): string | undefined {
+    return this._resolveKey(name);
   }
 
   get(name: string): ProviderConfig | undefined {
-    const config = this._providers.get(name);
+    const key = this._resolveKey(name);
+    const config = key === undefined ? undefined : this._providers.get(key);
     return config ? cloneProviderConfig(config) : undefined;
   }
 
   getOrThrow(name: string): ProviderConfig {
-    const config = this._providers.get(name);
+    const config = this.get(name);
     if (!config) throw new ProviderNotFoundError(name, this.list().map((c) => c.name));
-    return cloneProviderConfig(config);
+    return config;
   }
 
   list(): ProviderConfig[] {

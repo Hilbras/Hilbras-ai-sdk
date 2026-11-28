@@ -75,7 +75,10 @@ export function createChatHandler(options: ChatHandlerOptions) {
   });
 
   const limits = resolveLimits(options.limits);
-  const trustClientFields = options.trustClientFields ?? true;
+  // v4.0.0: secure default. A public route handler must not let a caller
+  // override the configured model, tools, sampling limits or step count
+  // unless the developer explicitly opts in.
+  const trustClientFields = options.trustClientFields ?? false;
 
   async function POST(req: Request): Promise<Response> {
     try {
@@ -179,7 +182,10 @@ export function createCompletionHandler(options: CompletionHandlerOptions) {
   });
 
   const limits = resolveLimits(options.limits);
-  const trustClientFields = options.trustClientFields ?? true;
+  // v4.0.0: secure default. A public route handler must not let a caller
+  // override the configured model, tools, sampling limits or step count
+  // unless the developer explicitly opts in.
+  const trustClientFields = options.trustClientFields ?? false;
 
   async function POST(req: Request): Promise<Response> {
     try {

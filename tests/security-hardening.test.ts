@@ -261,8 +261,10 @@ describe("oidcSource", () => {
 // ─── HMAC Request Signer ────────────────────────────────────────────────────
 
 describe("RequestSigner", () => {
+  // v4.0.0 defaults to profile v2; these legacy assertions exercise v1.
+  const v1 = { secret: "my-secret", profile: "v1" as const };
   it("signs a GET request", () => {
-    const signer = new RequestSigner({ secret: "my-secret" });
+    const signer = new RequestSigner(v1);
 
     const result = signer.sign("https://api.example.com/v1/models", {
       method: "GET",
@@ -274,7 +276,7 @@ describe("RequestSigner", () => {
   });
 
   it("signs a POST request with body", () => {
-    const signer = new RequestSigner({ secret: "my-secret" });
+    const signer = new RequestSigner(v1);
 
     const result = signer.sign("https://api.example.com/v1/chat", {
       method: "POST",
@@ -297,7 +299,7 @@ describe("RequestSigner", () => {
   });
 
   it("produces deterministic signatures", () => {
-    const signer = new RequestSigner({ secret: "my-secret" });
+    const signer = new RequestSigner(v1);
     const ts = "Mon, 17 Sep 2026 12:00:00 GMT";
 
     const r1 = signer.sign("https://api.example.com/v1/models", { method: "GET", timestamp: ts });
@@ -318,7 +320,7 @@ describe("RequestSigner", () => {
   });
 
   it("verify() validates a correct signature", () => {
-    const signer = new RequestSigner({ secret: "my-secret" });
+    const signer = new RequestSigner(v1);
     const ts = "Mon, 17 Sep 2026 12:00:00 GMT";
 
     const signed = signer.sign("https://api.example.com/v1/models", {
@@ -339,7 +341,7 @@ describe("RequestSigner", () => {
   });
 
   it("verify() rejects invalid signature", () => {
-    const signer = new RequestSigner({ secret: "my-secret" });
+    const signer = new RequestSigner(v1);
 
     const valid = signer.verify(
       "https://api.example.com/v1/models",
@@ -351,7 +353,7 @@ describe("RequestSigner", () => {
   });
 
   it("verify() rejects wrong URL", () => {
-    const signer = new RequestSigner({ secret: "my-secret" });
+    const signer = new RequestSigner(v1);
     const ts = "Mon, 17 Sep 2026 12:00:00 GMT";
 
     const signed = signer.sign("https://api.example.com/v1/models", {
@@ -376,7 +378,7 @@ describe("RequestSigner", () => {
   });
 
   it("signingMiddleware adds signature headers", async () => {
-    const signer = new RequestSigner({ secret: "my-secret" });
+    const signer = new RequestSigner(v1);
     const mw = signingMiddleware(signer);
 
     const initHeaders: Record<string, string> = {};

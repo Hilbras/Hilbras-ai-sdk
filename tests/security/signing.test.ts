@@ -21,29 +21,30 @@ const makeCtx = (body: string | FormData | undefined, headers: Record<string, st
   next: async () => new Response("ok", { status: 200 }),
 });
 
-describe("v1 profile is unchanged", () => {
+describe("v1 profile is unchanged (v4: opt-in via profile: 'v1')", () => {
   it("still emits x-content-sha256 for a string body", () => {
-    const signed = new RequestSigner({ secret: "s" }).sign(URL_, { method: "POST", body: BODY, timestamp: TS });
+    const signed = new RequestSigner({ secret: "s", profile: "v1" }).sign(URL_, { method: "POST", body: BODY, timestamp: TS });
     expect(signed.headers["x-content-sha256"]).toMatch(/^[a-f0-9]{64}$/);
     expect(signed.headers["x-hilbras-content-digest"]).toBeUndefined();
   });
 
   it("still produces a deterministic signature for a fixed timestamp", () => {
-    const signer = new RequestSigner({ secret: "s" });
+    const signer = new RequestSigner({ secret: "s", profile: "v1" });
     const a = signer.sign(URL_, { method: "POST", body: BODY, timestamp: TS });
     const b = signer.sign(URL_, { method: "POST", body: BODY, timestamp: TS });
     expect(a.signature).toBe(b.signature);
   });
 
   it("does not bind the body, which is why v2 exists", () => {
-    const signer = new RequestSigner({ secret: "s" });
+    const signer = new RequestSigner({ secret: "s", profile: "v1" });
     const a = signer.sign(URL_, { method: "POST", body: '{"a":1}', timestamp: TS });
     const b = signer.sign(URL_, { method: "POST", body: '{"b":2}', timestamp: TS });
     expect(a.signature).toBe(b.signature);
   });
 
-  it("exposes its profile", () => {
-    expect(new RequestSigner({ secret: "s" }).profile).toBe("v1");
+  it("exposes its profile — v4 defaults to v2, v1 is opt-in", () => {
+    expect(new RequestSigner({ secret: "s" }).profile).toBe("v2");
+    expect(new RequestSigner({ secret: "s", profile: "v1" }).profile).toBe("v1");
     expect(new RequestSigner({ secret: "s", profile: "v2" }).profile).toBe("v2");
   });
 });

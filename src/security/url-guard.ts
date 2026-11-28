@@ -152,11 +152,39 @@ function isUnspecifiedIPv4(normalized: string): boolean {
   return normalized === "0.0.0.0";
 }
 
+/**
+ * Expand an inet_aton-style abbreviated IPv4 tail inside an IPv6 literal.
+ *
+ * `::ffff:127.1` is a valid textual spelling of `::ffff:127.0.0.1`, but a
+ * strict four-octet parser rejects it. Expanding the tail here closes that
+ * bypass while leaving ordinary IPv6 input untouched.
+ */
+function expandAbbreviatedIPv4Tail(host: string): string {
+  const colon = host.lastIndexOf(":");
+  if (colon < 0) return host;
+  const tail = host.slice(colon + 1);
+  if (!tail.includes(".")) return host;
+
+  const parts = tail.split(".");
+  if (parts.length >= 4 || !parts.every((part) => /^\d{1,3}$/.test(part))) return host;
+  const nums = parts.map(Number);
+  if (nums.some((part) => part > 255)) return host;
+
+  let value: number;
+  if (parts.length === 1) value = nums[0];
+  else if (parts.length === 2) value = (nums[0] << 24) | nums[1];
+  else value = (nums[0] << 24) | (nums[1] << 16) | nums[2];
+
+  const dotted = `${(value >>> 24) & 0xff}.${(value >>> 16) & 0xff}.${(value >>> 8) & 0xff}.${value & 0xff}`;
+  return host.slice(0, colon + 1) + dotted;
+}
+
 /** Parse an IPv6 literal into eight 16-bit groups. */
 function parseIPv6(value: string): number[] | null {
   let host = value.startsWith("[") && value.endsWith("]") ? value.slice(1, -1) : value;
   if (host.includes("%")) host = host.split("%")[0];
   if (!host.includes(":")) return null;
+  host = expandAbbreviatedIPv4Tail(host);
 
   const doubleColon = host.indexOf("::");
   if (doubleColon !== host.lastIndexOf("::")) return null;
@@ -206,8 +234,70 @@ function isLoopbackIPv6(groups: number[]): boolean {
 }
 
 /**
- * Check if an IPv6 address is :: (unspecified), loopback, or an IPv4-mapped
- * address. Mapped and IPv4-compatible addresses must be checked as IPv4 too.
+ * Extract an embedded IPv4 address from translation-prefix IPv6 forms.
+ *
+ * Three RFC-defined prefixes carry an IPv4 address in their low 32 bits:
+ *
+ *   ::ffff:0:0/96  SIIT / IPv4-translated  (RFC 6052 §2.1)  e.g. ::ffff:0:127.0.0.1
+ *   ::ffff:0:0/96  IPv4-mapped             (RFC 4291)       e.g. ::ffff:127.0.0.1
+ *   64:ff9b::/96   NAT64 well-known prefix (RFC 6052 §2.2)  e.g. 64:ff9b::a9fe:a9fe
+ *
+ * Without decoding these, a literal such as `64:ff9b::a9fe:a9fe` (cloud
+ * metadata 169.254.169.254) passes the string-level guard, and a resolver
+ * returning `::ffff:0:127.0.0.1` passes the resolved-address guard.
+ */
+function embeddedIPv4FromIPv6(groups: number[]): string | null {
+  const high = groups.slice(0, 5);
+
+  // IPv4-mapped (::ffff:a.b.c.d) and SIIT-translated (::ffff:0:a.b.c.d).
+  // `::ffff:127.1` is already expanded by expandAbbreviatedIPv4Tail().
+  if (high.every((group) => group === 0) && groups[5] === 0xffff) {
+    return `${(groups[6] >> 8) & 0xff}.${groups[6] & 0xff}.${(groups[7] >> 8) & 0xff}.${groups[7] & 0xff}`;
+  }
+
+  // SIIT / IPv4-translated prefix ::ffff:0:0:0/96 (RFC 6052 §2.1, RFC 6145):
+  // groups[0..3] === 0, groups[4] === 0xffff, groups[5] === 0, IPv4 in 6..7.
+  // Note the `ffff` is one group earlier than in the IPv4-mapped form above.
+  if (
+    groups.slice(0, 4).every((group) => group === 0) &&
+    groups[4] === 0xffff &&
+    groups[5] === 0 &&
+    (groups[6] !== 0 || groups[7] !== 0)
+  ) {
+    return `${(groups[6] >> 8) & 0xff}.${groups[6] & 0xff}.${(groups[7] >> 8) & 0xff}.${groups[7] & 0xff}`;
+  }
+
+  // Generic IPv4-embedded addresses in the "low groups" position (the
+  // ::ffff:0:a.b.c.d spelling without the ffff group) — covered by the
+  // IPv4-compatible branch below as well, but be explicit here.
+  if (high.every((group) => group === 0) && groups[5] === 0 && (groups[6] !== 0 || groups[7] !== 0)) {
+    return `${(groups[6] >> 8) & 0xff}.${groups[6] & 0xff}.${(groups[7] >> 8) & 0xff}.${groups[7] & 0xff}`;
+  }
+
+  // NAT64 well-known prefix.
+  if (
+    groups[0] === 0x64 &&
+    groups[1] === 0xff9b &&
+    high.slice(2).every((group) => group === 0) &&
+    groups[5] === 0
+  ) {
+    return `${(groups[6] >> 8) & 0xff}.${groups[6] & 0xff}.${(groups[7] >> 8) & 0xff}.${groups[7] & 0xff}`;
+  }
+
+  // IPv4-compatible (deprecated but still parsed by some stacks): ::a.b.c.d,
+  // excluding :: and ::1 which are handled as special cases above.
+  if (high.every((group) => group === 0) && groups[5] === 0) {
+    return `${(groups[6] >> 8) & 0xff}.${groups[6] & 0xff}.${(groups[7] >> 8) & 0xff}.${groups[7] & 0xff}`;
+  }
+
+  return null;
+}
+
+/**
+ * Check if an IPv6 address is :: (unspecified), loopback, an IPv4-mapped /
+ * IPv4-translated / NAT64 address carrying a forbidden IPv4 address, or an
+ * IPv4-compatible address. Mapped/translated addresses must be checked as
+ * IPv4 against the same private/link-local ranges as plain IPv4 literals.
  */
 function isSpecialIPv6(normalized: string): boolean {
   const groups = parseIPv6(normalized);
@@ -215,9 +305,25 @@ function isSpecialIPv6(normalized: string): boolean {
   if (groups.every((group) => group === 0)) return true;
   if (isLoopbackIPv6(groups)) return true;
 
-  const mapped = groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff;
+  const embedded = embeddedIPv4FromIPv6(groups);
+  if (embedded) {
+    if (
+      isUnspecifiedIPv4(embedded) ||
+      isLoopbackIPv4(embedded) ||
+      isLinkLocalIPv4(embedded) ||
+      isCgnatIPv4(embedded) ||
+      isBenchmarkingIPv4(embedded) ||
+      isMulticastIPv4(embedded) ||
+      isPrivateIPv4(embedded)
+    ) {
+      return true;
+    }
+  }
+
+  // IPv4-compatible addresses (::a.b.c.d) were historically interpreted as
+  // IPv4 by dual-stack implementations; treat all of them as special.
   const compatible = groups.slice(0, 6).every((group) => group === 0) && groups[6] !== 0;
-  return mapped || compatible;
+  return compatible;
 }
 
 function isLinkLocalIPv6(normalized: string): boolean {

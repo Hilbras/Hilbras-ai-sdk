@@ -416,13 +416,14 @@ const client = new HilbrasClient({
 
 The controls above protect the SDK core. The framework handler factories are a
 separate trust boundary: they sit on a public HTTP route and turn a request body
-into a provider call. v3.5.0 adds three controls for that boundary, all optional
-and defaulting to the pre-3.5.0 behaviour.
+into a provider call. v3.5.0 added three optional controls for that boundary.
+**v4.0.0 changes the default for `trustClientFields` from `true` to `false` on
+the Next.js handler family** — see the [migration notes](CHANGELOG.md).
 
 | Control | Default | Protects |
 |---------|---------|----------|
 | `onRequest` | not set | Authentication and authorization. Runs after validation, before the provider call. |
-| `trustClientFields` | `true` (Next.js) / `false` (Astro, Remix) | Stops a caller overriding the model, tools, steps or sampling you configured. |
+| `trustClientFields` | `false` in v4 for all families (was `true` for Next.js in v3) | Stops a caller overriding the model, tools, steps or sampling you configured. |
 | `limits` | generous defaults | Bounds body size, message and tool count, and `maxSteps` / `maxTokens` / `temperature`. |
 
 ```ts
