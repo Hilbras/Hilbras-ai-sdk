@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.0.1] - 2026-11-28
+
+### Added
+
+- **`PinnedDnsTransport`** — opt-in transport that validates resolved addresses
+  at connection time using Node's `lookup` hook, closing the DNS-rebinding gap
+  between `validateResolvedHostname()` and socket creation. Node-only; other
+  runtimes can keep using `FetchTransport`.
+- Regression coverage for the pure UIProtocol stream parsers in the React,
+  Vue, Solid and Qwik bindings.
+
+---
+
 ## [4.0.0] - 2026-11-28
 
 Major release. Includes security hardening, cost-accounting corrections, tooling

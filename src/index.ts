@@ -109,6 +109,8 @@ export type { CostEvent, CostReport, BudgetConfig } from "./cost/types.js";
 export type { Transport, TransportRequestInit } from "./transport/transport.js";
 export { FetchTransport } from "./transport/fetch.js";
 export { WebSocketTransport } from "./transport/websocket.js";
+export { PinnedDnsTransport } from "./transport/pinned-dns-transport.js";
+export type { PinnedDnsTransportOptions } from "./transport/pinned-dns-transport.js";
 export { MiddlewareTransport } from "./transport/middleware-transport.js";
 
 // ─── Reliability ────────────────────────────────────────────────────────────
