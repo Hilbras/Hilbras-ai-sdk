@@ -87,6 +87,13 @@ export type { DefinedTool, ToolDefinition, ParameterSchema } from "./types/tool-
 
 // ─── Utilities ──────────────────────────────────────────────────────────────
 export { generateId, createIdGenerator, shortId } from "./utils/id.js";
+// Runtime detection gates credentials and portable code paths; exported so
+// callers can branch on the same signals the SDK uses.
+export {
+  isServerRuntime,
+  isBrowserRuntime,
+  hasAmbientEnvironment,
+} from "./utils/runtime.js";
 export {
   parseSSEStream,
   parseJsonEventStream,

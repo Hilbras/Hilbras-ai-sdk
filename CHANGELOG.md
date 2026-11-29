@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.0.4] - 2026-11-29
+
+### Fixed
+
+- **Environment credentials work on Node 21+ again.** The browser-isolation
+  guard added in 4.0.0 checked `typeof navigator !== "undefined"`. Node 21
+  added a global `navigator` (WHATWG-aligned), so that check was true on every
+  modern Node server and environment-variable credentials were rejected in the
+  one runtime meant to read them. Runtime detection now keys off
+  `process.versions.node | bun | deno` instead of incidental web globals, so
+  Node, Bun and Deno read the environment while browsers and web workers do
+  not. jsdom/happy-dom under Node still count as server-side, which keeps SSR
+  and test code working.
+- `process.env` reads are additionally guarded so a bundler's `process` shim
+  (which defines `process.env` but no `process.versions`) cannot be mistaken
+  for a host runtime.
+
+### Added
+
+- `isServerRuntime()`, `isBrowserRuntime()` and `hasAmbientEnvironment()` are
+  exported so callers branch on the same signals the SDK uses.
+
+---
+
 ## [4.0.3] - 2026-11-29
 
 ### Security

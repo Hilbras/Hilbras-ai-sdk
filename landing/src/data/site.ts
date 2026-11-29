@@ -23,7 +23,7 @@ export const site = {
     '23 provider adapters, streaming with real semantics, and guardrails that ship on by default. Zero runtime dependencies.',
 
   /** Must match the version published to npm. Checked by `npm run check:facts`. */
-  version: '4.0.3',
+  version: '4.0.4',
   /** Update by hand when the suite changes size; see the note above. */
   testCount: 2078,
   /** Counted from `src/adapters/*.ts` by `npm run check:facts`. */
