@@ -50,12 +50,29 @@ export class BudgetTracker {
   static readonly DEFAULT_ESTIMATED_OUTPUT_TOKENS = 256;
 
   /**
-   * Estimate cost before execution. When `outputTokens` is omitted, the
-   * configured `estimatedOutputTokens` allowance (or the default) is used.
+   * Estimate cost before execution.
+   *
+   * `outputTokens` should be the caller's declared bound (`maxTokens`) when
+   * they supplied one — that is the only figure that actually caps output.
+   * When omitted, the configured `estimatedOutputTokens` allowance is used.
+   *
+   * Note that a reservation is a pre-flight guess and a request can settle for
+   * more than it reserved when the provider emits more output than assumed, so
+   * `sessionBudget` bounds *decisions*, not billing. See docs/cost-and-budget.md.
    */
   estimate(model: string, provider: string, inputTokens: number, outputTokens?: number): number {
-    const assumedOutput = outputTokens ?? this._budget.estimatedOutputTokens ?? BudgetTracker.DEFAULT_ESTIMATED_OUTPUT_TOKENS;
-    const result = estimateCost(inputTokens, assumedOutput, provider, model);
+    const assumedOutput =
+      outputTokens ?? this._budget.estimatedOutputTokens ?? BudgetTracker.DEFAULT_ESTIMATED_OUTPUT_TOKENS;
+    // Distinct treatments, both required:
+    //   - non-finite (NaN/Infinity) would poison the running total, so fall back
+    //     to the default allowance;
+    //   - negative is a caller error that the documented contract maps to zero
+    //     cost, so clamp rather than substituting a default.
+    const safeOutput = Number.isFinite(assumedOutput)
+      ? Math.max(0, assumedOutput)
+      : BudgetTracker.DEFAULT_ESTIMATED_OUTPUT_TOKENS;
+    const safeInput = Number.isFinite(inputTokens) ? Math.max(0, inputTokens) : 0;
+    const result = estimateCost(safeInput, safeOutput, provider, model);
     return result.totalCost;
   }
 

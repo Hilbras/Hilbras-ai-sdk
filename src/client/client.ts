@@ -803,6 +803,7 @@ export class HilbrasClient implements AsyncDisposable {
       modelId,
       providerName,
       this._estimateTokens(messages.map((m) => m.content ?? "").join("")),
+      params.maxTokens,
     );
     yield* this._requestPipeline.runStream({
       requestId,
@@ -827,6 +828,7 @@ export class HilbrasClient implements AsyncDisposable {
         candidate.model,
         candidate.provider,
         this._estimateTokens(messages.map((m) => m.content ?? "").join("")),
+        params.maxTokens,
       ),
       getProviderTimeout: (provider) => this._registry.get(provider)?.timeout,
     });
@@ -885,6 +887,7 @@ export class HilbrasClient implements AsyncDisposable {
         modelId,
         providerName,
         this._estimateTokens(messages.map((m) => m.content ?? "").join("")),
+        params.maxTokens,
       );
       return this._requestPipeline.runComplete({
         requestId,
@@ -909,6 +912,7 @@ export class HilbrasClient implements AsyncDisposable {
           candidate.model,
           candidate.provider,
           this._estimateTokens(messages.map((m) => m.content ?? "").join("")),
+          params.maxTokens,
         ),
         getProviderTimeout: (provider) => this._registry.get(provider)?.timeout,
       }) as Promise<T>;
@@ -920,6 +924,7 @@ export class HilbrasClient implements AsyncDisposable {
         modelId,
         providerName,
         this._estimateTokens(messages.map((m) => m.content ?? "").join("")),
+        params.maxTokens,
       );
       return this._requestPipeline.runStructuredComplete({
         requestId,
@@ -949,6 +954,7 @@ export class HilbrasClient implements AsyncDisposable {
           candidate.model,
           candidate.provider,
           this._estimateTokens(messages.map((m) => m.content ?? "").join("")),
+          params.maxTokens,
         ),
         getProviderTimeout: (provider) => this._registry.get(provider)?.timeout,
       }) as Promise<T>;

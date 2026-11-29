@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.0.5] - 2026-11-29
+
+### Fixed
+
+- **Budget reservations now honour the caller's `maxTokens`.** Pre-flight
+  estimates assumed a flat 256 output tokens regardless of the request, so an
+  output-heavy call reserved far less than it could cost. A 900-in/900-out call
+  on `gpt-5.6-sol` reserves $0.0087 against a true $0.0216, and a
+  `sessionBudget` therefore admitted roughly 2.5x the spend it implied. The
+  request's declared `maxTokens` is now used as the reservation bound, falling
+  back to `budget.estimatedOutputTokens` only when it is absent.
+- Non-finite token counts (`NaN`, `Infinity`) can no longer poison the running
+  cost total; they fall back to the default allowance. Negative counts clamp to
+  zero, preserving the documented "negative tokens cost nothing" contract.
+
+### Documentation
+
+- `docs/cost-and-budget.md` now states plainly that a reservation is a
+  pre-flight guess: `perRequestBudget` is a true ceiling enforced before
+  dispatch, while `sessionBudget` tracks running totals that a request may
+  settle above. Set `maxTokens` (and `perRequestBudget`) when you need a
+  guaranteed ceiling.
+
+---
+
 ## [4.0.4] - 2026-11-29
 
 ### Fixed

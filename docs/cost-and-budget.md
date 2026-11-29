@@ -4,6 +4,28 @@
 atomic reservations. Every request — both `complete()` and `stream()` — is
 budgeted starting in v0.9.3.
 
+## Budgets bound decisions, not the bill
+
+A reservation is made *before* the request, from an estimate of
+`inputTokens + outputTokens`. Output length is unknown at that point, so the
+SDK reserves against a declared bound: the request's `maxTokens` when you set
+one, otherwise `budget.estimatedOutputTokens` (default 256). The request then
+settles against the provider's reported usage.
+
+Two consequences worth knowing:
+
+- **Set `maxTokens`.** It is the only figure that actually bounds output, and
+  it is what the reservation uses. A 900-in/900-out call on an output-heavy
+  model costs $0.0216; with no `maxTokens` the SDK reserves $0.0087 for it, so
+  `sessionBudget` admits about 2.5× more requests than the true spend. Passing
+  `maxTokens: 900` makes the reservation exact.
+- **`perRequestBudget` is a true ceiling** — a request whose *estimate* exceeds
+  it is refused before dispatch. `sessionBudget` and `totalActual` are running
+  totals, and a request can settle above its reservation. Treat
+  `sessionBudget` as a leak detector and cost-allocation signal, not a hard
+  financial cap; pair `perRequestBudget` with `maxTokens` when you need a
+  guaranteed ceiling.
+
 ## Quick start
 
 ```typescript
