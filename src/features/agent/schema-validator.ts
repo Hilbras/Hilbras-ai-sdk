@@ -16,19 +16,45 @@ export interface SchemaValidationResult {
 
 type JsonSchema = Record<string, unknown>;
 
+/**
+ * Maximum nesting depth validated before failing closed.
+ *
+ * Tool arguments come from model output, which an attacker can shape. Without
+ * a bound, a deeply nested payload overflows the call stack and takes down the
+ * agent loop (RangeError) instead of being rejected as bad input.
+ */
+const MAX_VALIDATION_DEPTH = 64;
+
 /** Validate a value against the declared JSON Schema subset. */
 export function validateAgainstSchema(value: unknown, schema: JsonSchema | undefined, path = "args"): SchemaValidationResult {
   const errors: string[] = [];
-  if (!schema || typeof schema !== "object") return { valid: true, errors };
+  validateNode(value, schema, path, 0, errors);
+  return { valid: errors.length === 0, errors };
+}
+
+function validateNode(
+  value: unknown,
+  schema: JsonSchema | undefined,
+  path: string,
+  depth: number,
+  errors: string[],
+): void {
+  if (depth > MAX_VALIDATION_DEPTH) {
+    errors.push(`${path}: nesting deeper than ${MAX_VALIDATION_DEPTH} levels`);
+    return;
+  }
+  if (!schema || typeof schema !== "object") return;
 
   const expectedType = schema.type;
   if (typeof expectedType === "string") {
     const actual = jsonType(value);
     if (actual !== expectedType && !(expectedType === "integer" && actual === "number")) {
-      return { valid: false, errors: [`${path}: expected ${expectedType}, got ${actual}`] };
+      errors.push(`${path}: expected ${expectedType}, got ${actual}`);
+      return;
     }
     if (expectedType === "integer" && typeof value === "number" && !Number.isInteger(value)) {
-      return { valid: false, errors: [`${path}: expected integer`] };
+      errors.push(`${path}: expected integer`);
+      return;
     }
   }
 
@@ -49,28 +75,28 @@ export function validateAgainstSchema(value: unknown, schema: JsonSchema | undef
     const properties = isRecord(schema.properties) ? schema.properties : {};
     const required = Array.isArray(schema.required) ? schema.required : [];
     for (const key of required) {
-      if (!(key in value)) errors.push(`${path}.${key}: required`);
+      if (!Object.prototype.hasOwnProperty.call(value, key)) errors.push(`${path}.${key}: required`);
     }
-    for (const [key, child] of Object.entries(properties)) {
-      if (key in value) {
-        const result = validateAgainstSchema(value[key], isRecord(child) ? child : undefined, `${path}.${key}`);
-        errors.push(...result.errors);
-      }
+    for (const key of Object.keys(properties)) {
+      if (!Object.prototype.hasOwnProperty.call(value, key)) continue;
+      const child = properties[key];
+      validateNode(value[key], isRecord(child) ? child : undefined, `${path}.${key}`, depth + 1, errors);
     }
     if (schema.additionalProperties === false) {
       for (const key of Object.keys(value)) {
-        if (!(key in properties)) errors.push(`${path}.${key}: additional property not allowed`);
+        if (!Object.prototype.hasOwnProperty.call(properties, key)) {
+          errors.push(`${path}.${key}: additional property not allowed`);
+        }
       }
     }
   }
 
   if (expectedType === "array" && Array.isArray(value) && isRecord(schema.items)) {
+    const itemSchema = schema.items;
     value.forEach((item, index) => {
-      errors.push(...validateAgainstSchema(item, schema.items as JsonSchema, `${path}[${index}]`).errors);
+      validateNode(item, itemSchema, `${path}[${index}]`, depth + 1, errors);
     });
   }
-
-  return { valid: errors.length === 0, errors };
 }
 
 function jsonType(value: unknown): string {

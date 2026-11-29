@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.0.2] - 2026-11-28
+
+### Security
+
+- **SSRF guard: 6to4 and Teredo IPv4-embedding bypass closed.** `2002:VVVV:VVVV::/48`
+  (6to4, RFC 3056) and `2001:0000::/32` (Teredo, RFC 4380) also carry an IPv4
+  address that a translation-capable host routes to. `[2002:a9fe:a9fe::]` reached
+  `169.254.169.254` exactly like the NAT64 form fixed in 4.0.0. Both prefixes are
+  now decoded and checked against the private/link-local ranges; tunnels that
+  embed a public address remain allowed.
+
+### Fixed
+
+- **Agent schema validation no longer overflows the stack.** Tool arguments come
+  from model output, so a deeply nested payload could raise `RangeError` and take
+  down the agent loop instead of being rejected. Validation is now bounded to 64
+  levels and fails closed beyond that. Prototype-chain keys (`__proto__`,
+  `constructor`) are also checked with `hasOwnProperty` rather than `in`.
+
+---
+
 ## [4.0.1] - 2026-11-28
 
 ### Added

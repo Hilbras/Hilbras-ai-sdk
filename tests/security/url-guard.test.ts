@@ -263,6 +263,32 @@ describe("validateBaseUrl (v0.9.3 SSRF guard)", () => {
       // 64:ff9b::cb00:7108 -> 203.0.113.8 (TEST-NET-3; public range for this test)
       expect(validateResolvedAddress("64:ff9b::cb00:7108")).toEqual({ ok: true });
     });
+
+    // v4.0.2: 6to4 (RFC 3056) and Teredo (RFC 4380) also embed an IPv4 address
+    // that a translation-capable host will route to. `2002:a9fe:a9fe::` reaches
+    // 169.254.169.254 exactly like the NAT64 form above.
+    const tunnels = [
+      "2002:a9fe:a9fe::", // 6to4 -> 169.254.169.254 (cloud metadata)
+      "2002:7f00:1::", // 6to4 -> 127.0.0.1
+      "2002:0a00:0001::", // 6to4 -> 10.0.0.1
+      "2002:c0a8:0101::", // 6to4 -> 192.168.1.1
+      "2001:0:4136:e378:8000:63bf:80ff:0202", // Teredo -> 127.0.0.1 (inverted)
+    ];
+    for (const ip of tunnels) {
+      it(`validateResolvedAddress rejects tunnel ${ip}`, () => {
+        expect(validateResolvedAddress(ip).ok).toBe(false);
+      });
+    }
+
+    for (const url of ["https://[2002:a9fe:a9fe::]/", "https://[2002:7f00:1::]/"]) {
+      it(`rejects tunnel base URL ${url}`, () => {
+        expect(validateBaseUrl(url).ok).toBe(false);
+      });
+    }
+
+    it("still allows tunnels that embed a public IPv4", () => {
+      expect(validateResolvedAddress("2002:0808:0808::")).toEqual({ ok: true }); // 8.8.8.8
+    });
   });
 
   describe("input validation", () => {

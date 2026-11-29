@@ -284,6 +284,21 @@ function embeddedIPv4FromIPv6(groups: number[]): string | null {
     return `${(groups[6] >> 8) & 0xff}.${groups[6] & 0xff}.${(groups[7] >> 8) & 0xff}.${groups[7] & 0xff}`;
   }
 
+  // 6to4 (RFC 3056): 2002:VVVV:VVVV::/48 carries the IPv4 address in bits
+  // 16..47 (groups 1 and 2). A 6to4-capable host relays traffic to that
+  // address, so `2002:a9fe:a9fe::` reaches 169.254.169.254.
+  if (groups[0] === 0x2002) {
+    return `${(groups[1] >> 8) & 0xff}.${groups[1] & 0xff}.${(groups[2] >> 8) & 0xff}.${groups[2] & 0xff}`;
+  }
+
+  // Teredo (RFC 4380): 2001:0000::/32. The client's IPv4 is stored inverted
+  // (XOR 0xffffffff) in the last two groups.
+  if (groups[0] === 0x2001 && groups[1] === 0x0000) {
+    const a = ~groups[6] & 0xffff;
+    const b = ~groups[7] & 0xffff;
+    return `${(a >> 8) & 0xff}.${a & 0xff}.${(b >> 8) & 0xff}.${b & 0xff}`;
+  }
+
   // IPv4-compatible (deprecated but still parsed by some stacks): ::a.b.c.d,
   // excluding :: and ::1 which are handled as special cases above.
   if (high.every((group) => group === 0) && groups[5] === 0) {

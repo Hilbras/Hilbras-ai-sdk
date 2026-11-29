@@ -33,6 +33,36 @@ describe("validateAgainstSchema (v4 agent schema enforcement)", () => {
     expect(validateAgainstSchema({ city: "Paris", count: 99 }, schema).valid).toBe(false);
     expect(validateAgainstSchema({ city: "Paris", extra: true }, schema).valid).toBe(false);
   });
+
+  // v4.0.2: tool arguments come from model output. Without a depth bound a
+  // deeply nested payload overflows the call stack and kills the agent loop
+  // with a RangeError instead of being rejected as bad input.
+  it("fails closed on deeply nested arguments instead of overflowing the stack", () => {
+    const DEPTH = 5000;
+
+    // Build `{a:{a:{a:...}}}` DEPTH levels deep.
+    const value: Record<string, unknown> = {};
+    let valueCursor = value;
+    for (let i = 0; i < DEPTH; i++) {
+      const next: Record<string, unknown> = {};
+      valueCursor.a = next;
+      valueCursor = next;
+    }
+
+    // A schema that recurses to the same depth.
+    const root: Record<string, unknown> = { type: "object", properties: {} };
+    let schemaCursor = root;
+    for (let i = 0; i < DEPTH; i++) {
+      const child: Record<string, unknown> = { type: "object", properties: {} };
+      (schemaCursor.properties as Record<string, unknown>).a = child;
+      schemaCursor = child;
+    }
+
+    // Must not throw RangeError; must report invalid.
+    const deep = validateAgainstSchema(value, root);
+    expect(deep.valid).toBe(false);
+    expect(deep.errors.some((e) => e.includes("nesting deeper"))).toBe(true);
+  });
 });
 
 describe("ToolLoopAgent rejects invalid tool arguments before execution", () => {
