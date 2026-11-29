@@ -74,12 +74,33 @@ interface BudgetConfig {
   sessionBudget?: number;
   /** Max cost per individual request. */
   perRequestBudget?: number;
+  /**
+   * Output tokens assumed when a request declares no `maxTokens`.
+   * Defaults to 256. Prefer setting `maxTokens` per request — it is the only
+   * figure that actually bounds what the call can cost.
+   */
+  estimatedOutputTokens?: number;
   /** Fires when committed cost reaches 80% of sessionBudget. */
   onBudgetWarning?: (report: CostReport) => void;
   /** Fires when committed cost reaches 100% of sessionBudget. */
   onBudgetExceeded?: (report: CostReport) => void;
 }
 ```
+
+### Which bound is used
+
+| Request | Reservation |
+|---|---|
+| `maxTokens: 900` | cost of `input + 900` output tokens — matches what the call can cost |
+| no `maxTokens`, `estimatedOutputTokens: 512` | cost of `input + 512` output tokens |
+| neither | cost of `input + 256` output tokens (the default) |
+| `maxTokens: 0` or negative | clamped to zero output; negative token counts cost nothing |
+| `NaN` / `Infinity` token count | falls back to the default allowance rather than poisoning the running total |
+
+A reservation is a decision, not a bill: the request settles against the usage
+the provider reports, which can be higher. See
+[Budgets bound decisions, not the bill](#budgets-bound-decisions-not-the-bill)
+for what each field guarantees.
 
 ## Reading the cost report
 
