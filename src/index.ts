@@ -87,8 +87,16 @@ export type { DefinedTool, ToolDefinition, ParameterSchema } from "./types/tool-
 
 // ─── Utilities ──────────────────────────────────────────────────────────────
 export { generateId, createIdGenerator, shortId } from "./utils/id.js";
-export { parseSSEStream, parseJsonEventStream, collectSSEEvents, findSSEEvent } from "./utils/sse.js";
-export type { SSEEvent } from "./utils/sse.js";
+export {
+  parseSSEStream,
+  parseJsonEventStream,
+  collectSSEEvents,
+  findSSEEvent,
+  splitSseFrames,
+  MAX_SSE_FRAME_BYTES,
+  SseFrameTooLargeError,
+} from "./utils/sse.js";
+export type { SSEEvent, ParseSSEOptions } from "./utils/sse.js";
 
 // ─── Telemetry (Production Observability) ───────────────────────────────────
 export { OpenTelemetryExporter } from "./telemetry/opentelemetry.js";

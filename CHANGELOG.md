@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.0.3] - 2026-11-29
+
+### Security
+
+- **SSE parser: unbounded buffer and quadratic parse time.** A hostile or
+  broken upstream could send one enormous line and never terminate it. The
+  parser retained the entire response in memory, and because it re-split the
+  retained buffer on every chunk, parse time grew quadratically with response
+  size — a 64 MB unterminated stream pinned the CPU and exhausted the heap.
+  A single frame is now bounded to 1 MiB (`MAX_SSE_FRAME_BYTES`, overridable
+  per call via `ParseSSEOptions.maxFrameBytes`) and exceeding it throws
+  `SseFrameTooLargeError` instead of buffering without limit. Frame detection
+  is incremental, so parsing is linear in input size.
+
+### Fixed
+
+- SSE frame separators now recognise CRLF (`\r\n\r\n`), bare-CR and mixed
+  boundaries. The previous `/\r?\n\r?\n/` split matched only one CRLF pair and
+  therefore silently produced no events for a CRLF upstream while the buffer
+  grew for the whole response.
+
+---
+
 ## [4.0.2] - 2026-11-28
 
 ### Security

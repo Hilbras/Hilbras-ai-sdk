@@ -32,7 +32,7 @@ the section below for its contract._
 | Subpath | Type exports | Notes |
 | --- | --- | --- |
 | **Core** | | |
-| `@hilbras/sdk` | 175 | |
+| `@hilbras/sdk` | 178 | |
 | `@hilbras/sdk/types` | 53 | |
 | `@hilbras/sdk/adapter` | 3 | |
 | **Configuration & transport** | | |
