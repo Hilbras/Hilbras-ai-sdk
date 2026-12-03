@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.0.6] - 2026-12-03
+
+### Fixed
+
+- **Anthropic: multi-turn tool calling was broken.** The adapter hand-rolled
+  its own message mapping instead of using `messageToDict`, and got three
+  things wrong:
+  - it read `(m as any).toolCallId`; `Message` has `tool_call_id`, so the
+    tool *name* was sent as `tool_use_id`;
+  - it dropped assistant `tool_calls`, so the `tool_use` block that a
+    `tool_result` refers to was never in the request;
+  - it emitted one user message per tool result, producing consecutive user
+    turns for parallel calls.
+
+  Together these made the provider reject every second turn of a tool loop
+  ("unexpected tool_use_id"), so agents on Claude could not use tools. The
+  adapter now emits `tool_use` blocks, matches results by `tool_call_id`, and
+  merges parallel results into a single user turn. A tool message without
+  `tool_call_id` now raises `RequestValidationError` instead of silently
+  guessing; the same applies to arguments that are not a JSON object.
+- **Anthropic: usage was never reported**, so budgets were estimated and never
+  settled — the v4.0.5 reservation fix had no effect on Claude models.
+- **Anthropic: images were sent in the OpenAI shape.** `image_url` content
+  parts are now converted to `{ type: "image", source: … }`, using a `base64`
+  source for data URLs and a `url` source for http(s) links. Unsupported part
+  types raise instead of being dropped.
+
+These defects shipped in every published version from 3.8.1 through 4.0.5; the
+adapter file was byte-identical across those releases. Eight regression tests
+were added, each verified to fail against the previous implementation.
+
+---
+
 ## [4.0.5] - 2026-11-29
 
 ### Fixed

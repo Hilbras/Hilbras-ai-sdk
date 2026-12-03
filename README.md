@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-4.0.5-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-4.0.6-blue" alt="version">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license">
   <img src="https://img.shields.io/badge/node-%3E%3D18-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/types-strict-blueviolet" alt="types">
-  <img src="https://img.shields.io/badge/tests-2151%20passing-brightgreen" alt="tests">
+  <img src="https://img.shields.io/badge/tests-2159%20passing-brightgreen" alt="tests">
   <img src="https://img.shields.io/badge/runtime%20deps-zero-brightgreen" alt="zero deps">
 </p>
 
@@ -574,7 +574,7 @@ import { exportTrainingData } from "@hilbras/sdk/fine-tune";
 ```bash
 npm install
 npm run build           # Compile TypeScript
-npm test                # Run the root test suite (2151 tests)
+npm test                # Run the root test suite (2159 tests)
 npm run typecheck:tests # Typecheck the tests (`tsc --noEmit` covers src only)
 npm run test:packages   # Build and test companion packages
 npm run test:watch      # Watch mode

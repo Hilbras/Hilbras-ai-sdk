@@ -17,7 +17,7 @@ import type { Message } from "../types/messages.js";
 import type { Tool } from "../types/tools.js";
 import type { StreamChunk } from "../types/streams.js";
 import type { AIProvider, AdapterConfig } from "../types/adapter.js";
-import { ProviderRequestError } from "../errors/index.js";
+import { ProviderRequestError, RequestValidationError } from "../errors/index.js";
 import { ReasoningNormalizer } from "../reasoning/normalizer.js";
 import { splitSseFrames } from "../utils/sse.js";
 import { mergeExtraParams } from "./extra.js";
@@ -76,19 +76,7 @@ export class AnthropicAdapter implements AIProvider {
     };
 
     if (systemPrompt) body.system = systemPrompt;
-    body.messages = nonSystemMessages.map((m) => {
-      if (m.role === "tool") {
-        return {
-          role: "user" as const,
-          content: [{
-            type: "tool_result" as const,
-            tool_use_id: (m as any).toolCallId ?? m.name ?? "unknown",
-            content: m.content,
-          }],
-        };
-      }
-      return { role: m.role, content: m.content };
-    });
+    body.messages = toAnthropicMessages(nonSystemMessages);
 
     // Convert tools to Anthropic format
     if (params.tools?.length) {
@@ -262,6 +250,7 @@ export class AnthropicAdapter implements AIProvider {
     tools?: Tool[];
     extra?: Record<string, unknown>;
     signal?: AbortSignal;
+    onUsage?: (usage: { inputTokens?: number; outputTokens?: number }) => void;
   }): Promise<string> {
     const url = `${this._provider.baseUrl}/messages`;
     const body = this._buildBody({
@@ -287,9 +276,146 @@ export class AnthropicAdapter implements AIProvider {
     }
 
     const data = await res.json() as Record<string, unknown>;
+
+    // Report usage so the pipeline settles budgets against the real cost
+    // rather than the pre-flight estimate. OpenAI-compatible adapters do the
+    // same; without it, Anthropic requests were reserved but never reconciled.
+    const usage = data.usage as Record<string, unknown> | undefined;
+    if (usage && params.onUsage) {
+      params.onUsage({
+        inputTokens: typeof usage.input_tokens === "number" ? usage.input_tokens : undefined,
+        outputTokens: typeof usage.output_tokens === "number" ? usage.output_tokens : undefined,
+      });
+    }
+
     const content = data.content as Array<Record<string, unknown>> | undefined;
     if (!content?.length) return "";
     const textBlock = content.find((b) => b.type === "text");
     return (textBlock?.text as string) ?? "";
   }
+}
+
+/**
+ * Map canonical messages onto Anthropic's Messages API shape.
+ *
+ * Three differences from the OpenAI wire format matter here:
+ *
+ *  - tool calls are `tool_use` blocks inside the assistant turn's `content`,
+ *    not a sibling `tool_calls` field;
+ *  - tool results are `tool_result` blocks inside a *user* message;
+ *  - roles must alternate, and every `tool_result` answering one assistant
+ *    turn has to arrive in a single user message.
+ *
+ * The previous inline mapping read `(m as any).toolCallId`, a field that does
+ * not exist on `Message` (it is `tool_call_id`), so it fell back to the tool
+ * *name* as the id — and it dropped assistant `tool_calls` entirely. Any
+ * multi-turn tool conversation therefore failed upstream with
+ * "unexpected tool_use_id" because the referenced block was never sent.
+ */
+function toAnthropicMessages(messages: Message[]): Array<Record<string, unknown>> {
+  const out: Array<Record<string, unknown>> = [];
+
+  for (const message of messages) {
+    if (message.role === "tool") {
+      if (!message.tool_call_id) {
+        throw new RequestValidationError(
+          `tool message for "${message.name ?? "unknown"}" is missing tool_call_id`,
+          "Anthropic matches a tool_result to the tool_use block by id; " +
+            "pass the id from the assistant's tool call as tool_call_id",
+        );
+      }
+      const block = {
+        type: "tool_result",
+        tool_use_id: message.tool_call_id,
+        content:
+          typeof message.content === "string" ? message.content : JSON.stringify(message.content),
+      };
+      // Merge into the preceding user turn when it already holds results, so
+      // parallel tool calls do not produce consecutive user messages.
+      const previous = out[out.length - 1];
+      if (previous && previous.role === "user" && Array.isArray(previous.content)) {
+        (previous.content as unknown[]).push(block);
+      } else {
+        out.push({ role: "user", content: [block] });
+      }
+      continue;
+    }
+
+    if (message.role === "assistant") {
+      const text = typeof message.content === "string" ? message.content : "";
+      const blocks: Array<Record<string, unknown>> = [];
+      if (text) blocks.push({ type: "text", text });
+      for (const call of message.tool_calls ?? []) {
+        blocks.push({
+          type: "tool_use",
+          id: call.id,
+          name: call.function.name,
+          input: parseToolArguments(call.id, call.function.arguments),
+        });
+      }
+      out.push({ role: "assistant", content: blocks.length > 0 ? blocks : text });
+      continue;
+    }
+
+    out.push({ role: "user", content: toAnthropicContent(message.content) });
+  }
+
+  return out;
+}
+
+/** Anthropic expects `tool_use.input` to be an object, not a JSON string. */
+function parseToolArguments(id: string, raw: string | undefined): Record<string, unknown> {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+    throw new Error("arguments are not a JSON object");
+  } catch (error) {
+    throw new RequestValidationError(
+      `tool call "${id}" has arguments that are not a JSON object: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
+  }
+}
+
+/**
+ * Convert a canonical content value into Anthropic content blocks.
+ *
+ * Images use `image_url` in the universal format and
+ * `{ type: "image", source: ... }` here — a base64 data URL becomes a
+ * `base64` source, an http(s) URL becomes a `url` source.
+ */
+function toAnthropicContent(
+  content: Message["content"],
+): string | Array<Record<string, unknown>> {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+
+  const blocks: Array<Record<string, unknown>> = [];
+  for (const part of content) {
+    if (part.type === "text") {
+      blocks.push({ type: "text", text: part.text });
+      continue;
+    }
+    if (part.type === "image_url") {
+      blocks.push({ type: "image", source: toImageSource(part.image_url.url) });
+      continue;
+    }
+    throw new RequestValidationError(
+      `Anthropic does not accept "${part.type}" content`,
+      "Supported content parts are text and image_url",
+    );
+  }
+  return blocks;
+}
+
+function toImageSource(url: string): Record<string, unknown> {
+  const dataUrl = /^data:([^;,]+);base64,(.*)$/s.exec(url);
+  if (dataUrl) {
+    return { type: "base64", media_type: dataUrl[1], data: dataUrl[2] };
+  }
+  return { type: "url", url };
 }
