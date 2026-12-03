@@ -13,15 +13,35 @@ is constructed.
 By default, the validator rejects:
 
 - **Non-https URLs** (e.g. `http://api.example.com`)
-- **AWS instance metadata** (`http://169.254.169.254/...`) — *always blocked,*
-  even when insecure is explicitly allowed
-- **Private network ranges** (`10.*`, `172.16-31.*`, `192.168.*`) unless
-  `allowPrivateNetwork: true` is also set
+- **Cloud instance metadata** (`169.254.169.254`, `fd00:ec2::254`, and the
+  IPv6 forms that encode them) — *always blocked,* even when insecure is
+  explicitly allowed
+- **Private network ranges** (`10.*`, `172.16-31.*`, `192.168.*`, `fc00::/7`)
+  unless `allowPrivateNetwork: true` is also set
 - **Unsafe schemes**: `file:`, `javascript:`, `data:`, `blob:`, `ftp:`,
   `gopher:`, `ws:`, `wss:`
 
 On rejection, `addProvider` throws a `ConfigurationError` with a message
 that names the rejected URL and the policy reason.
+
+### Alternative IP spellings
+
+Every textual form a resolver or attacker might use to spell a blocked address
+is decoded before the policy check:
+
+| Family | Forms decoded |
+|---|---|
+| IPv4 | decimal (`2130706433`), hex (`0x7f000001`, `7f000001`), octal (`0177.0.0.1`), abbreviated (`127.1`, `127.0.1`) |
+| IPv4-mapped IPv6 | `::ffff:127.0.0.1`, `::ffff:7f00:1`, abbreviated `::ffff:127.1` |
+| SIIT / IPv4-translated | `::ffff:0:127.0.0.1` (RFC 6052 §2.1) |
+| NAT64 well-known | `64:ff9b::a9fe:a9fe` → `169.254.169.254` (RFC 6052 §2.2) |
+| 6to4 | `2002:a9fe:a9fe::` → `169.254.169.254` (RFC 3056) |
+| Teredo | `2001:0:...:80ff:0202` → `127.0.0.1`, store inverted (RFC 4380) |
+
+The tunnel prefixes matter in practice: on a NAT64 or 6to4-capable network the
+literal form reaches the embedded IPv4 address directly, with no DNS involved.
+All of the above were reported and fixed during the v4 audit — NAT64/SIIT in
+4.0.0, 6to4/Teredo in 4.0.2 — and now have regression tests.
 
 ## Per-provider opt-in: `allowInsecure`
 
@@ -69,6 +89,83 @@ const client = new HilbrasClient({
 
 The AWS instance metadata address (`169.254.169.254`) is *always* blocked
 regardless of these flags.
+
+## DNS rebinding and resolution-time checks
+
+`validateBaseUrl()` inspects the URL *string*. A hostname that passes can still
+resolve to a private address at connection time — the classic rebinding attack,
+and the reason the string guard alone is not enough.
+
+Three opt-in layers close that gap. Each is independent; pick the one that fits
+your trust model.
+
+### 1. Resolve before you register
+
+`validateResolvedHostname()` resolves the hostname and checks **every** answer,
+not just the first — an attacker publishing one public A record and one private
+AAAA record gains nothing.
+
+```typescript
+import { validateBaseUrl, validateResolvedHostname } from "@hilbras/sdk";
+
+const url = "https://tenant.example.com/v1";
+if (validateBaseUrl(url).ok) {
+  const dns = await validateResolvedHostname(new URL(url).hostname);
+  if (!dns.ok) {
+    console.error(`Rejected: ${dns.reason}`);
+    // dns.blocked lists the offending addresses
+  }
+}
+```
+
+`client.addProviderFromCatalogStrict()` does both steps for catalog providers:
+
+```typescript
+import { HilbrasClient } from "@hilbras/sdk";
+
+const client = new HilbrasClient();
+// Validates the URL, resolves it, checks every address, then registers.
+const name = await client.addProviderFromCatalogStrict(
+  "openai",
+  "gpt-4o",
+  process.env.OPENAI_API_KEY ?? "",
+);
+```
+
+### 2. Pin at connect time
+
+A preflight check still leaves a window: the attacker can answer with a public
+address during validation and a private one milliseconds later. `PinnedDnsTransport`
+validates the address Node is about to connect to, on every new socket, so a
+rebinding answer is rejected before the connection is established.
+
+```typescript
+import { PinnedDnsTransport } from "@hilbras/sdk";
+
+const transport = new PinnedDnsTransport({
+  onBlocked: (host, address) => {
+    console.warn(`DNS SSRF guard blocked ${host} -> ${address}`);
+  },
+});
+
+// Drive it directly for tenant-supplied hosts:
+const response = await transport.request("https://tenant.example.com/v1/chat", {
+  method: "POST",
+  body: JSON.stringify({ message: "hello" }),
+});
+```
+
+It is Node-only and loads `node:dns`/`node:http` through dynamic imports, so
+browser bundles are unaffected. Other runtimes keep using the default
+`FetchTransport`.
+
+### 3. Documented residual risk
+
+If you use none of the above, resolution is your runtime's business: the SDK
+checks the URL string and disables redirect following (`redirect: "error"`), so
+a hostile endpoint cannot bounce you to `169.254.169.254`, but a hostname that
+only resolves maliciously remains out of scope. Treat provider `baseUrl` values
+from untrusted tenants as requiring layer 1 or 2.
 
 ## Programmatic validation
 
@@ -340,7 +437,7 @@ auditLogger.getByUser("user-42"); // includes RBAC denials for that caller
 
 ### Signature profiles
 
-| | `v1` (default, deprecated) | `v2` |
+| | `v1` (opt-in, deprecated) | `v2` (default since v4.0) |
 |---|---|---|
 | Method, path, and configured headers | signed | signed |
 | Request body | **not** bound | bound via `x-hilbras-content-digest` |
@@ -349,8 +446,9 @@ auditLogger.getByUser("user-42"); // includes RBAC denials for that caller
 | `verify()` trusts a received digest header | yes | no — it recomputes from the body |
 
 `v1` is frozen so existing verifiers keep working. It does not authenticate the
-body, so a `v1` signature cannot detect a modified request body. Use `v2` for
-any new integration.
+body, so a `v1` signature cannot detect a modified request body — which is why
+v4 made `v2` the default. Set `profile: "v1"` explicitly if your verifier has
+not been updated yet, and upgrade it.
 
 ```typescript
 import { HilbrasClient, RequestSigner, signingMiddleware } from "@hilbras/sdk";
@@ -358,6 +456,7 @@ import { HilbrasClient, RequestSigner, signingMiddleware } from "@hilbras/sdk";
 const signer = new RequestSigner({
   secret: process.env.GATEWAY_SECRET!,
   keyId: "key-2026-09",
+  // v2 is the default in v4; stated here for clarity
   profile: "v2",
 });
 
@@ -367,6 +466,25 @@ const client = new HilbrasClient({ middleware: signingMiddleware(signer) });
 A body that cannot be read for signing — a `FormData` upload, for example — gets
 no digest header rather than a digest of a placeholder, so an absent digest is
 never mistaken for content binding.
+
+### Portability: `signAsync()`
+
+`sign()` uses `node:crypto`. `signAsync()` produces byte-identical signatures
+over WebCrypto (`crypto.subtle`), so the same signer works in browsers, edge
+workers, Bun and Deno. It falls back to the sync path when WebCrypto is absent.
+
+```typescript
+import { RequestSigner } from "@hilbras/sdk";
+
+const signer = new RequestSigner({ secret: process.env.GATEWAY_SECRET!, keyId: "k1" });
+
+const request = { method: "POST", body: JSON.stringify({ messages: [] }) };
+const sync = signer.sign("https://api.example.com/v1/chat", request);
+const portable = await signer.signAsync("https://api.example.com/v1/chat", request);
+
+console.log(sync.signature === portable.signature); // true
+```
+
 
 ### Replay protection
 
@@ -416,13 +534,14 @@ const client = new HilbrasClient({
 
 The controls above protect the SDK core. The framework handler factories are a
 separate trust boundary: they sit on a public HTTP route and turn a request body
-into a provider call. v3.5.0 adds three controls for that boundary, all optional
-and defaulting to the pre-3.5.0 behaviour.
+into a provider call. v3.5.0 added three optional controls for that boundary.
+**v4.0.0 changes the default for `trustClientFields` from `true` to `false` on
+the Next.js handler family** — see the [migration notes](CHANGELOG.md).
 
 | Control | Default | Protects |
 |---------|---------|----------|
 | `onRequest` | not set | Authentication and authorization. Runs after validation, before the provider call. |
-| `trustClientFields` | `true` (Next.js) / `false` (Astro, Remix) | Stops a caller overriding the model, tools, steps or sampling you configured. |
+| `trustClientFields` | `false` in v4 for all families (was `true` for Next.js in v3) | Stops a caller overriding the model, tools, steps or sampling you configured. |
 | `limits` | generous defaults | Bounds body size, message and tool count, and `maxSteps` / `maxTokens` / `temperature`. |
 
 ```ts
@@ -462,6 +581,35 @@ For a public app use the route-based `@hilbras/sdk/react` `useChat` with
 `createChatHandler` instead: the key stays on your server. The client-mode hooks
 are appropriate for a trusted environment — an internal tool behind SSO, an
 Electron app, or code that does not actually run in a browser.
+
+### Ambient credentials are unavailable in browsers (v4.0)
+
+A credential source of `{ type: "environment" }` is refused when the SDK detects
+a browser or web-worker context. Bundlers routinely inline `process.env` at
+build time, so an "environment" read in a browser bundle is a compiled-in
+secret visible to every visitor — refusing is the only safe answer.
+
+```typescript
+import { hasAmbientEnvironment, isBrowserRuntime } from "@hilbras/sdk";
+
+if (isBrowserRuntime()) {
+  // Do not hold a provider key here; route the call through your backend.
+  console.warn("provider calls must be proxied server-side");
+}
+
+if (hasAmbientEnvironment()) {
+  // Safe: a real host runtime (Node, Bun, Deno) with a host process object.
+}
+```
+
+Detection keys off `process.versions.node | bun | deno`, not `typeof navigator`
+— Node 21 added a global `navigator`, and testing for it caused environment
+credentials to be rejected on every modern Node server until 4.0.4. A bundler's
+`process` shim defines `process.env` but no `process.versions`, so it is not
+mistaken for a host.
+
+jsdom and happy-dom run under Node, so SSR and test code still count as
+server-side and keep reading the environment.
 
 ### Rate limiting
 

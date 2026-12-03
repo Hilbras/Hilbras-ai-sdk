@@ -50,6 +50,7 @@ export function budgetFromConfig(config: SDKConfig): BudgetConfig {
   const budget: BudgetConfig = {};
   if (config.sessionBudget !== undefined) budget.sessionBudget = config.sessionBudget;
   if (config.perRequestBudget !== undefined) budget.perRequestBudget = config.perRequestBudget;
+  if (config.estimatedOutputTokens !== undefined) budget.estimatedOutputTokens = config.estimatedOutputTokens;
   return budget;
 }
 

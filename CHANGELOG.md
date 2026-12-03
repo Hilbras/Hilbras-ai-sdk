@@ -7,6 +7,201 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.0.6] - 2026-12-03
+
+### Fixed
+
+- **Anthropic: multi-turn tool calling was broken.** The adapter hand-rolled
+  its own message mapping instead of using `messageToDict`, and got three
+  things wrong:
+  - it read `(m as any).toolCallId`; `Message` has `tool_call_id`, so the
+    tool *name* was sent as `tool_use_id`;
+  - it dropped assistant `tool_calls`, so the `tool_use` block that a
+    `tool_result` refers to was never in the request;
+  - it emitted one user message per tool result, producing consecutive user
+    turns for parallel calls.
+
+  Together these made the provider reject every second turn of a tool loop
+  ("unexpected tool_use_id"), so agents on Claude could not use tools. The
+  adapter now emits `tool_use` blocks, matches results by `tool_call_id`, and
+  merges parallel results into a single user turn. A tool message without
+  `tool_call_id` now raises `RequestValidationError` instead of silently
+  guessing; the same applies to arguments that are not a JSON object.
+- **Anthropic: usage was never reported**, so budgets were estimated and never
+  settled — the v4.0.5 reservation fix had no effect on Claude models.
+- **Anthropic: images were sent in the OpenAI shape.** `image_url` content
+  parts are now converted to `{ type: "image", source: … }`, using a `base64`
+  source for data URLs and a `url` source for http(s) links. Unsupported part
+  types raise instead of being dropped.
+
+These defects shipped in every published version from 3.8.1 through 4.0.5; the
+adapter file was byte-identical across those releases. Eight regression tests
+were added, each verified to fail against the previous implementation.
+
+---
+
+## [4.0.5] - 2026-11-29
+
+### Fixed
+
+- **Budget reservations now honour the caller's `maxTokens`.** Pre-flight
+  estimates assumed a flat 256 output tokens regardless of the request, so an
+  output-heavy call reserved far less than it could cost. A 900-in/900-out call
+  on `gpt-5.6-sol` reserves $0.0087 against a true $0.0216, and a
+  `sessionBudget` therefore admitted roughly 2.5x the spend it implied. The
+  request's declared `maxTokens` is now used as the reservation bound, falling
+  back to `budget.estimatedOutputTokens` only when it is absent.
+- Non-finite token counts (`NaN`, `Infinity`) can no longer poison the running
+  cost total; they fall back to the default allowance. Negative counts clamp to
+  zero, preserving the documented "negative tokens cost nothing" contract.
+
+### Documentation
+
+- `docs/cost-and-budget.md` now states plainly that a reservation is a
+  pre-flight guess: `perRequestBudget` is a true ceiling enforced before
+  dispatch, while `sessionBudget` tracks running totals that a request may
+  settle above. Set `maxTokens` (and `perRequestBudget`) when you need a
+  guaranteed ceiling.
+
+---
+
+## [4.0.4] - 2026-11-29
+
+### Fixed
+
+- **Environment credentials work on Node 21+ again.** The browser-isolation
+  guard added in 4.0.0 checked `typeof navigator !== "undefined"`. Node 21
+  added a global `navigator` (WHATWG-aligned), so that check was true on every
+  modern Node server and environment-variable credentials were rejected in the
+  one runtime meant to read them. Runtime detection now keys off
+  `process.versions.node | bun | deno` instead of incidental web globals, so
+  Node, Bun and Deno read the environment while browsers and web workers do
+  not. jsdom/happy-dom under Node still count as server-side, which keeps SSR
+  and test code working.
+- `process.env` reads are additionally guarded so a bundler's `process` shim
+  (which defines `process.env` but no `process.versions`) cannot be mistaken
+  for a host runtime.
+
+### Added
+
+- `isServerRuntime()`, `isBrowserRuntime()` and `hasAmbientEnvironment()` are
+  exported so callers branch on the same signals the SDK uses.
+
+---
+
+## [4.0.3] - 2026-11-29
+
+### Security
+
+- **SSE parser: unbounded buffer and quadratic parse time.** A hostile or
+  broken upstream could send one enormous line and never terminate it. The
+  parser retained the entire response in memory, and because it re-split the
+  retained buffer on every chunk, parse time grew quadratically with response
+  size — a 64 MB unterminated stream pinned the CPU and exhausted the heap.
+  A single frame is now bounded to 1 MiB (`MAX_SSE_FRAME_BYTES`, overridable
+  per call via `ParseSSEOptions.maxFrameBytes`) and exceeding it throws
+  `SseFrameTooLargeError` instead of buffering without limit. Frame detection
+  is incremental, so parsing is linear in input size.
+
+### Fixed
+
+- SSE frame separators now recognise CRLF (`\r\n\r\n`), bare-CR and mixed
+  boundaries. The previous `/\r?\n\r?\n/` split matched only one CRLF pair and
+  therefore silently produced no events for a CRLF upstream while the buffer
+  grew for the whole response.
+
+---
+
+## [4.0.2] - 2026-11-28
+
+### Security
+
+- **SSRF guard: 6to4 and Teredo IPv4-embedding bypass closed.** `2002:VVVV:VVVV::/48`
+  (6to4, RFC 3056) and `2001:0000::/32` (Teredo, RFC 4380) also carry an IPv4
+  address that a translation-capable host routes to. `[2002:a9fe:a9fe::]` reached
+  `169.254.169.254` exactly like the NAT64 form fixed in 4.0.0. Both prefixes are
+  now decoded and checked against the private/link-local ranges; tunnels that
+  embed a public address remain allowed.
+
+### Fixed
+
+- **Agent schema validation no longer overflows the stack.** Tool arguments come
+  from model output, so a deeply nested payload could raise `RangeError` and take
+  down the agent loop instead of being rejected. Validation is now bounded to 64
+  levels and fails closed beyond that. Prototype-chain keys (`__proto__`,
+  `constructor`) are also checked with `hasOwnProperty` rather than `in`.
+
+---
+
+## [4.0.1] - 2026-11-28
+
+### Added
+
+- **`PinnedDnsTransport`** — opt-in transport that validates resolved addresses
+  at connection time using Node's `lookup` hook, closing the DNS-rebinding gap
+  between `validateResolvedHostname()` and socket creation. Node-only; other
+  runtimes can keep using `FetchTransport`.
+- Regression coverage for the pure UIProtocol stream parsers in the React,
+  Vue, Solid and Qwik bindings.
+
+---
+
+## [4.0.0] - 2026-11-28
+
+Major release. Includes security hardening, cost-accounting corrections, tooling
+fixes and the breaking defaults from `ROADMAP-v4.0.0.md`. See
+`V4.0.0-PLAN.md` for the full plan and `AUDIT-2026-11-28.md` for the audit that
+motivated it.
+
+### Security
+
+- **SSRF: NAT64/SIIT IPv6 bypass closed.** `64:ff9b::/96` (NAT64) and
+  `::ffff:0:0/96` (SIIT) literals encoding loopback or cloud metadata
+  (`169.254.169.254`) previously passed both `validateBaseUrl()` and
+  `validateResolvedAddress()`. Embedded IPv4 addresses are now decoded from all
+  translation prefixes and checked against the existing private/link-local
+  ranges. Abbreviated mapped tails such as `::ffff:127.1` are also rejected.
+- **Optional DNS-resolution guard.** `validateResolvedHostname()` and
+  `client.addProviderFromCatalogStrict()` resolve a provider hostname and
+  validate every returned address before registration. The `node:dns` import is
+  dynamic so browser bundles stay clean.
+- **Browser credential isolation.** Environment-backed credentials now refuse
+  to resolve in browser-like runtimes. Pass an explicit per-request key there.
+- **Secure route-handler default.** `trustClientFields` now defaults to `false`
+  on the Next.js handler family, matching the Astro/Remix handlers.
+
+### Fixed
+
+- **Budget accounting undercounted unary requests.** Pre-flight estimates now
+  reserve a configurable output-token allowance (default 256), and adapters
+  that report usage feed actual input/output tokens into budget settlement.
+  For output-heavy models the old behaviour undercounted by ~4.8×.
+- **Provider IDs are case-insensitive.** Registering `"openai"` and calling
+  `complete({ provider: "openai" })` now resolve the same provider as
+  `"OpenAI"` (issue #121).
+- **`check:docs` false failures.** The script now checks the compiler's exit
+  status instead of treating npm's stderr notices as a compile failure.
+
+### Changed (breaking)
+
+- `trustClientFields` defaults to `false` in all framework handler families.
+  Set `true` explicitly to keep the v3 behaviour.
+- Request signing defaults to profile `v2`. Set `profile: "v1"` explicitly to
+  interoperate with existing v1 verifiers.
+- `RequestSigner.signAsync()` is the portable WebCrypto-backed signing API.
+  Sync `sign()` remains available for Node-compatible runtimes.
+- Unary `complete()` now records provider-reported token usage when available;
+  `costReport()` totals will therefore be higher and more accurate for
+  output-heavy models.
+
+### Added
+
+- Agent tool arguments are validated against each tool's declared JSON Schema
+  before execution.
+- New `estimatedOutputTokens` budget option.
+
+---
+
 ## [3.8.1] - 2026-11-12
 
 A patch release for a denial-of-service fix. Code scanning was enabled on this

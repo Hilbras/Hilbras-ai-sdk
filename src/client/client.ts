@@ -514,6 +514,32 @@ export class HilbrasClient implements AsyncDisposable {
     return provider.name;
   }
 
+  /**
+   * v4.0.0: register a catalog provider with an additional DNS-resolution
+   * SSRF preflight. The base URL is resolved and every returned address is
+   * validated before the provider is added, closing the resolve-time gap
+   * that string-only validation cannot cover.
+   */
+  async addProviderFromCatalogStrict(
+    providerId: string,
+    modelId: string,
+    apiKey: string,
+  ): Promise<string> {
+    const catalogProviderId =
+      listProviders().find((id) => id.toLowerCase() === providerId.toLowerCase()) ?? providerId;
+    const provider = getProviderCatalog(catalogProviderId);
+    if (!provider) throw new ConfigurationError(`Unknown provider: ${providerId}`);
+    const { validateResolvedHostname } = await import("../security/dns-guard.js");
+    const hostname = new URL(provider.baseUrl).hostname;
+    const dns = await validateResolvedHostname(hostname);
+    if (!dns.ok) {
+      throw new ConfigurationError(
+        `Provider '${providerId}' rejected by DNS SSRF guard: ${dns.reason ?? "unknown reason"}`,
+      );
+    }
+    return this.addProviderFromCatalog(providerId, modelId, apiKey);
+  }
+
   /** Access the adapter registry for plugins */
   get adapterRegistry(): AdapterRegistry {
     return this._adapterRegistry;
@@ -604,7 +630,11 @@ export class HilbrasClient implements AsyncDisposable {
   // ─── Adapter Lookup ─────────────────────────────────────────────────────
 
   private _getAdapter(providerName: string): AIProvider {
-    const adapter = this._adapters.get(providerName);
+    // Provider names are canonical PascalCase in the catalog ("OpenAI"), but
+    // requests may use the lowercase catalog id ("openai"). Resolve through
+    // the registry so both spellings reach the same adapter (issue #121).
+    const canonical = this._registry.canonicalName(providerName) ?? providerName;
+    const adapter = this._adapters.get(canonical);
     if (!adapter) throw new ProviderNotFoundError(providerName, this._registry.list().map((c) => c.name));
     return adapter;
   }
@@ -678,10 +708,12 @@ export class HilbrasClient implements AsyncDisposable {
     score: number;
     reasons: string[];
   } {
-    // If explicit provider + model, use them directly
+    // If explicit provider + model, use them directly. Canonicalize the
+    // provider name so a lowercase catalog id ("openai") resolves to the
+    // registered PascalCase entry ("OpenAI") — issue #121.
     if (params.provider && params.model) {
       return {
-        providerName: params.provider,
+        providerName: this._registry.canonicalName(params.provider) ?? params.provider,
         modelId: params.model,
         score: 0,
         reasons: ["Explicit provider/model"],
@@ -771,7 +803,7 @@ export class HilbrasClient implements AsyncDisposable {
       modelId,
       providerName,
       this._estimateTokens(messages.map((m) => m.content ?? "").join("")),
-      0,
+      params.maxTokens,
     );
     yield* this._requestPipeline.runStream({
       requestId,
@@ -796,7 +828,7 @@ export class HilbrasClient implements AsyncDisposable {
         candidate.model,
         candidate.provider,
         this._estimateTokens(messages.map((m) => m.content ?? "").join("")),
-        0,
+        params.maxTokens,
       ),
       getProviderTimeout: (provider) => this._registry.get(provider)?.timeout,
     });
@@ -855,7 +887,7 @@ export class HilbrasClient implements AsyncDisposable {
         modelId,
         providerName,
         this._estimateTokens(messages.map((m) => m.content ?? "").join("")),
-        0,
+        params.maxTokens,
       );
       return this._requestPipeline.runComplete({
         requestId,
@@ -880,7 +912,7 @@ export class HilbrasClient implements AsyncDisposable {
           candidate.model,
           candidate.provider,
           this._estimateTokens(messages.map((m) => m.content ?? "").join("")),
-          0,
+          params.maxTokens,
         ),
         getProviderTimeout: (provider) => this._registry.get(provider)?.timeout,
       }) as Promise<T>;
@@ -892,7 +924,7 @@ export class HilbrasClient implements AsyncDisposable {
         modelId,
         providerName,
         this._estimateTokens(messages.map((m) => m.content ?? "").join("")),
-        0,
+        params.maxTokens,
       );
       return this._requestPipeline.runStructuredComplete({
         requestId,
@@ -922,7 +954,7 @@ export class HilbrasClient implements AsyncDisposable {
           candidate.model,
           candidate.provider,
           this._estimateTokens(messages.map((m) => m.content ?? "").join("")),
-          0,
+          params.maxTokens,
         ),
         getProviderTimeout: (provider) => this._registry.get(provider)?.timeout,
       }) as Promise<T>;

@@ -42,10 +42,37 @@ export class BudgetTracker {
   }
 
   /**
-   * Estimate cost before execution.
+   * Default output-token allowance used when a caller does not supply one.
+   * Chosen to be conservative enough that output-heavy models are not
+   * systematically under-reserved, without making every short reply look
+   * expensive. Override via `BudgetConfig.estimatedOutputTokens`.
    */
-  estimate(model: string, provider: string, inputTokens: number, outputTokens: number): number {
-    const result = estimateCost(inputTokens, outputTokens, provider, model);
+  static readonly DEFAULT_ESTIMATED_OUTPUT_TOKENS = 256;
+
+  /**
+   * Estimate cost before execution.
+   *
+   * `outputTokens` should be the caller's declared bound (`maxTokens`) when
+   * they supplied one — that is the only figure that actually caps output.
+   * When omitted, the configured `estimatedOutputTokens` allowance is used.
+   *
+   * Note that a reservation is a pre-flight guess and a request can settle for
+   * more than it reserved when the provider emits more output than assumed, so
+   * `sessionBudget` bounds *decisions*, not billing. See docs/cost-and-budget.md.
+   */
+  estimate(model: string, provider: string, inputTokens: number, outputTokens?: number): number {
+    const assumedOutput =
+      outputTokens ?? this._budget.estimatedOutputTokens ?? BudgetTracker.DEFAULT_ESTIMATED_OUTPUT_TOKENS;
+    // Distinct treatments, both required:
+    //   - non-finite (NaN/Infinity) would poison the running total, so fall back
+    //     to the default allowance;
+    //   - negative is a caller error that the documented contract maps to zero
+    //     cost, so clamp rather than substituting a default.
+    const safeOutput = Number.isFinite(assumedOutput)
+      ? Math.max(0, assumedOutput)
+      : BudgetTracker.DEFAULT_ESTIMATED_OUTPUT_TOKENS;
+    const safeInput = Number.isFinite(inputTokens) ? Math.max(0, inputTokens) : 0;
+    const result = estimateCost(safeInput, safeOutput, provider, model);
     return result.totalCost;
   }
 

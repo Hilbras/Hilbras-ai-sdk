@@ -361,15 +361,24 @@ describe("trustClientFields", () => {
     await handler.dispose();
   });
 
-  it("preserves the v3.4 behaviour when unset — the body still wins", async () => {
+  it("v4 default: the configured model wins unless trustClientFields is true", async () => {
     const handler = createChatHandler({ provider: "openai", model: "gpt-4o" });
 
-    // `gpt-4o-mini` is a real catalog model, so the override reaches the
-    // provider rather than failing model validation.
+    // v4.0.0 flips the secure default: an untrusted client body cannot
+    // override the configured model any more.
     await handler.POST(post({ ...userMessage, model: "gpt-4o-mini", stream: false }));
-
-    expect((await outgoingBody()).model).toBe("gpt-4o-mini");
+    expect((await outgoingBody()).model).toBe("gpt-4o");
     await handler.dispose();
+
+    // Explicit opt-in preserves the legacy behaviour.
+    const permissive = createChatHandler({
+      provider: "openai",
+      model: "gpt-4o",
+      trustClientFields: true,
+    });
+    await permissive.POST(post({ ...userMessage, model: "gpt-4o-mini", stream: false }));
+    expect((await outgoingBody(1)).model).toBe("gpt-4o-mini");
+    await permissive.dispose();
   });
 
   it("applies to the completion handler's body.model", async () => {
@@ -531,6 +540,7 @@ describe("bounded request limits", () => {
     const handler = createChatHandler({
       provider: "openai",
       model: "gpt-4o",
+      trustClientFields: true,
       limits: { maxTools: 1 },
     });
 
@@ -547,6 +557,7 @@ describe("bounded request limits", () => {
     const handler = createChatHandler({
       provider: "openai",
       model: "gpt-4o",
+      trustClientFields: true,
       limits: { maxStepsClamp: 3 },
     });
 
@@ -598,6 +609,7 @@ describe("bounded request limits", () => {
     const handler = createChatHandler({
       provider: "openai",
       model: "gpt-4o",
+      trustClientFields: true,
       limits: { maxTokensClamp: 128 },
     });
 
@@ -611,6 +623,7 @@ describe("bounded request limits", () => {
     const handler = createChatHandler({
       provider: "openai",
       model: "gpt-4o",
+      trustClientFields: true,
       limits: { temperatureClamp: [0.2, 0.8] },
     });
 
@@ -624,7 +637,11 @@ describe("bounded request limits", () => {
   });
 
   it("leaves a value inside the clamp range untouched", async () => {
-    const handler = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const handler = createChatHandler({
+      provider: "openai",
+      model: "gpt-4o",
+      trustClientFields: true,
+    });
 
     await handler.POST(post({ ...userMessage, stream: false, temperature: 0.7, maxTokens: 256 }));
 

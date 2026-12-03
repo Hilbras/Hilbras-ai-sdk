@@ -34,7 +34,8 @@ export interface AdapterRegistryPort {
 }
 
 export interface BudgetPort {
-  estimate(model: string, provider: string, inputTokens: number, outputTokens: number): number;
+  /** When `outputTokens` is omitted, the tracker's configured allowance is used. */
+  estimate(model: string, provider: string, inputTokens: number, outputTokens?: number): number;
   reserve(requestId: string, estimatedCost: number): unknown;
   settle(requestId: string, actualCost: number, metadata: { provider: string; model: string; phase: string }): void;
   release(requestId: string): void;

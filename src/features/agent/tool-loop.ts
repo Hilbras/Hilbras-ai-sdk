@@ -13,6 +13,7 @@
 
 import type { HilbrasClient, Tool } from "../../index.js";
 import { ToolPolicy, type ToolPolicyInput } from "../../security/tool-policy.js";
+import { validateAgainstSchema } from "./schema-validator.js";
 import type {
   AgentTool,
   AgentConfig,
@@ -261,6 +262,23 @@ export class ToolLoopAgent {
             break;
           }
           onEvent?.({ type: "approval_granted", step: stepNum, tool: tc.name });
+        }
+
+        // v4.0.0: enforce the tool's declared JSON Schema before execution.
+        // Malformed model-generated arguments are recorded as a tool error
+        // rather than being passed to the tool implementation.
+        const validation = validateAgainstSchema(tc.arguments, tool.parameters);
+        if (!validation.valid) {
+          const message = `Invalid arguments for tool "${tc.name}": ${validation.errors.join("; ")}`;
+          stepToolCalls.push({
+            name: tc.name,
+            args: tc.arguments,
+            result: null,
+            error: message,
+            approved,
+          });
+          onEvent?.({ type: "error", error: new Error(message) });
+          continue;
         }
 
         onEvent?.({ type: "tool_call", step: stepNum, tool: tc.name, args: tc.arguments });

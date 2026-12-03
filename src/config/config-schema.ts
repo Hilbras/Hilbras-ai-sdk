@@ -66,6 +66,8 @@ export interface SDKConfig {
   deniedTools: string[];
   sessionBudget?: number;
   perRequestBudget?: number;
+  /** Output tokens assumed when pre-flight estimating unary request cost. */
+  estimatedOutputTokens?: number;
   rbac?: import("../security/rbac.js").RBACConfig;
   costAlerts?: import("../cost/alerts.js").CostAlertConfig;
   sla?: Array<import("../telemetry/sla.js").SLADefinition>;
@@ -95,6 +97,7 @@ export const DEFAULT_CONFIG: SDKConfig = {
 const OPTIONAL_CONFIG_KEYS = [
   "sessionBudget",
   "perRequestBudget",
+  "estimatedOutputTokens",
   "rbac",
   "costAlerts",
   "sla",

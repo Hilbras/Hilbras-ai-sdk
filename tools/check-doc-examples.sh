@@ -18,7 +18,7 @@ set -uo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO"
 
-DOCS=("$REPO/docs/frameworks.md" "$REPO/docs/security.md" "$REPO/docs/api-reference.md")
+DOCS=("$REPO/docs/frameworks.md" "$REPO/docs/security.md" "$REPO/docs/api-reference.md" "$REPO/docs/migration-from-v3.md")
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT INT TERM
 
@@ -63,11 +63,14 @@ if ! N=$(node "$REPO/tools/extract-doc-examples.mjs" "$WORK/ex" "${DOCS[@]}"); t
 fi
 echo "examples found: $N  (${#DOCS[@]} documents)"
 
-OUT=$(npx tsc -p tsconfig.json 2>&1)
-if [ -z "$OUT" ]; then
+# Branch on tsc's exit status, not on whether it printed anything: modern npm
+# emits "npm notice run ..." on stderr even when the compiler succeeds.
+OUT=$("$REPO/node_modules/.bin/tsc" -p tsconfig.json 2>&1)
+STATUS=$?
+if [ "$STATUS" -eq 0 ]; then
   echo "OK   all $N examples typecheck against the built package"
 else
-  echo "FAIL documentation examples do not compile:"
+  echo "FAIL documentation examples do not compile (tsc exit $STATUS):"
   echo "$OUT" | head -40
   exit 1
 fi

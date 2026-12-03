@@ -6,6 +6,7 @@ Complete reference for all public types, functions, and classes exported by `@hi
 
 - [Client](#client)
 - [Types](#types)
+- [Security and runtime helpers](#security-and-runtime-helpers)
 - [Adapters](#adapters)
 - [Transport](#transport)
 - [Reliability](#reliability)
@@ -32,7 +33,7 @@ the section below for its contract._
 | Subpath | Type exports | Notes |
 | --- | --- | --- |
 | **Core** | | |
-| `@hilbras/sdk` | 173 | |
+| `@hilbras/sdk` | 181 | |
 | `@hilbras/sdk/types` | 53 | |
 | `@hilbras/sdk/adapter` | 3 | |
 | **Configuration & transport** | | |
@@ -82,7 +83,7 @@ the section below for its contract._
 | `@hilbras/sdk/astro` | 3 | |
 | `@hilbras/sdk/remix` | 3 | |
 | **Agent & AI features** | | |
-| `@hilbras/sdk/agent` | 3 | |
+| `@hilbras/sdk/agent` | 4 | |
 | `@hilbras/sdk/eval` | 8 | |
 | `@hilbras/sdk/rag` | 5 | |
 | `@hilbras/sdk/fine-tune` | 5 | |
@@ -301,8 +302,10 @@ derived from `allowedTools` / `deniedTools`.
 type SignatureProfile = "v1" | "v2";
 
 class RequestSigner {
+  readonly profile: SignatureProfile;
   constructor(config: RequestSignerConfig);
   sign(url, request): SignedRequest;
+  signAsync(url, request): Promise<SignedRequest>;
   verify(url, request, receivedSignature): boolean;
   verifyFresh(url, request, receivedSignature, options?): { valid: boolean; reason?: string };
 }
@@ -313,10 +316,17 @@ class ReplayGuard {
 }
 ```
 
+`profile` defaults to `"v2"` since v4.0.0; pass `profile: "v1"` only to
+interoperate with a verifier that has not been upgraded.
+
 `v1` is the frozen pre-v3.4.0 wire format and does not authenticate the body.
 `v2` binds the body digest, key id, and nonce, and recomputes the digest from
 the received bytes during verification. Neither profile provides replay
 protection; use `ReplayGuard` or `verifyFresh`.
+
+`signAsync()` produces a byte-identical signature over WebCrypto, falling back
+to the sync path when `crypto.subtle` is unavailable, so the same signer works
+in browsers, edge workers, Bun and Deno.
 
 ### Configuration resolver
 
@@ -375,6 +385,76 @@ interface ModelCapabilities {
 - `messageToDict(msg: Message): Record<string, unknown>` — Convert Message to API-ready dict
 - `dictToMessage(raw: Record<string, unknown>): Message` — Convert dict to Message
 - `chunk.text(text)` / `chunk.reasoning(text)` / `chunk.toolCall(id, name, args)` / `chunk.usage(input, output)` / `chunk.error(msg)` — Stream chunk constructors
+
+---
+
+## Security and runtime helpers
+
+Added across v4.0.0–v4.0.5. All are exported from the root entry.
+
+```typescript
+// ─── SSRF guards (string-level) ───────────────────────────────────────────
+validateBaseUrl(url: string, options?: UrlGuardOptions): { ok: boolean; reason?: string };
+validateResolvedAddress(address: string): { ok: boolean; reason?: string };
+validateUrlForTransport(url: string): { ok: boolean; reason?: string };
+normalizeHostname(host: string): string;
+
+// ─── DNS resolution guard (opt-in) ────────────────────────────────────────
+validateResolvedHostname(
+  hostname: string,
+  options?: UrlGuardOptions,
+): Promise<{ ok: boolean; addresses: string[]; blocked?: string[]; reason?: string }>;
+
+class PinnedDnsTransport {
+  constructor(options?: { onBlocked?: (hostname: string, address: string) => void });
+  request(url: string, init: TransportRequestInit): Promise<Response>;
+  stream(url: string, init: TransportRequestInit): Promise<ReadableStream<Uint8Array>>;
+  abort(): void;
+}
+
+// ─── Runtime detection ────────────────────────────────────────────────────
+isServerRuntime(): boolean;        // host process with versions.node|bun|deno
+isBrowserRuntime(): boolean;       // DOM document and no host runtime
+hasAmbientEnvironment(): boolean;  // safe to read process.env
+
+// ─── Bounded SSE parsing ──────────────────────────────────────────────────
+const MAX_SSE_FRAME_BYTES: number; // 1 MiB
+
+class SseFrameTooLargeError extends Error {
+  readonly bytes: number;
+  readonly limit: number;
+}
+
+parseSSEStream(
+  stream: ReadableStream<Uint8Array>,
+  options?: { maxFrameBytes?: number },
+): AsyncGenerator<SSEEvent>;
+```
+
+`validateResolvedHostname` checks **every** answer a resolver returns, not just
+the first, and reports the offending addresses in `blocked`.
+`PinnedDnsTransport` validates the address at connect time, closing the window
+between a preflight check and the socket. Details in
+[Security](security.md#dns-rebinding-and-resolution-time-checks).
+
+`MAX_SSE_FRAME_BYTES` bounds a single unterminated frame so a hostile upstream
+cannot grow the buffer without limit; exceeding it throws
+`SseFrameTooLargeError`. Raise it per call for providers that legitimately emit
+very large frames.
+
+### Budget option added in v4.0.5
+
+```typescript
+interface BudgetConfig {
+  sessionBudget?: number;
+  perRequestBudget?: number;
+  /** Output tokens assumed when a request declares no maxTokens. Default 256. */
+  estimatedOutputTokens?: number;
+}
+```
+
+A request's own `maxTokens` takes precedence over `estimatedOutputTokens`.
+See [Cost & Budget](cost-and-budget.md).
 
 ---
 

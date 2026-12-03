@@ -323,12 +323,12 @@ Whether the request body may override the factory's own `model`, `tools`,
 
 | Factory | Default | Why |
 |---------|---------|-----|
-| `createChatHandler`, `createCompletionHandler` | `true` | These have always read those fields from the body. |
+| `createChatHandler`, `createCompletionHandler` | `false` (v4; was `true` in v3) | Public handlers must not let callers override configured model/tools/limits by default. |
 | `createChatEndpoint`, `createChatAction` (and their completion forms) | `false` | These have never read them. |
 
-The defaults differ because the two families had different behaviour, and a
-hardening release must not widen what a caller can influence. **The Next.js
-default flips to `false` in 4.0.0.**
+**v4.0.0 breaking change:** the Next.js handler family now defaults to `false`.
+If your UI needs to choose the model or tools per request, opt in explicitly
+with `trustClientFields: true`.
 
 ```ts
 import { createChatHandler } from "@hilbras/sdk/nextjs";
@@ -337,7 +337,13 @@ import { createChatHandler } from "@hilbras/sdk/nextjs";
 export const { POST } = createChatHandler({
   provider: "openai",
   model: "gpt-4o",
-  trustClientFields: false,
+});
+
+// Opt in to the v3 behaviour if you trust the caller:
+export const { POST: FlexiblePOST } = createChatHandler({
+  provider: "openai",
+  model: "gpt-4o",
+  trustClientFields: true,
 });
 ```
 

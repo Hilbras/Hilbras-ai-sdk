@@ -5,6 +5,8 @@
  * Supports explicit tokens, environment variables, and future keychain integration.
  */
 
+import { hasAmbientEnvironment } from "../utils/runtime.js";
+
 export type CredentialSource =
   | { type: "explicit"; apiKey: string }
   | { type: "environment"; variable: string };
@@ -19,6 +21,14 @@ export class DefaultCredentialProvider implements CredentialProvider {
       case "explicit":
         return source.apiKey;
       case "environment": {
+        // v4.0.4: gate on host-runtime detection, not `typeof navigator`.
+        // Node 21+ defines a global `navigator`, so the old check rejected
+        // environment credentials on every modern Node server.
+        if (!hasAmbientEnvironment()) {
+          throw new Error(
+            "Environment credentials are not available in browser runtimes; pass the key explicitly",
+          );
+        }
         const value = process.env[source.variable];
         if (!value) {
           throw new Error(`Environment variable '${source.variable}' is not set`);

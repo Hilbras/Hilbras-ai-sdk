@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { validateBaseUrl } from "../../src/security/url-guard.js";
+import { validateBaseUrl, validateResolvedAddress } from "../../src/security/url-guard.js";
 
 describe("validateBaseUrl (v0.9.3 SSRF guard)", () => {
   describe("https — public hosts always allowed", () => {
@@ -220,6 +220,74 @@ describe("validateBaseUrl (v0.9.3 SSRF guard)", () => {
       const r = validateBaseUrl("https://[fe80::1]", { allowPrivateNetwork: true });
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.reason).toMatch(/link-local/);
+    });
+  });
+
+  describe("IPv4-embedded IPv6 translation prefixes (F-08 SSRF regression)", () => {
+    // RFC 6052 §2.2: 64:ff9b::/96 is the well-known NAT64 prefix.
+    // RFC 6052 §2.1: ::ffff:0:0/96 carries SIIT-translated IPv4 addresses.
+    // These encode loopback and cloud metadata (169.254.169.254) and must be
+    // rejected by BOTH the string guard and the resolved-address guard.
+    const forbiddenBaseUrls = [
+      "https://[64:ff9b::a9fe:a9fe]/", // NAT64 -> 169.254.169.254 (cloud metadata)
+      "https://[64:ff9b::7f00:1]/", // NAT64 -> 127.0.0.1 (loopback)
+      "https://[::ffff:0:127.0.0.1]/", // SIIT -> loopback
+      "https://[::ffff:0:a9fe:a9fe]/", // SIIT -> cloud metadata
+      "https://[::ffff:127.1]/", // IPv4-mapped, abbreviated tail
+    ];
+    for (const url of forbiddenBaseUrls) {
+      it(`rejects ${url}`, () => {
+        // A malformed abbreviated literal may be rejected at URL-parse time;
+        // a well-formed translation-prefix literal is rejected by the guard.
+        // Either way it must never be accepted as a provider base URL.
+        expect(validateBaseUrl(url).ok).toBe(false);
+      });
+    }
+
+    const forbiddenResolved = [
+      "64:ff9b::a9fe:a9fe",
+      "64:ff9b::7f00:1",
+      "::ffff:0:127.0.0.1",
+      "::ffff:0:a9fe:a9fe",
+      "::ffff:127.1",
+      "::ffff:169.254.169.254",
+    ];
+    for (const ip of forbiddenResolved) {
+      it(`validateResolvedAddress rejects ${ip}`, () => {
+        const r = validateResolvedAddress(ip);
+        expect(r.ok).toBe(false);
+      });
+    }
+
+    it("still allows a public NAT64 address", () => {
+      // 64:ff9b::cb00:7108 -> 203.0.113.8 (TEST-NET-3; public range for this test)
+      expect(validateResolvedAddress("64:ff9b::cb00:7108")).toEqual({ ok: true });
+    });
+
+    // v4.0.2: 6to4 (RFC 3056) and Teredo (RFC 4380) also embed an IPv4 address
+    // that a translation-capable host will route to. `2002:a9fe:a9fe::` reaches
+    // 169.254.169.254 exactly like the NAT64 form above.
+    const tunnels = [
+      "2002:a9fe:a9fe::", // 6to4 -> 169.254.169.254 (cloud metadata)
+      "2002:7f00:1::", // 6to4 -> 127.0.0.1
+      "2002:0a00:0001::", // 6to4 -> 10.0.0.1
+      "2002:c0a8:0101::", // 6to4 -> 192.168.1.1
+      "2001:0:4136:e378:8000:63bf:80ff:0202", // Teredo -> 127.0.0.1 (inverted)
+    ];
+    for (const ip of tunnels) {
+      it(`validateResolvedAddress rejects tunnel ${ip}`, () => {
+        expect(validateResolvedAddress(ip).ok).toBe(false);
+      });
+    }
+
+    for (const url of ["https://[2002:a9fe:a9fe::]/", "https://[2002:7f00:1::]/"]) {
+      it(`rejects tunnel base URL ${url}`, () => {
+        expect(validateBaseUrl(url).ok).toBe(false);
+      });
+    }
+
+    it("still allows tunnels that embed a public IPv4", () => {
+      expect(validateResolvedAddress("2002:0808:0808::")).toEqual({ ok: true }); // 8.8.8.8
     });
   });
 

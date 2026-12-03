@@ -43,6 +43,13 @@ export interface GenerateParams {
   tools?: Tool[];
   extra?: Record<string, unknown>;
   signal?: AbortSignal;
+  /**
+   * Optional callback invoked with provider-reported token usage on a unary
+   * completion. The pipeline uses it to settle budgets against actual usage
+   * (F-07) rather than the pre-flight estimate. Adapters that receive no
+   * usage never call it.
+   */
+  onUsage?: (usage: { inputTokens?: number; outputTokens?: number }) => void;
 }
 
 /**

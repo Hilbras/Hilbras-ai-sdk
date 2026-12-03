@@ -54,6 +54,15 @@ export interface BudgetConfig {
   sessionBudget?: number;
   /** Maximum cost per individual request (null = unlimited) */
   perRequestBudget?: number;
+  /**
+   * Output tokens assumed when pre-flight estimating a request's cost.
+   *
+   * The real output length is unknown before execution, so reserving input
+   * cost alone systematically undercounts output-heavy models. Defaults to
+   * 256 tokens for unary/structured requests in v4; streaming responses
+   * settle against actual usage when the provider reports it.
+   */
+  estimatedOutputTokens?: number;
   /** Callback when budget threshold is reached */
   onBudgetWarning?: (report: CostReport) => void;
   /** Callback when budget is exceeded */

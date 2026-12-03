@@ -8,6 +8,7 @@
  */
 
 export { ToolLoopAgent, type ToolLoopAgentConfig } from "./tool-loop.js";
+export { validateAgainstSchema, type SchemaValidationResult } from "./schema-validator.js";
 export { ReActAgent, type ReActAgentConfig } from "./react.js";
 export { PlanAndExecuteAgent, type PlanAndExecuteAgentConfig } from "./plan-and-execute.js";
 export type {

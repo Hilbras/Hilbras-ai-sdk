@@ -87,8 +87,23 @@ export type { DefinedTool, ToolDefinition, ParameterSchema } from "./types/tool-
 
 // ─── Utilities ──────────────────────────────────────────────────────────────
 export { generateId, createIdGenerator, shortId } from "./utils/id.js";
-export { parseSSEStream, parseJsonEventStream, collectSSEEvents, findSSEEvent } from "./utils/sse.js";
-export type { SSEEvent } from "./utils/sse.js";
+// Runtime detection gates credentials and portable code paths; exported so
+// callers can branch on the same signals the SDK uses.
+export {
+  isServerRuntime,
+  isBrowserRuntime,
+  hasAmbientEnvironment,
+} from "./utils/runtime.js";
+export {
+  parseSSEStream,
+  parseJsonEventStream,
+  collectSSEEvents,
+  findSSEEvent,
+  splitSseFrames,
+  MAX_SSE_FRAME_BYTES,
+  SseFrameTooLargeError,
+} from "./utils/sse.js";
+export type { SSEEvent, ParseSSEOptions } from "./utils/sse.js";
 
 // ─── Telemetry (Production Observability) ───────────────────────────────────
 export { OpenTelemetryExporter } from "./telemetry/opentelemetry.js";
@@ -109,6 +124,8 @@ export type { CostEvent, CostReport, BudgetConfig } from "./cost/types.js";
 export type { Transport, TransportRequestInit } from "./transport/transport.js";
 export { FetchTransport } from "./transport/fetch.js";
 export { WebSocketTransport } from "./transport/websocket.js";
+export { PinnedDnsTransport } from "./transport/pinned-dns-transport.js";
+export type { PinnedDnsTransportOptions } from "./transport/pinned-dns-transport.js";
 export { MiddlewareTransport } from "./transport/middleware-transport.js";
 
 // ─── Reliability ────────────────────────────────────────────────────────────
@@ -199,6 +216,9 @@ export {
   normalizeHostname,
   validateUrlForTransport,
 } from "./security/url-guard.js";
+// v4.0.0: opt-in DNS-resolution SSRF preflight.
+export { validateResolvedHostname } from "./security/dns-guard.js";
+export type { DnsValidationResult } from "./security/dns-guard.js";
 
 // ─── OIDC Credentials ───────────────────────────────────────────────────────
 export { OidcCredentialProvider, OidcError, oidcSource } from "./credentials/oidc.js";

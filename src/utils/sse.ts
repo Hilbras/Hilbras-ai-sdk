@@ -43,9 +43,20 @@ export interface SSEEvent {
  *     }
  *   }
  */
+export interface ParseSSEOptions {
+  /**
+   * Maximum bytes retained for a single unterminated frame.
+   * Defaults to {@link MAX_SSE_FRAME_BYTES} (1 MiB). Raise it for providers
+   * that legitimately emit very large single frames (e.g. inline media).
+   */
+  maxFrameBytes?: number;
+}
+
 export async function* parseSSEStream(
   stream: ReadableStream<Uint8Array>,
+  options: ParseSSEOptions = {},
 ): AsyncGenerator<SSEEvent> {
+  const maxFrameBytes = options.maxFrameBytes ?? MAX_SSE_FRAME_BYTES;
   const reader = stream.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -56,16 +67,24 @@ export async function* parseSSEStream(
       if (done) break;
 
       buffer += decoder.decode(value, { stream: true });
-      // Accept CRLF framing as well as LF: `split("\n\n")` never matches a
-      // `\r\n\r\n` boundary, so a CRLF upstream yielded no events at all while
-      // the buffer grew for the whole response.
-      const parts = buffer.split(/\r?\n\r?\n/);
-      buffer = parts.pop() ?? "";
 
-      for (const part of parts) {
-        if (!part.trim()) continue;
-        const event = parseSSEBlock(part);
+      // Scan incrementally for frame boundaries instead of re-splitting the
+      // whole retained buffer on every chunk (which cost O(n^2) over a
+      // response). CRLF, LF and CR-only boundaries are all recognised.
+      let start = 0;
+      for (;;) {
+        const sep = findFrameSeparator(buffer, start);
+        if (sep === -1) break;
+        const block = buffer.slice(start, sep.start);
+        start = sep.end;
+        if (!block.trim()) continue;
+        const event = parseSSEBlock(block);
         if (event) yield event;
+      }
+
+      buffer = start === 0 ? buffer : buffer.slice(start);
+      if (buffer.length > maxFrameBytes) {
+        throw new SseFrameTooLargeError(buffer.length, maxFrameBytes);
       }
     }
 
@@ -140,6 +159,28 @@ function splitFrame(block: string): SseFrame {
 }
 
 /**
+ * Largest amount of unterminated SSE data we will buffer for a single frame.
+ *
+ * A frame is a line of JSON from the provider; real ones are kilobytes. The
+ * bound exists because a hostile or broken upstream can send one enormous
+ * line and never terminate it: without a cap the parser retains the whole
+ * response in memory and, because the retained buffer is rescanned on every
+ * chunk, parse time grows quadratically with response size.
+ */
+export const MAX_SSE_FRAME_BYTES = 1 << 20; // 1 MiB
+
+/** Error raised when a single SSE frame exceeds {@link MAX_SSE_FRAME_BYTES}. */
+export class SseFrameTooLargeError extends Error {
+  constructor(public readonly bytes: number, public readonly limit: number) {
+    super(
+      `SSE frame exceeded ${limit} bytes without a terminator (${bytes} buffered); ` +
+        `the upstream stream is malformed or hostile`,
+    );
+    this.name = "SseFrameTooLargeError";
+  }
+}
+
+/**
  * Append a decoded chunk to `buffer` and return the SSE events it completes,
  * advancing `buffer` past them.
  *
@@ -147,21 +188,72 @@ function splitFrame(block: string): SseFrame {
  * three defects: CRLF framing never matched (a CRLF upstream produced nothing
  * and grew the buffer for the whole response), `data:` without a space was
  * rejected, and a `data:` payload split over several lines kept only the last.
+ *
+ * Scanning is incremental: only the region after the last emitted frame is
+ * examined, so feeding N bytes of well-framed events costs O(N) rather than
+ * re-splitting the retained buffer for every chunk. Unterminated data is
+ * bounded by {@link MAX_SSE_FRAME_BYTES} and fails closed beyond it.
  */
 export function splitSseFrames(
   buffer: string,
   chunk: string,
+  maxFrameBytes: number = MAX_SSE_FRAME_BYTES,
 ): { buffer: string; frames: SseFrame[] } {
-  const parts = (buffer + chunk).split(/\r?\n\r?\n/);
-  const rest = parts.pop() ?? "";
+  const combined = buffer + chunk;
   const frames: SseFrame[] = [];
 
-  for (const part of parts) {
+  // Walk separators forwards with indexOf instead of split(), which would
+  // allocate a substring for every part of the retained buffer on each chunk.
+  let start = 0;
+  for (;;) {
+    const sep = findFrameSeparator(combined, start);
+    if (sep === -1) break;
+    const part = combined.slice(start, sep.start);
+    start = sep.end;
     if (!part.trim()) continue;
     frames.push(splitFrame(part));
   }
 
+  const rest = start === 0 ? combined : combined.slice(start);
+  if (rest.length > maxFrameBytes) {
+    throw new SseFrameTooLargeError(rest.length, maxFrameBytes);
+  }
+
   return { buffer: rest, frames };
+}
+
+/**
+ * Length of the line break starting at `index`, or 0 if none starts there.
+ * Recognises `\r\n` (2), `\n` (1) and bare `\r` (1).
+ */
+function lineBreakLength(text: string, index: number): number {
+  const code = text.charCodeAt(index);
+  if (code === 13) return text.charCodeAt(index + 1) === 10 ? 2 : 1;
+  if (code === 10) return 1;
+  return 0;
+}
+
+/**
+ * Find the next blank-line frame separator at or after `from`.
+ *
+ * A frame ends at a line break immediately followed by another line break, so
+ * `\n\n`, `\r\n\r\n`, `\r\n\n`, `\n\r\n` and CR-only `\r\r` all terminate a
+ * frame. Matching on the pair (rather than a fixed literal) is what makes a
+ * CRLF upstream work; the previous `/\r?\n\r?\n/` split silently matched
+ * nothing for `\r\n\r\n` because `\r?\n\r?\n` consumed only one CRLF pair.
+ */
+function findFrameSeparator(
+  text: string,
+  from: number,
+): { start: number; end: number } | -1 {
+  for (let i = from; i < text.length; i++) {
+    const first = lineBreakLength(text, i);
+    if (first === 0) continue;
+    const second = lineBreakLength(text, i + first);
+    if (second === 0) continue;
+    return { start: i, end: i + first + second };
+  }
+  return -1;
 }
 
 /**

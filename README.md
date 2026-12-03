@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.8.1-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-4.0.6-blue" alt="version">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license">
   <img src="https://img.shields.io/badge/node-%3E%3D18-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/types-strict-blueviolet" alt="types">
-  <img src="https://img.shields.io/badge/tests-2078%20passing-brightgreen" alt="tests">
+  <img src="https://img.shields.io/badge/tests-2159%20passing-brightgreen" alt="tests">
   <img src="https://img.shields.io/badge/runtime%20deps-zero-brightgreen" alt="zero deps">
 </p>
 
@@ -15,7 +15,8 @@
 
 <p align="center">
   <strong>Provider-agnostic AI execution engine for TypeScript.</strong><br>
-  Streaming, tool calling, structured output, circuit breaker, retry, reasoning normalization, cost enforcement, plugin system, RBAC, SLA monitoring, A/B testing, and SSRF-safe provider registration — for OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, HuggingFace, Deepgram, ElevenLabs, Voyage AI, and Cohere Rerank. Zero runtime dependencies.
+  Streaming, tool calling, structured output, circuit breaker, retry, reasoning normalization, cost enforcement, plugin system, RBAC, SLA monitoring, A/B testing, and SSRF-safe provider registration — for OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, HuggingFace, Deepgram, ElevenLabs, Voyage AI, and Cohere Rerank. Zero runtime dependencies.<br>
+  13 named providers are implemented by 23 provider adapters (plus 2 shared helper modules).
 </p>
 
 ---
@@ -53,14 +54,23 @@ Application
         Groq         Ollama       Azure
 ```
 
-**Zero runtime dependencies.** Runs on Node 18+, Bun, Deno, VS Code extensions, and CLIs.
+**Zero runtime dependencies.** Verified on Node 22 and 24 in CI; the declared
+minimum is Node 18+.
 
 The root entry re-exports config loading and request signing, which import
 `node:fs` and `node:crypto`, so `import "@hilbras/sdk"` does not load in a
 browser bundle or an edge runtime without shimming those built-ins. Import the
 subpath entries (for example `@hilbras/sdk/adapters/openai`) where the root
-entry is too broad. Making the root entry portable is tracked as item 8 in
-[`ROADMAP-v4.0.0.md`](./ROADMAP-v4.0.0.md).
+entry is too broad. As of v4.0.0 the signer exposes an async WebCrypto path for
+browser-compatible runtimes; see [Request signing](docs/security.md). Bun and
+Deno are not yet covered by CI — use the subpath entries there and report any
+compatibility issues.
+
+> **Upgrading from v3?** v4.0 changed four defaults toward the secure option.
+> Next.js handlers now default to `trustClientFields: false`, request signing
+> defaults to profile `v2`, browser runtimes no longer read ambient environment
+> credentials, and `complete()` settles budgets against reported usage. See the
+> [v4 migration guide](docs/migration-from-v3.md).
 
 ---
 
@@ -70,17 +80,14 @@ entry is too broad. Making the root entry portable is tracked as item 8 in
 npm install @hilbras/sdk
 ```
 
-### React (optional)
+For React bindings, install React itself (an optional peer dependency); the SDK
+package is the same:
 
 ```bash
-npm install @hilbras/sdk
+npm install @hilbras/sdk react react-dom
 ```
 
 ## Quick start
-
-```bash
-npm install @hilbras/sdk
-```
 
 ```typescript
 import { HilbrasClient } from "@hilbras/sdk";
@@ -177,7 +184,7 @@ const transport = new MiddlewareTransport(
 
 ---
 
-## Configuration
+## Configuration sources
 
 v3.3 adds a typed configuration resolver with explicit precedence and
 secret-safe diagnostics:
@@ -209,21 +216,21 @@ See [Configuration](docs/configuration.md) and the [v3.2 migration guide](docs/m
 | **Model routing** | Pick the best model across providers by task, cost, capabilities | [API Reference](docs/api-reference.md#model-router) |
 | **Circuit breaker** | Per-provider failure isolation with half-open recovery | [API Reference](docs/api-reference.md#reliability) |
 | **Retry & backoff** | Exponential backoff with jitter for 429/5xx/network errors | [API Reference](docs/api-reference.md#reliability) |
-| **Cost enforcement** | Atomic reservations, per-request and session budgets, streaming included | [Cost & Budget](docs/cost-and-budget.md) |
+| **Cost enforcement** | Atomic reservations bounded by `maxTokens`, per-request and session budgets, streaming included | [Cost & Budget](docs/cost-and-budget.md) |
 | **Plugin system** | Lifecycle hooks (onRequest/onResponse/onError) for extensibility | [API Reference](docs/api-reference.md) |
 | **RBAC** | Role-based access control with provider/model restrictions and per-role rate limiting | [Security](docs/security.md) |
 | **SLA monitoring** | Latency, error rate, and availability tracking with breach alerts | [Observability](docs/observability.md) |
 | **Cost alerts** | Configurable threshold alerts via webhook or callback | [Cost & Budget](docs/cost-and-budget.md) |
 | **A/B prompt testing** | Compare prompt variants against datasets with built-in metrics | [Eval](docs/eval.md) |
 | **Observability** | Typed lifecycle events for OpenTelemetry/Datadog/etc. | [Observability](docs/observability.md) |
-| **SSRF safety** | Default-reject `http://`, block AWS metadata, opt-in for local Ollama | [Security](docs/security.md) |
+| **SSRF safety** | Default-reject `http://`, block cloud metadata across IPv4, IPv4-embedded IPv6 (NAT64, SIIT, 6to4, Teredo) and opt-in connect-time DNS pinning | [Security](docs/security.md) |
 | **Error redaction** | API keys auto-redacted from provider error bodies | [Security](docs/security.md#error-redaction-in-provider-responses) |
 | **Reasoning normalization** | Detect & normalize `<thinking>` / `<reasoning>` tags and native fields | [API Reference](docs/api-reference.md) |
 | **Per-client tokenizer** | Scoped BPE tokenizer per client instance — no global singletons | [API Reference](docs/api-reference.md) |
 | **Configuration resolver** | Typed layered configuration with strict validation and redacted diagnostics | [Configuration](docs/configuration.md) |
 | **Authorization enforcement** | RBAC that actually evaluates, enforced tool policy, body-bound request signing with replay protection | [Security](docs/security.md) |
 | **Middleware pipeline** | Transport-level middleware: auth headers, logging, custom request/response transforms | [API Reference](docs/api-reference.md) |
-| **Agent framework** | ToolLoopAgent, ReActAgent, PlanAndExecuteAgent with approval, budget, cost tracking | [Agent](docs/agent.md) |
+| **Agent framework** | ToolLoopAgent, ReActAgent, PlanAndExecuteAgent with approval, budget, cost tracking and JSON Schema validation of tool arguments | [Agent](docs/agent.md) |
 | **Evaluation** | LLM output evaluation with built-in metrics (exact_match, similarity, toxicity) | [Eval](docs/eval.md) |
 | **React hooks** | `useChat`, `useCompletion`, `useCost` with streaming, abort, retry | [React](#react-hooks) |
 | **Framework hooks** | Vue, Svelte, Solid, Qwik, Angular, Next.js, Astro, Remix | [Frameworks](docs/frameworks.md) |
@@ -236,6 +243,25 @@ See [Configuration](docs/configuration.md) and the [v3.2 migration guide](docs/m
 | **Zero runtime deps** | Pure TypeScript, no transitive dependencies | — |
 
 ---
+
+## What's New in v4.0
+
+The v4 line is a security and correctness release. Full detail in
+[CHANGELOG.md](CHANGELOG.md); the breaking changes are collected in the
+[v4 migration guide](docs/migration-from-v3.md).
+
+| Version | Headline |
+|---|---|
+| **4.0.5** | Budget reservations honour `maxTokens` instead of assuming 256 output tokens; `NaN`/`Infinity` token counts can no longer poison the running total |
+| **4.0.4** | Environment credentials work on Node 21+ again — the browser guard tested `typeof navigator`, which is truthy on modern Node |
+| **4.0.3** | SSE parser caps a single unterminated frame at 1 MiB and frames in linear time; a 64 MB unterminated stream previously exhausted the heap |
+| **4.0.2** | SSRF guard closes the 6to4 (`2002::/16`) and Teredo (`2001::/32`) IPv4-embedding bypass; agent schema validation is depth-bounded |
+| **4.0.1** | `PinnedDnsTransport` validates resolved addresses at connect time, closing the DNS-rebinding window |
+| **4.0.0** | SSRF closes NAT64/SIIT prefixes; unary requests settle budgets against reported usage; `trustClientFields` defaults to `false`; signing defaults to profile `v2` with a WebCrypto `signAsync()` |
+
+Two of these — the 6to4/Teredo bypass and the schema-recursion crash — were
+found by probing the shipped build rather than by reading the source. See
+[`AUDIT-2026-11-28.md`](AUDIT-2026-11-28.md).
 
 ## What's New in v3.4.0
 
@@ -494,6 +520,7 @@ function CostDisplay() {
 - **[Frameworks](docs/frameworks.md)** — React, Vue, Svelte, Solid, Angular hooks
 - **[Catalog](docs/catalog.md)** — provider/model discovery
 - **[CLI](docs/cli.md)** — command-line tools
+- **[Migration from v3](docs/migration-from-v3.md)** — the four v4 breaking changes
 - **[Migration](docs/migration-from-vercel-ai-sdk.md)** — from Vercel AI SDK
 - **[Fine-tuning](docs/fine-tune.md)** — training data export and validation
 - **[CHANGELOG](CHANGELOG.md)** — version history
@@ -516,6 +543,13 @@ import { createRBACMiddleware } from "@hilbras/sdk";            // RBAC
 import { SLAMonitor } from "@hilbras/sdk";                      // SLA monitoring
 import { CostAlertMonitor } from "@hilbras/sdk";                // Cost alerts
 import { runABTest } from "@hilbras/sdk";                       // A/B testing
+
+// v4.0.0+: hardened transports, signing, runtime detection, bounded SSE
+import { validateBaseUrl, validateResolvedHostname } from "@hilbras/sdk"; // SSRF guards
+import { PinnedDnsTransport } from "@hilbras/sdk";               // Connect-time DNS pinning
+import { RequestSigner } from "@hilbras/sdk";                    // signAsync() over WebCrypto
+import { hasAmbientEnvironment } from "@hilbras/sdk";            // Runtime detection
+import { parseSSEStream, SseFrameTooLargeError } from "@hilbras/sdk"; // Bounded SSE parsing
 
 // React package
 import { useChat, useCompletion, useCost, HilbrasProvider } from "@hilbras/sdk/react-client";
@@ -540,7 +574,7 @@ import { exportTrainingData } from "@hilbras/sdk/fine-tune";
 ```bash
 npm install
 npm run build           # Compile TypeScript
-npm test                # Run the root test suite (2077 tests)
+npm test                # Run the root test suite (2159 tests)
 npm run typecheck:tests # Typecheck the tests (`tsc --noEmit` covers src only)
 npm run test:packages   # Build and test companion packages
 npm run test:watch      # Watch mode

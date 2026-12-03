@@ -12,6 +12,7 @@ import { buildJsonSystemInstruction, buildRepairPrompt, extractJson } from "../.
 import { shouldRetry, shouldRetryNetworkError } from "../../reliability/retry.js";
 import type { HookEvent } from "../../types/observability.js";
 import type { GenerateParams } from "../../types/adapter.js";
+import { estimateCost } from "../../tokens/counter.js";
 import type { ExecutionPolicy } from "../../types/policy.js";
 import type { StructuredOutputConfig } from "../../types/schema.js";
 import type { Message } from "../../types/messages.js";
@@ -155,15 +156,39 @@ export class RequestPipeline {
         }
       };
 
+      // F-07: capture provider-reported usage on unary completions so the
+      // budget can settle against actual cost instead of the input-only
+      // pre-flight estimate. Adapters that do not report usage leave this
+      // undefined and we fall back to the estimate.
+      let actualUsage: { inputTokens?: number; outputTokens?: number } | undefined;
+      const paramsWithUsage = {
+        ...input.params,
+        onUsage: (usage: { inputTokens?: number; outputTokens?: number }): void => {
+          actualUsage = usage;
+        },
+      };
+
       for (;;) {
         const result = await this.ports.executor.executeComplete(
           prepared,
-          input.params,
+          paramsWithUsage,
           { dispose: false, recordCircuitFailure: false },
         );
 
         if (result.ok) {
-          this.ports.budget.settle(input.requestId, input.estimatedCost, {
+          const usage = actualUsage;
+          const hasUsage =
+            usage !== undefined &&
+            (usage.inputTokens !== undefined || usage.outputTokens !== undefined);
+          const actualCost = hasUsage
+            ? estimateCost(
+                usage.inputTokens ?? 0,
+                usage.outputTokens ?? 0,
+                input.provider,
+                input.model,
+              ).totalCost
+            : input.estimatedCost;
+          this.ports.budget.settle(input.requestId, actualCost, {
             provider: input.provider,
             model: input.model,
             phase: "execute",

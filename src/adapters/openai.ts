@@ -332,6 +332,7 @@ export class OpenAIAdapter implements AIProvider {
     tools?: Tool[];
     extra?: Record<string, unknown>;
     signal?: AbortSignal;
+    onUsage?: (usage: { inputTokens?: number; outputTokens?: number }) => void;
   }): Promise<string> {
     const url = `${this._provider.baseUrl}/chat/completions`;
     const body = this._buildBody({
@@ -362,6 +363,15 @@ export class OpenAIAdapter implements AIProvider {
     } catch {
       // Non-JSON response — return empty string rather than crashing
       return "";
+    }
+    // Report provider usage so the pipeline can settle budgets against
+    // actual cost (F-07). Adapters without a usage payload simply skip this.
+    const usage = data.usage as Record<string, unknown> | undefined;
+    if (usage && params.onUsage) {
+      params.onUsage({
+        inputTokens: typeof usage.prompt_tokens === "number" ? usage.prompt_tokens : undefined,
+        outputTokens: typeof usage.completion_tokens === "number" ? usage.completion_tokens : undefined,
+      });
     }
     const choices = data.choices as Array<Record<string, unknown>> | undefined;
     if (!choices?.length) return "";

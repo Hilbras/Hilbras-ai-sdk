@@ -132,6 +132,23 @@ const client = new HilbrasClient({ sdkConfig: legacyConfig });
 Explicit `policy` and `budget` values still take precedence over mapped
 configuration values.
 
+Budget limits can be set either on `config` or as a direct `budget` object:
+
+```typescript
+const client = new HilbrasClient({
+  config: {
+    sessionBudget: 5,
+    perRequestBudget: 0.05,
+    // Output tokens assumed when a request declares no maxTokens (v4.0.5).
+    estimatedOutputTokens: 512,
+  },
+});
+```
+
+A request's own `maxTokens` takes precedence over `estimatedOutputTokens`, and
+is the only value that bounds what the call can actually cost. See
+[Cost & Budget](cost-and-budget.md).
+
 ## Diagnostics and secret safety
 
 ```typescript
@@ -168,6 +185,23 @@ applications.
 The resolver, runtime source, and environment source are runtime-agnostic. The
 file source requires an injected reader. The legacy `loadConfig({ configPath })`
 facade remains Node-oriented because it uses `node:fs` internally.
+
+Since v4.0, `{ type: "environment" }` credentials are refused in browser and
+web-worker runtimes: a bundler inlines `process.env` at build time, so an
+"environment" read there is a compiled-in secret. Server-side code is
+unaffected, and jsdom/happy-dom under Node still count as server-side.
+
+```typescript
+import { hasAmbientEnvironment, isBrowserRuntime } from "@hilbras/sdk";
+
+if (isBrowserRuntime()) {
+  // Do not hold a provider key in the page; route the call through your backend.
+}
+
+if (hasAmbientEnvironment()) {
+  // A real host runtime (Node, Bun, Deno): safe to read process.env.
+}
+```
 
 ## Legacy APIs
 

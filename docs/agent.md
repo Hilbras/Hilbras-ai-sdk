@@ -88,6 +88,65 @@ const agent = new PlanAndExecuteAgent({
 const result = await agent.run("Research and compare GDP of top 5 countries");
 ```
 
+## Tool argument validation
+
+Since v4.0, arguments the model produces are validated against each tool's
+declared `parameters` JSON Schema **before** the tool runs. A malformed call is
+recorded as a tool error and the loop continues; the tool implementation is
+never invoked with bad input.
+
+```typescript
+import { ToolLoopAgent, type AgentTool } from "@hilbras/sdk/agent";
+
+const lookup: AgentTool = {
+  name: "lookup_customer",
+  description: "Look up a customer by email",
+  parameters: {
+    type: "object",
+    properties: {
+      email: { type: "string" },
+      limit: { type: "integer", minimum: 1, maximum: 50 },
+    },
+    required: ["email"],
+    additionalProperties: false,
+  },
+  execute: async () => ({ found: true }),
+};
+
+const agent = new ToolLoopAgent({ provider: "openai", model: "gpt-4o", tools: [lookup] });
+```
+
+What is enforced (and what is not):
+
+| Keyword | Enforced |
+|---|---|
+| `type` (`string`, `number`, `integer`, `boolean`, `object`, `array`, `null`) | yes, including integrality for `integer` |
+| `required` | yes — checked with own properties, so `__proto__` and `constructor` cannot satisfy it |
+| `enum` | yes (identity comparison) |
+| `minimum` / `maximum` on numbers | yes |
+| `items` for arrays | yes |
+| `additionalProperties: false` | yes — only when the schema says so; omitted means extra keys pass |
+| `oneOf`, `anyOf`, `allOf`, `$ref`, `pattern`, `format` | **not** — richer schemas still work, they are simply less strictly checked |
+
+Validation is bounded to 64 levels of nesting. Tool arguments come from model
+output, so without a bound a deeply nested payload would overflow the call stack
+and take the agent loop down with a `RangeError` instead of being rejected as
+bad input; the bound fails closed.
+
+To run the same check yourself — for example to validate args before invoking a
+tool by hand — import the validator:
+
+```typescript
+import { validateAgainstSchema } from "@hilbras/sdk/agent";
+
+const result = validateAgainstSchema(
+  { email: "a@example.com", limit: 5 },
+  { type: "object", properties: { email: { type: "string" } }, required: ["email"] },
+);
+
+console.log(result.valid, result.errors);
+```
+
 ## Configuration
 
 | Option | Default | Description |
