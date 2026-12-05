@@ -106,8 +106,6 @@ export {
 export type { SSEEvent, ParseSSEOptions } from "./utils/sse.js";
 
 // ─── Telemetry (Production Observability) ───────────────────────────────────
-export { OpenTelemetryExporter } from "./telemetry/opentelemetry.js";
-export type { OpenTelemetryConfig } from "./telemetry/opentelemetry.js";
 export { StructuredLogger } from "./telemetry/structured-logger.js";
 export type { StructuredLoggerConfig, StructuredLogEntry, LogLevel } from "./telemetry/structured-logger.js";
 export { UsageDashboard } from "./telemetry/dashboard.js";
@@ -158,7 +156,7 @@ export type { TokenEstimate, Tokenizer } from "./tokens/counter.js";
 export type { CacheControl, CacheableMessage } from "./tokens/prompt-cache.js";
 
 // ─── Config ───────────────────────────────────────────────────────────────
-export { loadConfig, createConfig, validateConfig } from "./config/config.js";
+export { createConfig, validateConfig } from "./config/config.js";
 export { resolveConfig } from "./config/config-resolver.js";
 export { createDefaultsSource } from "./config/sources/defaults.js";
 export { createEnvironmentSource } from "./config/sources/environment.js";
@@ -186,8 +184,6 @@ export type { CredentialSource, CredentialProvider } from "./credentials/provide
 // ─── Security (v0.9.3: SSRF guard, v0.14.0: HMAC signing, PII, audit) ──────
 export { validateBaseUrl } from "./security/url-guard.js";
 export type { UrlGuardOptions, UrlGuardResult } from "./security/url-guard.js";
-export { RequestSigner, signingMiddleware } from "./security/request-signer.js";
-export type { RequestSignerConfig, SignedRequest, SignatureProfile, SignableBody } from "./security/request-signer.js";
 export { ReplayGuard, createReplayGuard } from "./security/replay-guard.js";
 export type { ReplayGuardOptions, ReplayVerdict } from "./security/replay-guard.js";
 export { redactPii, detectPii, createPiiRedactor } from "./security/pii-guard.js";

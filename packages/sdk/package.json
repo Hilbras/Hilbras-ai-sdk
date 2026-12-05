@@ -230,6 +230,10 @@
     "./types": {
       "types": "./dist/types/index.d.ts",
       "import": "./dist/types/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
     }
   },
   "files": [
@@ -247,8 +251,9 @@
     "size": "node tools/check-size.mjs",
     "prepack": "pnpm build",
     "prepublishOnly": "pnpm check:package && pnpm size",
-    "check:package": "pnpm build && node tools/check-package.mjs",
-    "check:subpaths": "node tools/gen-subpath-table.mjs --check"
+    "check:package": "pnpm build && node tools/check-package.mjs && pnpm check:edge",
+    "check:subpaths": "node tools/gen-subpath-table.mjs --check",
+    "check:edge": "node tools/check-edge.mjs"
   },
   "engines": {
     "node": ">=22.13.0"

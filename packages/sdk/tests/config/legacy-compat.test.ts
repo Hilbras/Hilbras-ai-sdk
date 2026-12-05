@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createConfig, loadConfig, validateConfig } from "../../src/config/config.js";
+import { loadConfig } from "../../src/config/load.js";
+import { createConfig, validateConfig } from "../../src/config/config.js";
 
 const originalEnv = { ...process.env };
 let tempDir: string | undefined;

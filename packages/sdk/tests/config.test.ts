@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { loadConfig, createConfig, validateConfig } from "../src/config/config.js";
+import { loadConfig } from "../src/config/load.js";
+import { createConfig, validateConfig } from "../src/config/config.js";
 import { buildPrompt, buildCodingAgentPrompt } from "../src/config/prompts.js";
 import { createDegradationChain } from "../src/reliability/degradation.js";
 

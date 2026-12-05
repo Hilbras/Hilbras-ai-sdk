@@ -134,6 +134,17 @@ No app imports `vendor/ai` directly. No package imports `apps/*`.
 | **M6 — Performance** | Weeks 10–11 | Budgets, RUM, load tests, motion polish | All budgets met at p75 mobile |
 | **M7 — Release** | Week 12 | Migration guides, codemods, signed release, runbooks | Docs live; rollback tested |
 
+### M1 progress
+
+- [x] Root entry is edge-safe (no static `node:` imports)
+- [x] `@hilbras/sdk/node` entry for config loading, request signing, and OpenTelemetry
+- [x] Bedrock SigV4 moved to WebCrypto
+- [x] `check:edge` static import walker in CI
+- [x] Signer primitives tested against `node:crypto`
+- [ ] `RequestSigner` browser split (dependency-free async core)
+- [ ] dependency-cruiser boundary rules
+- [ ] publint, attw, and per-entry size budgets
+
 If the console is out of scope, M3 collapses into M5 and launch moves to week 7.
 
 ## 7. Testing strategy

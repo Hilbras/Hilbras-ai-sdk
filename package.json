@@ -13,6 +13,7 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "check": "pnpm lint && pnpm typecheck",
+    "check:edge": "pnpm --filter @hilbras/sdk check:edge",
     "format": "oxfmt .",
     "changeset": "changeset",
     "release": "changeset publish"

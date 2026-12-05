@@ -16,4 +16,4 @@ export type {
 } from "./config-schema.js";
 export type { ResolvedSDKConfig } from "./resolved-config.js";
 export { budgetFromConfig, policyFromConfig } from "./resolved-config.js";
-export { createConfig, loadConfig, validateConfig } from "./config.js";
+export { createConfig, validateConfig } from "./config.js";

@@ -16,7 +16,6 @@
  * - Embeddings: POST /model/{modelId}/invoke (for embedding models)
  */
 
-import { createHash, createHmac } from "node:crypto";
 import type { Transport } from "../transport/transport.js";
 import type { ProviderConfig } from "../types/providers.js";
 import type { Message } from "../types/messages.js";
@@ -36,7 +35,29 @@ export interface BedrockAdapterConfig extends AdapterConfig {
 }
 
 /** AWS SigV4 signing helper */
-class AwsSigV4 {
+export function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function sha256Hex(data: string): Promise<string> {
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(data));
+  return toHex(new Uint8Array(digest));
+}
+
+export async function hmacSha256(key: string | Uint8Array, data: string): Promise<Uint8Array> {
+  const keyBytes = typeof key === "string" ? new TextEncoder().encode(key) : new Uint8Array(key);
+  const cryptoKey = await globalThis.crypto.subtle.importKey(
+    "raw",
+    keyBytes,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await globalThis.crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(data));
+  return new Uint8Array(signature);
+}
+
+export class AwsSigV4 {
   private _accessKeyId: string;
   private _secretAccessKey: string;
   private _sessionToken?: string;
@@ -50,28 +71,28 @@ class AwsSigV4 {
     this._region = opts.region;
   }
 
-  private _sha256(data: string): string {
-    return createHash("sha256").update(data).digest("hex");
+  private _sha256(data: string): Promise<string> {
+    return sha256Hex(data);
   }
 
-  private _hmacSha256(key: string | Buffer, data: string): Buffer {
-    return createHmac("sha256", key).update(data).digest();
+  private _hmacSha256(key: string | Uint8Array, data: string): Promise<Uint8Array> {
+    return hmacSha256(key, data);
   }
 
-  private _getSigningKey(date: string): Buffer {
-    const kDate = this._hmacSha256(`AWS4${this._secretAccessKey}`, date);
-    const kRegion = this._hmacSha256(kDate, this._region);
-    const kService = this._hmacSha256(kRegion, this._service);
+  private async _getSigningKey(date: string): Promise<Uint8Array> {
+    const kDate = await this._hmacSha256(`AWS4${this._secretAccessKey}`, date);
+    const kRegion = await this._hmacSha256(kDate, this._region);
+    const kService = await this._hmacSha256(kRegion, this._service);
     return this._hmacSha256(kService, "aws4_request");
   }
 
-  sign(method: string, url: string, body: string, headers: Record<string, string>): Record<string, string> {
+  async sign(method: string, url: string, body: string, headers: Record<string, string>): Promise<Record<string, string>> {
     const now = new Date();
     const dateStamp = now.toISOString().slice(0, 10).replace(/-/g, "");
     const amzDate = dateStamp + "T" + now.toISOString().slice(11, 19).replace(/:/g, "") + "Z";
 
     const parsed = new URL(url);
-    const payloadHash = this._sha256(body);
+    const payloadHash = await this._sha256(body);
 
     // Normalize headers
     const normalized: Record<string, string> = {};
@@ -103,11 +124,11 @@ class AwsSigV4 {
       "AWS4-HMAC-SHA256",
       amzDate,
       credentialScope,
-      this._sha256(canonicalRequest),
+      await this._sha256(canonicalRequest),
     ].join("\n");
 
-    const signingKey = this._getSigningKey(dateStamp);
-    const signature = this._hmacSha256(signingKey, stringToSign).toString("hex");
+    const signingKey = await this._getSigningKey(dateStamp);
+    const signature = toHex(await this._hmacSha256(signingKey, stringToSign));
 
     const authHeader = `AWS4-HMAC-SHA256 Credential=${this._accessKeyId}/${credentialScope}, SignedHeaders=${signedHeadersStr}, Signature=${signature}`;
 
@@ -311,7 +332,7 @@ export class BedrockAdapter implements AIProvider {
     });
 
     const bodyStr = JSON.stringify(body);
-    const headers = this._signer.sign("POST", url, bodyStr, {
+    const headers = await this._signer.sign("POST", url, bodyStr, {
       "Content-Type": "application/json",
       "Accept": "application/json",
     });
@@ -464,7 +485,7 @@ export class BedrockAdapter implements AIProvider {
     });
 
     const bodyStr = JSON.stringify(body);
-    const headers = this._signer.sign("POST", url, bodyStr, {
+    const headers = await this._signer.sign("POST", url, bodyStr, {
       "Content-Type": "application/json",
       "Accept": "application/json",
     });
@@ -505,7 +526,7 @@ export class BedrockAdapter implements AIProvider {
       inputText: input,
     });
 
-    const headers = this._signer.sign("POST", url, body, {
+    const headers = await this._signer.sign("POST", url, body, {
       "Content-Type": "application/json",
       "Accept": "application/json",
     });
