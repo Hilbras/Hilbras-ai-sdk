@@ -13,7 +13,7 @@
 - Import the upstream subset as a **filtered copy** under `vendor/ai/` at a pinned commit. A full subtree would bring 128 MB and 89 packages; `vendor/ai/PINNED.md` records the commit and every modification.
 - Preserve `LICENSE` and copyright headers in vendored paths; add a `NOTICE` describing the origin, the pinned commit, and the modifications.
 - Publish vendored code under `@hilbras/*` names only where needed; never use Vercel or AI SDK marks as product names.
-- Lean subset: `provider` and `provider-utils` land first for the bridge; `ai`, `gateway`, `openai`, `anthropic`, `google`, `openai-compatible`, and `react` follow in M2.1.
+- Lean subset: `provider`, `provider-utils`, `ai`, and `gateway` are vendored. Provider packages and `react` stay on npm until a patch is required.
 - The rest of the upstream repo (harnesses, workflow, sandbox, code-mode, MCP, TUI, examples, docs app) is not vendored.
 
 ## Consequences

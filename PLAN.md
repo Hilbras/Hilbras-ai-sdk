@@ -151,9 +151,11 @@ M1 complete.
 - [x] Vendor `@ai-sdk/provider` and `@ai-sdk/provider-utils` at `768cd3ac4d`
 - [x] `createAiSdkProvider` maps prompt, tools, text/reasoning/tool streams, and usage
 - [x] Contract tests with a fake `LanguageModelV4`
-- [ ] Vendor `ai`, `gateway`, and the provider packages
+- [x] Vendor `ai` and `gateway`
+- [x] Integration test through `ai`'s `wrapLanguageModel`
 - [x] `withHilbrasPolicies` + `createHilbrasMiddleware` (timeout, usage, metadata, error hook)
 - [ ] Golden stream fixtures from recorded provider traffic
+- [ ] Provider packages (`openai`, `anthropic`, ...) — deferred until a patch is needed
 - [x] dependency-cruiser boundary rules (validated with a deliberate violation)
 - [x] publint, attw, and per-entry size budgets (root 120KB, node 20KB)
 
