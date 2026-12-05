@@ -165,7 +165,7 @@ M1 complete.
 - [x] Release workflow with npm provenance (`id-token: write`)
 - [x] SDK publish metadata (`publishConfig`, repository)
 - [x] Migration guide (Vercel AI SDK and pre-4.2 entry changes)
-- [ ] Codemod package
+- [x] Codemod package: `@hilbras/codemod` rewrites pre-4.2 node-only imports
 
 ### M5 progress
 
