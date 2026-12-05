@@ -1,5 +1,7 @@
 export * from "./auth-schema";
 
+import { user } from "./auth-schema";
+
 import {
   index,
   integer,
@@ -16,10 +18,13 @@ export const workspaces = pgTable("workspaces", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
+  ownerId: text("owner_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
   plan: text("plan").notNull().default("free"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (table) => [index("workspaces_owner_idx").on(table.ownerId)]);
 
 export const apiKeys = pgTable(
   "api_keys",

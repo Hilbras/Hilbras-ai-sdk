@@ -7,7 +7,7 @@ import {
 } from "../src/index.js";
 
 const now = "2026-12-05T10:00:00.000Z";
-const workspaceId = "ws_0123456789abcdef01234567";
+const workspaceId = "0b9c1f0e-2a4d-4c7b-9e21-6f8a3d5b7c01";
 
 describe("protocol schemas", () => {
   it("parses a workspace with defaults", () => {
@@ -33,7 +33,7 @@ describe("protocol schemas", () => {
 
   it("requires a full one-time secret in the create-key response", () => {
     const key = {
-      id: "key_0123456789abcdef01234567",
+      id: "7c2e4a10-9b3d-4f6a-8c15-2d9e7b4a6f30",
       workspaceId,
       name: "prod",
       prefix: "hb_live_abc123",
@@ -52,10 +52,10 @@ describe("protocol schemas", () => {
 
   it("parses a usage event", () => {
     const event = UsageEventSchema.parse({
-      id: "use_0123456789abcdef01234567",
+      id: "3f8a2c61-7d4e-4b90-a6c2-5e1f8d3b9a72",
       workspaceId,
-      apiKeyId: "key_0123456789abcdef01234567",
-      requestId: "req_0123456789abcdef01234567",
+      apiKeyId: "7c2e4a10-9b3d-4f6a-8c15-2d9e7b4a6f30",
+      requestId: "req_0123456789abcdef",
       provider: "openai",
       model: "gpt-5",
       inputTokens: 10,

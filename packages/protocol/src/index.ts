@@ -1,12 +1,9 @@
 import { z } from "zod";
 
-const id = (prefix: string) =>
-  z.string().regex(new RegExp(`^${prefix}_[0-9a-f]{24}$`), `expected ${prefix}_<24 hex>`);
-
-export const WorkspaceId = id("ws");
-export const ApiKeyId = id("key");
-export const RequestId = id("req");
-export const UsageEventId = id("use");
+export const WorkspaceId = z.uuid();
+export const ApiKeyId = z.uuid();
+export const UsageEventId = z.uuid();
+export const RequestId = z.string().min(8).max(64);
 
 export const ApiScope = z.enum([
   "chat",
