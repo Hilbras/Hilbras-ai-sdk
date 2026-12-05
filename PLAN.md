@@ -142,7 +142,9 @@ No app imports `vendor/ai` directly. No package imports `apps/*`.
 - [x] `check:edge` static import walker in CI
 - [x] Signer primitives tested against `node:crypto`
 - [x] Vitest isolation kept enabled (`isolate: false` broke module mocks)
-- [ ] `RequestSigner` browser split (dependency-free async core)
+- [x] `RequestSigner` browser split (dependency-free async core)
+
+M1 complete. Next: M2 — the Vercel AI SDK bridge.
 - [x] dependency-cruiser boundary rules (validated with a deliberate violation)
 - [x] publint, attw, and per-entry size budgets (root 120KB, node 20KB)
 

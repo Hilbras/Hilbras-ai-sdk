@@ -40,79 +40,29 @@
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { RequestValidationError } from "../errors/index.js";
+import {
+  buildCanonical,
+  isByteBody,
+  resolveSignerConfig,
+  signRequestAsync,
+  type ResolvedSignerConfig,
+  type SignableBody,
+  type SignatureProfile,
+  type RequestSignerConfig,
+  type SignedRequest,
+} from "./request-signer-core.js";
 import { ReplayGuard, type ReplayGuardOptions } from "./replay-guard.js";
 
-/** Wire-format version. See the module documentation. */
-export type SignatureProfile = "v1" | "v2";
+export type {
+  RequestSignerConfig,
+  SignedRequest,
+  SignatureProfile,
+  SignableBody,
+} from "./request-signer-core.js";
 
-/** Body types that can be content-bound. `Buffer` is a `Uint8Array`. */
-export type SignableBody = string | Uint8Array;
 
-/** Configuration for request signing */
-export interface RequestSignerConfig {
-  /** HMAC signing secret (symmetric key) */
-  secret: string;
-  /** Optional key ID bound into `v2` signatures */
-  keyId?: string;
-  /** Headers to include in the signature (default: ["date", "content-type"]) */
-  headers?: string[];
-  /** Header name for the signature (default: "x-hilbras-signature") */
-  signatureHeader?: string;
-  /** Header name for the key ID (default: "x-hilbras-key-id") */
-  keyIdHeader?: string;
-  /** Algorithm (default: "sha256") */
-  algorithm?: "sha256" | "sha512";
-  /**
-   * Signature wire format (default: `"v1"`, which is frozen and does not
-   * authenticate the body). Use `"v2"` for new integrations.
-   */
-  profile?: SignatureProfile;
-  /** Header carrying the `v2` nonce (default: "x-hilbras-nonce") */
-  nonceHeader?: string;
-  /** Header carrying the `v2` body digest (default: "x-hilbras-content-digest") */
-  contentDigestHeader?: string;
-  /** Clock injection for deterministic timestamps. */
-  now?: () => number;
-  /** Nonce source injection; defaults to `crypto.getRandomValues`. */
-  nonce?: () => string;
-}
 
-/** Signed request result */
-export interface SignedRequest {
-  headers: Record<string, string>;
-  signature: string;
-  signatureInput: string;
-}
 
-interface ResolvedSignerConfig {
-  secret: string;
-  keyId: string;
-  headers: string[];
-  signatureHeader: string;
-  keyIdHeader: string;
-  algorithm: "sha256" | "sha512";
-  profile: SignatureProfile;
-  nonceHeader: string;
-  contentDigestHeader: string;
-  now: () => number;
-  nonce: () => string;
-}
-
-function defaultNonce(): string {
-  const bytes = new Uint8Array(16);
-  const webcrypto = (globalThis as { crypto?: { getRandomValues?: (a: Uint8Array) => Uint8Array } }).crypto;
-  if (webcrypto?.getRandomValues) {
-    webcrypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
-  }
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function isByteBody(body: SignableBody | FormData | undefined): body is SignableBody {
-  return typeof body === "string" || body instanceof Uint8Array;
-}
 
 /**
  * Signs HTTP requests using HMAC. See the module documentation for the
@@ -124,22 +74,9 @@ export class RequestSigner {
   private _defaultGuard?: ReplayGuard;
 
   constructor(config: RequestSignerConfig) {
-    this._config = {
-      secret: config.secret,
-      keyId: config.keyId ?? "",
-      headers: config.headers ?? ["date", "content-type"],
-      signatureHeader: config.signatureHeader ?? "x-hilbras-signature",
-      keyIdHeader: config.keyIdHeader ?? "x-hilbras-key-id",
-      algorithm: config.algorithm ?? "sha256",
-      // v4.0.0: the secure profile is the default. v1 remains available for
-      // consumers that need to interoperate with the frozen wire format.
-      profile: config.profile ?? "v2",
-      nonceHeader: (config.nonceHeader ?? "x-hilbras-nonce").toLowerCase(),
-      contentDigestHeader: (config.contentDigestHeader ?? "x-hilbras-content-digest").toLowerCase(),
-      now: config.now ?? (() => Date.now()),
-      nonce: config.nonce ?? defaultNonce,
-    };
+    this._config = resolveSignerConfig(config);
   }
+
 
   /** The active wire-format profile. */
   get profile(): SignatureProfile {
@@ -162,7 +99,6 @@ export class RequestSigner {
       .digest("hex");
   }
 
-  /** Build the canonical string that the HMAC covers. */
   private _canonical(input: {
     method: string;
     path: string;
@@ -170,31 +106,7 @@ export class RequestSigner {
     digest?: string;
     nonce?: string;
   }): string {
-    const signedHeaderKeys = [...this._config.headers].sort();
-    // A CR/LF in a path or header value lets an attacker inject an extra
-    // canonical line, so two different requests can share a signature.
-    if (/[\r\n]/.test(input.path)) {
-      throw new RequestValidationError("request path contains CR/LF");
-    }
-    const headerValues = signedHeaderKeys.map((h) => {
-      if (h === "(request-target)") return `${input.method.toLowerCase()} ${input.path}`;
-      const value = input.headers[h.toLowerCase()] ?? "";
-      if (/[\r\n]/.test(value)) {
-        throw new RequestValidationError(`signed header "${h}" contains CR/LF`);
-      }
-      return value;
-    });
-    const base = `${input.method.toLowerCase()} ${input.path}\n${
-      signedHeaderKeys.map((k, i) => `${k}: ${headerValues[i]}`).join("\n")
-    }`;
-
-    if (this._config.profile === "v1") return base;
-    return [
-      base,
-      `content-digest: ${input.digest ?? ""}`,
-      `key-id: ${this._config.keyId}`,
-      `nonce: ${input.nonce ?? ""}`,
-    ].join("\n");
+    return buildCanonical(this._config, input);
   }
 
   private _hmac(signingString: string): string {
@@ -203,12 +115,6 @@ export class RequestSigner {
       .digest("hex");
   }
 
-  /**
-   * Async signing path backed by WebCrypto (`crypto.subtle`) when available,
-   * falling back to the sync Node implementation. This produces byte-for-byte
-   * the same signature as `sign()` and is the recommended API for code that
-   * must also run in browsers, edge workers, Bun or Deno.
-   */
   async signAsync(
     url: string,
     request: {
@@ -219,76 +125,9 @@ export class RequestSigner {
       nonce?: string;
     },
   ): Promise<SignedRequest> {
-    const webcrypto = (globalThis as { crypto?: { subtle?: SubtleCrypto } }).crypto;
-    if (!webcrypto?.subtle) return this.sign(url, request);
-
-    const method = (request.method ?? "GET").toUpperCase();
-    const timestamp = request.timestamp ?? new Date(this._config.now()).toUTCString();
-    const parsed = new URL(url);
-    const path = parsed.pathname + parsed.search;
-
-    const hdrs: Record<string, string> = {};
-    for (const [key, value] of Object.entries(request.headers ?? {})) {
-      if (value !== undefined) hdrs[key.toLowerCase()] = value;
-    }
-    hdrs.date = timestamp;
-
-    const signable = isByteBody(request.body) ? request.body : undefined;
-    const digest = signable !== undefined ? await this._digestAsync(signable, webcrypto.subtle) : undefined;
-
-    let nonce: string | undefined;
-    if (this._config.profile === "v2") {
-      nonce = request.nonce ?? this._config.nonce();
-      hdrs[this._config.nonceHeader] = nonce;
-      if (digest !== undefined) hdrs[this._config.contentDigestHeader] = digest;
-    } else if (digest !== undefined) {
-      hdrs["x-content-sha256"] = digest;
-    }
-
-    const signingString = this._canonical({ method, path, headers: hdrs, digest, nonce });
-    const signature = await this._hmacAsync(signingString, webcrypto.subtle);
-
-    const signedHeaderKeys = [...this._config.headers].sort().join(" ");
-    const signatureInput =
-      `keyId="${this._config.keyId}",algorithm="${this._config.algorithm}",` +
-      `headers="${signedHeaderKeys}",profile="${this._config.profile}",signature="${signature}"`;
-
-    const outHeaders: Record<string, string> = { ...hdrs };
-    outHeaders[this._config.signatureHeader] = signature;
-    if (this._config.keyId) outHeaders[this._config.keyIdHeader] = this._config.keyId;
-
-    return { headers: outHeaders, signature, signatureInput };
-  }
-
-  private async _digestAsync(
-    body: SignableBody,
-    subtle: SubtleCrypto,
-  ): Promise<string> {
-    const bytes = typeof body === "string" ? new TextEncoder().encode(body) : new Uint8Array(body);
-    return this._hmacBytesAsync(bytes, subtle);
-  }
-
-  private async _hmacAsync(signingString: string, subtle: SubtleCrypto): Promise<string> {
-    return this._hmacBytesAsync(new TextEncoder().encode(signingString), subtle);
-  }
-
-  private async _hmacBytesAsync(bytes: Uint8Array, subtle: SubtleCrypto): Promise<string> {
-    // Node's algorithm names are lower-case without a dash ("sha256");
-    // WebCrypto expects "SHA-256". Accept both spellings.
-    const normalized = /^sha\d+$/i.test(this._config.algorithm)
-      ? this._config.algorithm.toUpperCase().replace(/^SHA(\d+)$/, "SHA-$1")
-      : this._config.algorithm.toUpperCase();
-    const key = await subtle.importKey(
-      "raw",
-      new TextEncoder().encode(this._config.secret),
-      { name: "HMAC", hash: normalized },
-      false,
-      ["sign"],
-    );
-    const signature = await subtle.sign("HMAC", key, bytes as BufferSource);
-    return Array.from(new Uint8Array(signature))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
+    const subtle = (globalThis as { crypto?: { subtle?: SubtleCrypto } }).crypto?.subtle;
+    if (!subtle) return this.sign(url, request);
+    return signRequestAsync(this._config, url, request);
   }
 
   /**

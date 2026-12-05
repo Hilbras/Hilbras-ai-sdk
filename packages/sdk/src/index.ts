@@ -186,6 +186,8 @@ export { validateBaseUrl } from "./security/url-guard.js";
 export type { UrlGuardOptions, UrlGuardResult } from "./security/url-guard.js";
 export { ReplayGuard, createReplayGuard } from "./security/replay-guard.js";
 export type { ReplayGuardOptions, ReplayVerdict } from "./security/replay-guard.js";
+export { WebCryptoRequestSigner } from "./security/request-signer-core.js";
+export type { RequestSignerConfig, SignedRequest, SignatureProfile, SignableBody } from "./security/request-signer-core.js";
 export { redactPii, detectPii, createPiiRedactor } from "./security/pii-guard.js";
 export type { PiiType, PiiMatch, PiiGuardConfig } from "./security/pii-guard.js";
 export { AuditLogger, createRetentionPolicy } from "./security/audit-logger.js";
