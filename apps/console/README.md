@@ -14,6 +14,8 @@ Next.js 16 control plane for Hilbras: workspaces, API keys, budgets, usage, and 
 - `GET /v1/models` — OpenAI-compatible model list (Bearer API key)
 - `POST /v1/chat/completions` — OpenAI-compatible completion (non-streaming and SSE)
 - `GET /api/usage` — recent usage events for the caller
+- `GET /api/credentials` — provider credential metadata (never secrets)
+- `POST /api/credentials` — encrypt and upsert a provider secret
 - `GET /api/openapi.json` — OpenAPI 3.1 document
 
 ## Auth

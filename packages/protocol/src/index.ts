@@ -81,6 +81,11 @@ export const ProviderCredentialSchema = z.object({
   rotatedAt: z.iso.datetime().optional(),
 });
 
+export const CreateProviderCredentialRequest = z.object({
+  provider: z.string().min(1).max(40),
+  secret: z.string().min(8).max(4096),
+});
+
 export const ProblemDetailsSchema = z.object({
   type: z.string().url(),
   title: z.string().min(1),
@@ -98,6 +103,7 @@ export type CreateApiKeyResponse = z.infer<typeof CreateApiKeyResponse>;
 export type Budget = z.infer<typeof BudgetSchema>;
 export type UsageEvent = z.infer<typeof UsageEventSchema>;
 export type ProviderCredential = z.infer<typeof ProviderCredentialSchema>;
+export type CreateProviderCredentialRequest = z.infer<typeof CreateProviderCredentialRequest>;
 export type ProblemDetails = z.infer<typeof ProblemDetailsSchema>;
 
 export * from "./openai.js";

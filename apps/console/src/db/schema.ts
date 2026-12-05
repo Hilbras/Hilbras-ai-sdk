@@ -88,7 +88,30 @@ export const budgets = pgTable(
   (table) => [uniqueIndex("budgets_workspace_period_idx").on(table.workspaceId, table.period)],
 );
 
+export const providerCredentials = pgTable(
+  "provider_credentials",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    wrappedDek: text("wrapped_dek").notNull(),
+    ciphertext: text("ciphertext").notNull(),
+    keyVersion: integer("key_version").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    rotatedAt: timestamp("rotated_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("provider_credentials_workspace_provider_idx").on(
+      table.workspaceId,
+      table.provider,
+    ),
+  ],
+);
+
 export type WorkspaceRow = typeof workspaces.$inferSelect;
 export type ApiKeyRow = typeof apiKeys.$inferSelect;
 export type UsageEventRow = typeof usageEvents.$inferSelect;
 export type BudgetRow = typeof budgets.$inferSelect;
+export type ProviderCredentialRow = typeof providerCredentials.$inferSelect;

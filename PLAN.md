@@ -162,7 +162,7 @@ M1 complete.
 ### M5 progress
 
 - [x] Security headers: HSTS, CSP, COOP/CORP, Referrer and Permissions policies on both surfaces
-- [ ] Envelope encryption for provider credentials
+- [x] Envelope encryption: KMS-style master key → workspace DEK → AES-256-GCM, rotation-aware; `/api/credentials`
 - [ ] Rate limits and Turnstile
 - [ ] Semgrep, CodeQL, OSV, secret scanning, SBOM
 

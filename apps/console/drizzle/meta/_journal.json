@@ -8,6 +8,13 @@
       "when": 1796492199413,
       "tag": "0000_wise_madelyne_pryor",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796508295893,
+      "tag": "0001_curly_stepford_cuckoos",
+      "breakpoints": true
     }
   ]
 }
