@@ -171,7 +171,7 @@ M1 complete.
 - [x] API-key bearer auth: prefix lookup, SHA-256 constant-time compare, revocation/expiry, last-used
 - [x] `/v1/models`
 - [x] `/v1/chat/completions` (non-streaming, engine-backed, `chat` scope)
-- [ ] `/v1/chat/completions` SSE streaming
+- [x] `/v1/chat/completions` SSE streaming (`text/event-stream`, `[DONE]`)
 - [ ] OpenAPI 3.1
 
 If the console is out of scope, M3 collapses into M5 and launch moves to week 7.

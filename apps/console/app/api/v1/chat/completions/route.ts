@@ -63,22 +63,66 @@ export async function POST(request: Request) {
     return problem(400, "invalid-request", parsed.error.issues.map((issue) => issue.message).join("; "));
   }
   const input = parsed.data;
-  if (input.stream) return problem(501, "not-implemented", "Streaming is not enabled yet");
-
   const client = engine(providerKey);
-  let text = "";
-  let finish = "stop";
-  let inputTokens = 0;
-  let outputTokens = 0;
-
-  for await (const chunk of client.stream({
+  const params = {
     provider: "openai",
     model: input.model,
     messages: input.messages as Message[],
     temperature: input.temperature,
     maxTokens: input.max_tokens,
     tools: input.tools as Tool[] | undefined,
-  })) {
+  };
+
+  if (input.stream) {
+    const id = `chatcmpl-${crypto.randomUUID()}`;
+    const created = Math.floor(Date.now() / 1000);
+    const encoder = new TextEncoder();
+    const frame = (delta: object, finish: string | null = null) =>
+      `data: ${JSON.stringify({
+        id,
+        object: "chat.completion.chunk",
+        created,
+        model: input.model,
+        choices: [{ index: 0, delta, finish_reason: finish }],
+      })}\n\n`;
+
+    const body = new ReadableStream({
+      async start(controller) {
+        const send = (text: string) => controller.enqueue(encoder.encode(text));
+        try {
+          send(frame({ role: "assistant" }));
+          for await (const chunk of client.stream(params)) {
+            if (chunk.type === "text") send(frame({ content: chunk.text }));
+            else if (chunk.type === "finish") send(frame({}, chunk.reason ?? "stop"));
+            else if (chunk.type === "error") {
+              send(`data: ${JSON.stringify({ error: { message: chunk.message } })}\n\n`);
+            }
+          }
+          send("data: [DONE]\n\n");
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "stream failed";
+          send(`data: ${JSON.stringify({ error: { message } })}\n\n`);
+          send("data: [DONE]\n\n");
+        } finally {
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(body, {
+      headers: {
+        "content-type": "text/event-stream; charset=utf-8",
+        "cache-control": "no-cache, no-transform",
+        connection: "keep-alive",
+      },
+    });
+  }
+  let text = "";
+  let finish = "stop";
+  let inputTokens = 0;
+  let outputTokens = 0;
+
+  for await (const chunk of client.stream(params)) {
     if (chunk.type === "text") text += chunk.text;
     else if (chunk.type === "finish") finish = chunk.reason ?? finish;
     else if (chunk.type === "usage") {
