@@ -33,3 +33,9 @@ jobs:
       - run: pnpm check:boundaries
       - run: pnpm --filter @hilbras/sdk check:package
       - run: pnpm test
+      - name: Lighthouse budgets
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          configPath: ./lighthouserc.cjs
+          uploadArtifacts: true
+          temporaryPublicStorage: false

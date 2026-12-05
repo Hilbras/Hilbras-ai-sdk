@@ -17,10 +17,12 @@
     "format": "oxfmt .",
     "changeset": "changeset",
     "release": "changeset publish",
-    "check:boundaries": "depcruise --config .dependency-cruiser.cjs \"packages/sdk/src/**/*.ts\""
+    "check:boundaries": "depcruise --config .dependency-cruiser.cjs \"packages/sdk/src/**/*.ts\"",
+    "lighthouse": "lhci autorun"
   },
   "devDependencies": {
     "@changesets/cli": "2.27.10",
+    "@lhci/cli": "^0.16.1",
     "dependency-cruiser": "17.4.3",
     "oxfmt": "^0.41.0",
     "oxlint": "^1.56.0",

@@ -163,7 +163,7 @@ M1 complete.
 
 - [x] Astro 7 landing + Starlight docs at `/docs`
 - [x] Sitemap, robots.txt, llms.txt, JSON-LD, Pagefind search
-- [ ] Lighthouse/Core Web Vitals budgets in CI
+- [x] Lighthouse lab gates: LCP ≤1.5s, CLS ≤0.05, a11y/BP ≥0.95, SEO 1.0 (INP via RUM)
 - [ ] Deploy configuration
 
 ### M3 progress
