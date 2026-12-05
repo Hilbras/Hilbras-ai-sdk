@@ -86,6 +86,10 @@ export const CreateProviderCredentialRequest = z.object({
   secret: z.string().min(8).max(4096),
 });
 
+export const SetBudgetRequest = z.object({
+  limitUsd: z.number().nonnegative(),
+});
+
 export const ProblemDetailsSchema = z.object({
   type: z.string().url(),
   title: z.string().min(1),
@@ -104,6 +108,7 @@ export type Budget = z.infer<typeof BudgetSchema>;
 export type UsageEvent = z.infer<typeof UsageEventSchema>;
 export type ProviderCredential = z.infer<typeof ProviderCredentialSchema>;
 export type CreateProviderCredentialRequest = z.infer<typeof CreateProviderCredentialRequest>;
+export type SetBudgetRequest = z.infer<typeof SetBudgetRequest>;
 export type ProblemDetails = z.infer<typeof ProblemDetailsSchema>;
 
 export * from "./openai.js";

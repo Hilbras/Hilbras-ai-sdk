@@ -5,7 +5,9 @@ import { authenticateApiKey, hasScope } from "@/auth/api-key";
 import { problem } from "@/http";
 import { apiRateLimiter } from "@/rate-limit/limiter";
 import { ChatCompletionRequest } from "@hilbras/protocol";
+import { currentPeriod, getBudget, reserve, settle } from "@/budgets/service";
 import { recordUsage } from "@/usage/service";
+import { estimateCostUsd, estimateMaxCostUsd } from "@/usage/pricing";
 
 const CAPABILITIES = {
   streaming: true,
@@ -74,6 +76,12 @@ export async function POST(request: Request) {
   const input = parsed.data;
   const requestId = crypto.randomUUID();
   const startedAt = Date.now();
+  const period = currentPeriod();
+  const budget = await getBudget(key.workspaceId, period);
+  const estimate = estimateMaxCostUsd(input.model, input.max_tokens ?? 1024);
+  if (budget && !(await reserve(key.workspaceId, estimate, period))) {
+    return problem(402, "budget-exceeded", "Monthly budget exhausted");
+  }
   const client = engine(providerKey);
   const params = {
     provider: "openai",
@@ -123,6 +131,12 @@ export async function POST(request: Request) {
           send(`data: ${JSON.stringify({ error: { message } })}\n\n`);
           send("data: [DONE]\n\n");
         } finally {
+          const cost = estimateCostUsd(input.model, inputTokens, outputTokens);
+          if (budget) {
+            try {
+              await settle(key.workspaceId, estimate, cost, period);
+            } catch {}
+          }
           try {
             await recordUsage({
               workspaceId: key.workspaceId,
@@ -134,6 +148,7 @@ export async function POST(request: Request) {
               outputTokens,
               latencyMs: Date.now() - startedAt,
               status,
+              costUsd: cost,
             });
           } catch {}
           controller.close();
@@ -166,6 +181,12 @@ export async function POST(request: Request) {
     }
   }
 
+  const cost = estimateCostUsd(input.model, inputTokens, outputTokens);
+  if (budget) {
+    try {
+      await settle(key.workspaceId, estimate, cost, period);
+    } catch {}
+  }
   try {
     await recordUsage({
       workspaceId: key.workspaceId,
@@ -177,6 +198,7 @@ export async function POST(request: Request) {
       outputTokens,
       latencyMs: Date.now() - startedAt,
       status: "success",
+      costUsd: cost,
     });
   } catch {}
 
