@@ -170,7 +170,8 @@ M1 complete.
 - [x] Workspace-scoped key API: create (one-time secret), list, revoke; SHA-256 hashes; personal workspace on first use
 - [x] API-key bearer auth: prefix lookup, SHA-256 constant-time compare, revocation/expiry, last-used
 - [x] `/v1/models`
-- [ ] `/v1/chat/completions` (stream + tools)
+- [x] `/v1/chat/completions` (non-streaming, engine-backed, `chat` scope)
+- [ ] `/v1/chat/completions` SSE streaming
 - [ ] OpenAPI 3.1
 
 If the console is out of scope, M3 collapses into M5 and launch moves to week 7.
