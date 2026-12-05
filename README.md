@@ -7,7 +7,7 @@ One repository for the Hilbras AI engine and its products.
 - `packages/ai-middleware` — `@hilbras/ai-middleware`, Hilbras policies for `ai` users (M2).
 - `vendor/ai` — pinned Apache-2.0 subset of the Vercel AI SDK (see `vendor/ai/PINNED.md`).
 - `packages/protocol` — `@hilbras/protocol`, shared zod schemas for the console and API.
-- `apps/web` — landing and documentation (M4).
+- `apps/web` — Astro landing and Starlight documentation at `/docs`.
 - `apps/console` — hosted control plane (M3).
 
 Read `PLAN.md` for the roadmap and `docs/adr/` for the decisions behind it.

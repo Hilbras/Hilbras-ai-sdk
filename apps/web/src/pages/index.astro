@@ -1,0 +1,262 @@
+---
+const title = "Hilbras — the AI engine you can budget, route, and audit";
+const description =
+  "A provider-agnostic AI engine with routing, budgets, circuit breaking, RBAC, and request signing. Edge-safe. Zero runtime dependencies.";
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "Hilbras SDK",
+  applicationCategory: "DeveloperApplication",
+  operatingSystem: "Node, Bun, Deno, browsers, edge",
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  url: "https://hilbras.dev",
+  description,
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href="https://hilbras.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content="https://hilbras.dev/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
+  <body>
+    <header class="shell nav">
+      <a class="brand" href="/">Hilbras</a>
+      <nav>
+        <a href="/docs/">Docs</a>
+        <a href="/docs/quickstart/">Quickstart</a>
+        <a href="https://console.hilbras.dev">Console</a>
+      </nav>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <p class="eyebrow">AI infrastructure</p>
+        <h1>The AI engine you can budget, route, and audit.</h1>
+        <p class="lede">
+          Provider-agnostic, edge-safe, and zero-dependency at the core. Add
+          routing, budgets, circuit breaking, RBAC, and request signing to the
+          providers you already use.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="/docs/quickstart/">Start building</a>
+          <a class="button" href="/docs/">Read the docs</a>
+        </div>
+      </section>
+
+      <section class="grid" aria-label="Capabilities">
+        <article>
+          <h2>Policies, not glue</h2>
+          <p>Budgets, routing, retries, and degradation live in one execution path.</p>
+        </article>
+        <article>
+          <h2>Provider breadth</h2>
+          <p>23 native adapters, plus every Vercel AI SDK provider through the bridge.</p>
+        </article>
+        <article>
+          <h2>Edge by default</h2>
+          <p>The root entry has no Node built-ins. Server helpers live in <code>@hilbras/sdk/node</code>.</p>
+        </article>
+      </section>
+
+      <section class="code">
+        <h2>One call, every provider</h2>
+        <pre><code>{`import { HilbrasClient } from "@hilbras/sdk";
+
+const client = new HilbrasClient();
+client.addProviderFromCatalog("openai", "gpt-4.1-mini", process.env.OPENAI_API_KEY!);
+
+for await (const chunk of client.stream({
+  provider: "openai",
+  model: "gpt-4.1-mini",
+  messages: [{ role: "user", content: "Hello" }],
+})) {
+  if (chunk.type === "text") process.stdout.write(chunk.text);
+}`}</code></pre>
+      </section>
+    </main>
+
+    <footer class="shell">
+      <p>Apache-2.0 vendor subset · MIT first-party code</p>
+    </footer>
+  </body>
+</html>
+
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0a0a;
+    --fg: #ededed;
+    --muted: #a3a3a3;
+    --line: #262626;
+    --accent: #60a5fa;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .shell {
+    width: min(100% - 2rem, 68rem);
+    margin-inline: auto;
+  }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .nav nav {
+    display: flex;
+    gap: 1.25rem;
+  }
+
+  a {
+    color: inherit;
+    text-decoration-color: var(--line);
+    text-underline-offset: 0.2em;
+  }
+
+  a:hover {
+    text-decoration-color: var(--accent);
+  }
+
+  .brand {
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+
+  .hero {
+    padding-block: clamp(3rem, 8vw, 6rem) clamp(2rem, 5vw, 4rem);
+    max-width: 46rem;
+  }
+
+  .eyebrow {
+    margin: 0 0 0.75rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2.25rem, 6vw, 4rem);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .lede {
+    margin: 1.5rem 0 0;
+    max-width: 40rem;
+    font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .button {
+    display: inline-block;
+    padding: 0.65rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    text-decoration: none;
+    transition: transform 150ms ease, border-color 150ms ease;
+  }
+
+  .button:hover {
+    transform: translateY(-1px);
+    border-color: var(--accent);
+  }
+
+  .button.primary {
+    background: var(--fg);
+    color: var(--bg);
+    border-color: var(--fg);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 1rem;
+    padding-block: 2rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .grid article {
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: #111;
+  }
+
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+    letter-spacing: -0.01em;
+  }
+
+  .grid p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .code {
+    padding-block: 2rem 4rem;
+  }
+
+  pre {
+    overflow-x: auto;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: #111;
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  footer {
+    padding-block: 2rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .button {
+      transition: none;
+    }
+  }
+</style>

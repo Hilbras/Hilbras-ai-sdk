@@ -159,6 +159,13 @@ M1 complete.
 - [x] dependency-cruiser boundary rules (validated with a deliberate violation)
 - [x] publint, attw, and per-entry size budgets (root 120KB, node 20KB)
 
+### M4 progress
+
+- [x] Astro 7 landing + Starlight docs at `/docs`
+- [x] Sitemap, robots.txt, llms.txt, JSON-LD, Pagefind search
+- [ ] Lighthouse/Core Web Vitals budgets in CI
+- [ ] Deploy configuration
+
 ### M3 progress
 
 - [x] `@hilbras/protocol`: workspace, API key, usage, budget, provider credential, and RFC 9457 schemas
