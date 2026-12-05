@@ -240,20 +240,23 @@
     "dist"
   ],
   "scripts": {
-    "build": "node tools/clean-dist.mjs dist && tsc -p tsconfig.build.json",
-    "dev": "tsc --watch",
+    "build": "node tools/clean-dist.mjs dist && tsc6 -p tsconfig.build.json",
+    "dev": "tsc6 --watch",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "benchmark": "vitest bench tests/benchmarks/",
-    "typecheck": "tsc -p tsconfig.tests.json --noEmit",
+    "typecheck": "tsc6 -p tsconfig.tests.json --noEmit",
     "lint": "oxlint src/",
-    "size": "node tools/check-size.mjs",
+    "size": "node tools/check-size.mjs && node tools/check-bundle-size.mjs",
     "prepack": "pnpm build",
     "prepublishOnly": "pnpm check:package && pnpm size",
-    "check:package": "pnpm build && node tools/check-package.mjs && pnpm check:edge",
+    "check:package": "pnpm build && node tools/check-package.mjs && pnpm check:edge && pnpm check:publint && pnpm check:types && pnpm check:size",
     "check:subpaths": "node tools/gen-subpath-table.mjs --check",
-    "check:edge": "node tools/check-edge.mjs"
+    "check:edge": "node tools/check-edge.mjs",
+    "check:publint": "publint --strict",
+    "check:types": "attw --pack . --profile esm-only",
+    "check:size": "pnpm size"
   },
   "engines": {
     "node": ">=22.13.0"
@@ -312,15 +315,18 @@
     }
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.0",
+    "esbuild": "0.28.2",
     "jsdom": "^31.0.0",
     "oxlint": "^1.92.0",
+    "publint": "0.3.25",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "typescript": "^7.0.2",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "^7.3.8",
     "vitest": "^5.1.0",
     "vue": "^3.5.45"

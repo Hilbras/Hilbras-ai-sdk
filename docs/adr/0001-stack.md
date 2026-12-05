@@ -11,7 +11,7 @@ The rebuild unifies a zero-dependency TypeScript SDK with a subset of the Vercel
 
 - **Monorepo:** pnpm 12.14.0 workspaces + Turborepo 2.11 + Changesets.
 - **Runtime baseline:** Node `^22.13 || ^24 || ^26`; ESM only.
-- **Language:** TypeScript 7, `strict`, `verbatimModuleSyntax`, `isolatedModules`.
+- **Language:** TypeScript 6.0.2 (`tsc6`) for build and typecheck, `strict`, `verbatimModuleSyntax`, `isolatedModules`. TypeScript 7 native tooling is deferred until dependency-cruiser supports it.
 - **Library build:** `tsc` for the SDK (preserves the current zero-dependency, per-file output), `tsdown` for new packages when bundling is needed.
 - **Tests:** Vitest 5, separate node and edge projects; Playwright and axe later.
 - **Lint/format:** oxlint + oxfmt at the root; package-local versions allowed during migration.
@@ -23,7 +23,7 @@ The rebuild unifies a zero-dependency TypeScript SDK with a subset of the Vercel
 ## Consequences
 
 - `SDK.old` keeps its `tsc` build and its test suite; only workspace wiring changes.
-- Two TypeScript versions may coexist briefly; the root typecheck uses package-local compilers.
+- TypeScript 7 remains a future upgrade; the 6.0.2 baseline matches the upstream AI SDK and keeps dependency-cruiser working.
 - The Node 18 support of the old SDK is dropped; the plan moves to Node 22.13.
 - A future move to Cloudflare Workers requires the edge-safe entry split from M1 and does not block v1.
 

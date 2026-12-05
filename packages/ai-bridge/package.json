@@ -17,8 +17,8 @@
   ],
   "sideEffects": false,
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc6 -p tsconfig.build.json",
+    "typecheck": "tsc6 -p tsconfig.json --noEmit",
     "lint": "oxlint src/",
     "test": "vitest run --passWithNoTests"
   },
@@ -36,7 +36,7 @@
   "devDependencies": {
     "@types/node": "^26.6.6",
     "oxlint": "^1.92.0",
-    "typescript": "^7.0.2",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "^7.3.8",
     "vitest": "^5.1.0"
   },

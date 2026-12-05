@@ -12,16 +12,19 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
-    "check": "pnpm lint && pnpm typecheck",
+    "check": "pnpm lint && pnpm typecheck && pnpm check:boundaries",
     "check:edge": "pnpm --filter @hilbras/sdk check:edge",
     "format": "oxfmt .",
     "changeset": "changeset",
-    "release": "changeset publish"
+    "release": "changeset publish",
+    "check:boundaries": "depcruise --config .dependency-cruiser.cjs \"packages/sdk/src/**/*.ts\""
   },
   "devDependencies": {
     "@changesets/cli": "2.27.10",
+    "dependency-cruiser": "17.4.3",
     "oxfmt": "^0.41.0",
     "oxlint": "^1.56.0",
-    "turbo": "2.11.11"
+    "turbo": "2.11.11",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
   }
 }

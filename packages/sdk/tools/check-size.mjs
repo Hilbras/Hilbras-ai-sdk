@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "dist");
-const MAX_KB = 1900; // max total dist size in KB (v3.0.0: added plugin, RBAC, SLA, cost alerts, AB test)
+const MAX_KB = 1600; // max total dist size in KB (v3.0.0: added plugin, RBAC, SLA, cost alerts, AB test)
 
 function dirSize(dir) {
   let total = 0;

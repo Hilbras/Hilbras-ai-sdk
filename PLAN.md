@@ -141,9 +141,10 @@ No app imports `vendor/ai` directly. No package imports `apps/*`.
 - [x] Bedrock SigV4 moved to WebCrypto
 - [x] `check:edge` static import walker in CI
 - [x] Signer primitives tested against `node:crypto`
+- [x] Vitest isolation kept enabled (`isolate: false` broke module mocks)
 - [ ] `RequestSigner` browser split (dependency-free async core)
-- [ ] dependency-cruiser boundary rules
-- [ ] publint, attw, and per-entry size budgets
+- [x] dependency-cruiser boundary rules (validated with a deliberate violation)
+- [x] publint, attw, and per-entry size budgets (root 120KB, node 20KB)
 
 If the console is out of scope, M3 collapses into M5 and launch moves to week 7.
 

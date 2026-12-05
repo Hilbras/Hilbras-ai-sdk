@@ -30,4 +30,6 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm check:edge
+      - run: pnpm check:boundaries
+      - run: pnpm --filter @hilbras/sdk check:package
       - run: pnpm test
