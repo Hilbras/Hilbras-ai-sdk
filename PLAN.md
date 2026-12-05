@@ -1,0 +1,178 @@
+# Hilbras SDK — Rebuild Plan
+
+Status: **M0 in progress**
+Updated: 2026-12-05
+
+## 1. Frozen sources
+
+| Source | Reference | State |
+|---|---|---|
+| `SDK.old` | tag `v4.1.0`, commit `bbe256c` | 48 dirty files committed, 2,174 tests passing in ~55 s |
+| `projects.old/ai` | `768cd3ac4d`, `ai@7.1.1` | pristine upstream clone, 0 local commits |
+
+The rebuild is an adoption and consolidation, not a merge: `ai` has no local changes to carry over.
+
+## 2. Outcome
+
+One repository with two products and one contract:
+
+- `@hilbras/sdk` — zero-dependency execution engine: routing, budgets, circuit breaker, RBAC, SSRF guard, request signing, redaction, telemetry, 23 adapters.
+- `@hilbras/ai-bridge` + `@hilbras/ai-middleware` — compatibility with the Vercel AI SDK provider ecosystem in both directions.
+- `@hilbras/console` — hosted control plane: workspaces, API keys, credentials, budgets, usage, audit, evals.
+- `hilbras.dev` — static landing and documentation optimised for Core Web Vitals and SEO.
+
+## 3. Non-goals for v1
+
+- Forking or vendoring all 89 upstream packages (only the lean core, see ADR-0002).
+- True end-to-end encryption of prompts (the server calls providers; see ADR-0004).
+- GraphQL, microservices, Kubernetes, self-hosting.
+- Reimplementing harnesses, workflow, sandbox, code-mode, or the TUI in v1.
+
+## 4. Topology
+
+```
+SDK/
+├─ apps/
+│  ├─ web/                  Astro 7 landing + Starlight docs
+│  └─ console/              Next 16 control plane
+├─ packages/
+│  ├─ sdk/                  @hilbras/sdk (imported from SDK.old v4.1.0)
+│  ├─ ai-bridge/            @hilbras/ai-bridge
+│  ├─ ai-middleware/        @hilbras/ai-middleware
+│  ├─ protocol/             shared zod schemas + API types (M3)
+│  ├─ ui/                   shared React primitives (M3)
+│  └─ config/               tsconfig/oxlint presets (M1)
+├─ vendor/ai/               squashed subtree, pinned commit (M2)
+├─ examples/
+├─ tests/                   cross-package contract + e2e
+├─ tools/
+├─ docs/
+│  ├─ adr/
+│  ├─ threat-model.md       (M5)
+│  └─ runbooks/             (M5)
+└─ .github/workflows/
+```
+
+Dependency rules, enforced in CI with `dependency-cruiser` from M1:
+
+```
+sdk           → no workspace deps, no runtime deps
+ai-bridge     → sdk, vendor/ai provider types (peer)
+ai-middleware → sdk, ai (peer)
+console       → sdk, protocol, ui
+web           → sdk types only, content
+```
+
+No app imports `vendor/ai` directly. No package imports `apps/*`.
+
+## 5. Workstreams
+
+### W1 — SDK core
+
+- Split entry points: `.` (edge-safe), `./node` (config, fs, DNS pinning, node:crypto), `./adapters/*`, `./frameworks/*`, `./devtools`.
+- Remove every `node:` import from the root entry; provide a WebCrypto signer as the default.
+- Normalise the internal stream event model (ADR-0003).
+- Harden budget reservation, circuit state, retries, abort propagation, redaction.
+- Keep zero runtime dependencies; `sideEffects: false`; per-entry bundle budgets.
+
+### W2 — Bridge
+
+- Vendor the lean `ai` subset at a pinned commit (ADR-0002).
+- `createAiSdkProvider(model: LanguageModelV4): AIProvider` with lossless mapping of text, reasoning, tool calls, sources, files, usage, finish reasons, warnings.
+- `withHilbrasPolicies(model, options)` for `ai` users: budgets, routing, RBAC, redaction as middleware.
+- Golden stream fixtures for OpenAI, Anthropic, Google, OpenAI-compatible.
+
+### W3 — Console
+
+- Better Auth (passkeys, OAuth, TOTP), workspaces, memberships, scoped API keys.
+- Provider credentials with envelope encryption and rotation.
+- Routes/policies, budgets, usage ingestion, audit hash chain.
+- Drizzle schema, migrations, OpenAPI 3.1, OpenAI-compatible `/v1/*` plus native `/v1/hilbras/*`.
+- Inngest jobs for rollups, rotation, webhooks.
+
+### W4 — Web
+
+- Astro 7 landing + Starlight docs; static HTML only.
+- Design tokens, fluid type, container queries, 44 px targets.
+- View Transitions, Motion islands, `prefers-reduced-motion`.
+- Sitemap index, robots, canonical, JSON-LD, OG images (Satori), RSS, `llms.txt`.
+- Content: quickstart, provider matrix, security model, benchmarks, migration guides.
+
+### W5 — Security
+
+- Threat model, key hierarchy (KMS → workspace DEK → AES-256-GCM), rotation drill.
+- CSP nonces, Trusted Types, HSTS, COOP/CORP, `frame-ancestors 'none'`.
+- Rate limits, Turnstile, audit chain, PII retention.
+- Semgrep, CodeQL, OSV, ZAP baseline, secret scanning, SBOM, provenance.
+- Supply chain: `minimumReleaseAge`, frozen lockfile, no install scripts.
+
+### W6 — Performance
+
+- SDK benchmark harness; p95 overhead budget ≤ 2 ms over raw fetch.
+- Per-entry `size-limit`, `publint`, `attw`.
+- Lighthouse CI assertions; RUM in production.
+- Budgets: TTFB ≤ 200 ms, LCP ≤ 1.5 s, INP ≤ 100 ms, CLS ≤ 0.05 (p75 mobile).
+- Connection reuse, HTTP/2, keep-alive, Early Hints, Brotli, immutable caching.
+
+### W7 — Delivery
+
+- Turborepo remote cache; Node 22 + 24 matrix; edge test job.
+- Changesets; provenance-signed npm release; changelog.
+- Preview environments; Neon branches; Upstash namespaces.
+- OTel + Sentry + PostHog; SLOs and burn-rate alerts.
+
+## 6. Milestones
+
+| Milestone | Duration | Deliverables | Exit criteria |
+|---|---|---|---|
+| **M0 — Foundation** | Week 1 | Freeze, repo skeleton, plan, ADRs, CI draft | `pnpm install`, `pnpm build`, `pnpm test` green |
+| **M1 — Edge-safe SDK** | Weeks 2–3 | Entry split, WebCrypto signer, subpath exports, size budgets | No `node:` in root; `publint`/`attw`/`size` pass; tests green |
+| **M2 — Bridge** | Weeks 3–5 | Lean vendor, provider bridge, middleware, fixtures | Contract suite green both directions |
+| **M3 — Console** | Weeks 5–7 | Auth, keys, credentials, budgets, usage, audit, API | Create key → call → see usage; tenant isolation test |
+| **M4 — Web** | Weeks 6–8 | Astro site, docs, SEO, design system | Lighthouse 95+ on 20 pages; no JS-gated content |
+| **M5 — Hardening** | Weeks 8–10 | KMS, rotation, headers, rate limits, scans | Security checklist signed; no criticals; drill passed |
+| **M6 — Performance** | Weeks 10–11 | Budgets, RUM, load tests, motion polish | All budgets met at p75 mobile |
+| **M7 — Release** | Week 12 | Migration guides, codemods, signed release, runbooks | Docs live; rollback tested |
+
+If the console is out of scope, M3 collapses into M5 and launch moves to week 7.
+
+## 7. Testing strategy
+
+- Unit: Vitest 5, separate node and edge projects.
+- Contract: recorded SSE/JSON fixtures per adapter; golden stream traces.
+- Types: `expect-type` snapshots for the public API.
+- E2E: Playwright for docs, auth, key creation, streaming chat.
+- A11y: axe on every page template.
+- Load: k6 for `/v1` streaming and console endpoints.
+- Security: Semgrep, CodeQL, OSV, ZAP baseline against staging.
+- Mutation: Stryker on the engine core, weekly.
+
+## 8. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Two APIs forever | The bridge is the only cross-API path; one documentation surface |
+| Upstream `ai` drift | Pinned subtree, monthly merge window, contract suite |
+| Apache-2.0 / trademark | Attribution, change notices, no Vercel marks, legal review |
+| Solo bandwidth | Console optional; cut jobs/analytics before security |
+| Edge incompatibility | Entry split + WebCrypto + edge CI from M1 |
+| Animation harms INP | Motion only in islands; transform/opacity only; CI budget |
+| KMS complexity | One provider, small interface, documented manual rotation |
+| Provider drift | Canary calls in staging per provider |
+
+## 9. M0 checklist
+
+- [x] Freeze `SDK.old` at `v4.1.0`
+- [x] Pin the `ai` snapshot reference
+- [x] Create workspace, root configs, CI draft
+- [x] Import SDK source, tests, and tools
+- [x] Add bridge and middleware package scaffolds
+- [x] `pnpm install` with pnpm 12 and commit `pnpm-lock.yaml`
+- [x] `pnpm build`, `pnpm test`, `pnpm typecheck` green
+- [x] Initial commit of the new repository
+
+## 10. Open decisions
+
+1. Console in scope for v1? (changes M3 and six weeks of work)
+2. Deploy target for v1: Vercel only, or Cloudflare for web + API?
+3. Publish scope on npm: `@hilbras/sdk` only, or all public packages?

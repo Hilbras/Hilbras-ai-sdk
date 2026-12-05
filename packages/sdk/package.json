@@ -1,0 +1,323 @@
+{
+  "name": "@hilbras/sdk",
+  "version": "4.1.0",
+  "description": "Provider-agnostic LLM client SDK — streaming, tool calling, embeddings, image generation, speech synthesis, transcription, reranking, circuit breaker, retry, reasoning normalization, cost enforcement, structured output with schema validation, type-safe tool builder, and SSRF-safe provider registration. Zero runtime dependencies.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "keywords": [
+    "llm",
+    "ai-sdk",
+    "provider-agnostic",
+    "openai",
+    "anthropic",
+    "claude",
+    "gemini",
+    "azure-openai",
+    "groq",
+    "ollama",
+    "streaming",
+    "tool-calling",
+    "function-calling",
+    "circuit-breaker",
+    "retry",
+    "cost-tracking",
+    "budget-enforcement",
+    "observability",
+    "structured-output",
+    "typescript",
+    "node",
+    "edge",
+    "no-dependencies"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./adapter": {
+      "types": "./dist/types/adapter.d.ts",
+      "import": "./dist/types/adapter.js"
+    },
+    "./adapters/openai": {
+      "types": "./dist/adapters/openai.d.ts",
+      "import": "./dist/adapters/openai.js"
+    },
+    "./adapters/anthropic": {
+      "types": "./dist/adapters/anthropic.d.ts",
+      "import": "./dist/adapters/anthropic.js"
+    },
+    "./adapters/google-genai": {
+      "types": "./dist/adapters/google-genai.d.ts",
+      "import": "./dist/adapters/google-genai.js"
+    },
+    "./adapters/azure": {
+      "types": "./dist/adapters/azure.d.ts",
+      "import": "./dist/adapters/azure.js"
+    },
+    "./adapters/groq": {
+      "types": "./dist/adapters/groq.d.ts",
+      "import": "./dist/adapters/groq.js"
+    },
+    "./adapters/ollama": {
+      "types": "./dist/adapters/ollama.d.ts",
+      "import": "./dist/adapters/ollama.js"
+    },
+    "./adapters/openai-compatible": {
+      "types": "./dist/adapters/openai-compatible.d.ts",
+      "import": "./dist/adapters/openai-compatible.js"
+    },
+    "./adapters/mistral": {
+      "types": "./dist/adapters/mistral.d.ts",
+      "import": "./dist/adapters/mistral.js"
+    },
+    "./adapters/deepseek": {
+      "types": "./dist/adapters/deepseek.d.ts",
+      "import": "./dist/adapters/deepseek.js"
+    },
+    "./adapters/xai": {
+      "types": "./dist/adapters/xai.d.ts",
+      "import": "./dist/adapters/xai.js"
+    },
+    "./adapters/together": {
+      "types": "./dist/adapters/together.d.ts",
+      "import": "./dist/adapters/together.js"
+    },
+    "./adapters/fireworks": {
+      "types": "./dist/adapters/fireworks.d.ts",
+      "import": "./dist/adapters/fireworks.js"
+    },
+    "./adapters/cohere": {
+      "types": "./dist/adapters/cohere.d.ts",
+      "import": "./dist/adapters/cohere.js"
+    },
+    "./adapters/perplexity": {
+      "types": "./dist/adapters/perplexity.d.ts",
+      "import": "./dist/adapters/perplexity.js"
+    },
+    "./adapters/cerebras": {
+      "types": "./dist/adapters/cerebras.d.ts",
+      "import": "./dist/adapters/cerebras.js"
+    },
+    "./adapters/deepinfra": {
+      "types": "./dist/adapters/deepinfra.d.ts",
+      "import": "./dist/adapters/deepinfra.js"
+    },
+    "./adapters/bedrock": {
+      "types": "./dist/adapters/bedrock.d.ts",
+      "import": "./dist/adapters/bedrock.js"
+    },
+    "./adapters/google-vertex": {
+      "types": "./dist/adapters/google-vertex.d.ts",
+      "import": "./dist/adapters/google-vertex.js"
+    },
+    "./adapters/huggingface": {
+      "types": "./dist/adapters/huggingface.d.ts",
+      "import": "./dist/adapters/huggingface.js"
+    },
+    "./adapters/deepgram": {
+      "types": "./dist/adapters/deepgram.d.ts",
+      "import": "./dist/adapters/deepgram.js"
+    },
+    "./adapters/elevenlabs": {
+      "types": "./dist/adapters/elevenlabs.d.ts",
+      "import": "./dist/adapters/elevenlabs.js"
+    },
+    "./adapters/voyageai": {
+      "types": "./dist/adapters/voyageai.d.ts",
+      "import": "./dist/adapters/voyageai.js"
+    },
+    "./adapters/cohere-rerank": {
+      "types": "./dist/adapters/cohere-rerank.d.ts",
+      "import": "./dist/adapters/cohere-rerank.js"
+    },
+    "./tokens": {
+      "types": "./dist/tokens/counter.d.ts",
+      "import": "./dist/tokens/counter.js"
+    },
+    "./config": {
+      "types": "./dist/config/index.d.ts",
+      "import": "./dist/config/index.js"
+    },
+    "./transport": {
+      "types": "./dist/transport/transport.d.ts",
+      "import": "./dist/transport/transport.js"
+    },
+    "./transport/fetch": {
+      "types": "./dist/transport/fetch.d.ts",
+      "import": "./dist/transport/fetch.js"
+    },
+    "./reliability/*": {
+      "types": "./dist/reliability/*.d.ts",
+      "import": "./dist/reliability/*.js"
+    },
+    "./realtime": {
+      "types": "./dist/realtime/index.d.ts",
+      "import": "./dist/realtime/index.js"
+    },
+    "./devtools": {
+      "types": "./dist/devtools/index.d.ts",
+      "import": "./dist/devtools/index.js"
+    },
+    "./react": {
+      "types": "./dist/frameworks/react/index.d.ts",
+      "import": "./dist/frameworks/react/index.js"
+    },
+    "./react-client": {
+      "types": "./dist/frameworks/react-client/index.d.ts",
+      "import": "./dist/frameworks/react-client/index.js"
+    },
+    "./vue": {
+      "types": "./dist/frameworks/vue/index.d.ts",
+      "import": "./dist/frameworks/vue/index.js"
+    },
+    "./svelte": {
+      "types": "./dist/frameworks/svelte/index.d.ts",
+      "import": "./dist/frameworks/svelte/index.js"
+    },
+    "./solid": {
+      "types": "./dist/frameworks/solid/index.d.ts",
+      "import": "./dist/frameworks/solid/index.js"
+    },
+    "./qwik": {
+      "types": "./dist/frameworks/qwik/index.d.ts",
+      "import": "./dist/frameworks/qwik/index.js"
+    },
+    "./angular": {
+      "types": "./dist/frameworks/angular/index.d.ts",
+      "import": "./dist/frameworks/angular/index.js"
+    },
+    "./nextjs": {
+      "types": "./dist/frameworks/nextjs/index.d.ts",
+      "import": "./dist/frameworks/nextjs/index.js"
+    },
+    "./nextjs/api": {
+      "types": "./dist/frameworks/nextjs/api/index.d.ts",
+      "import": "./dist/frameworks/nextjs/api/index.js"
+    },
+    "./nextjs/edge": {
+      "types": "./dist/frameworks/nextjs/edge/index.d.ts",
+      "import": "./dist/frameworks/nextjs/edge/index.js"
+    },
+    "./astro": {
+      "types": "./dist/frameworks/astro/index.d.ts",
+      "import": "./dist/frameworks/astro/index.js"
+    },
+    "./remix": {
+      "types": "./dist/frameworks/remix/index.d.ts",
+      "import": "./dist/frameworks/remix/index.js"
+    },
+    "./agent": {
+      "types": "./dist/features/agent/index.d.ts",
+      "import": "./dist/features/agent/index.js"
+    },
+    "./eval": {
+      "types": "./dist/features/eval/index.d.ts",
+      "import": "./dist/features/eval/index.js"
+    },
+    "./rag": {
+      "types": "./dist/features/rag/index.d.ts",
+      "import": "./dist/features/rag/index.js"
+    },
+    "./fine-tune": {
+      "types": "./dist/features/fine-tune/index.d.ts",
+      "import": "./dist/features/fine-tune/index.js"
+    },
+    "./catalog": {
+      "types": "./dist/catalog/index.d.ts",
+      "import": "./dist/catalog/index.js"
+    },
+    "./types": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/types/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node tools/clean-dist.mjs dist && tsc -p tsconfig.build.json",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "benchmark": "vitest bench tests/benchmarks/",
+    "typecheck": "tsc -p tsconfig.tests.json --noEmit",
+    "lint": "oxlint src/",
+    "size": "node tools/check-size.mjs",
+    "prepack": "pnpm build",
+    "prepublishOnly": "pnpm check:package && pnpm size",
+    "check:package": "pnpm build && node tools/check-package.mjs",
+    "check:subpaths": "node tools/gen-subpath-table.mjs --check"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/Hilbras/Hilbras-ai-sdk#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hilbras/Hilbras-ai-sdk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Hilbras/Hilbras-ai-sdk/issues"
+  },
+  "peerDependencies": {
+    "@angular/common": ">=19",
+    "@angular/core": ">=19",
+    "@remix-run/react": ">=2",
+    "astro": ">=4.0.0",
+    "next": ">=14",
+    "react": ">=18",
+    "rxjs": ">=7",
+    "solid-js": ">=1.8.0",
+    "svelte": ">=5",
+    "vue": ">=3.4"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    },
+    "@angular/core": {
+      "optional": true
+    },
+    "@angular/common": {
+      "optional": true
+    },
+    "next": {
+      "optional": true
+    },
+    "astro": {
+      "optional": true
+    },
+    "@remix-run/react": {
+      "optional": true
+    },
+    "rxjs": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.0",
+    "jsdom": "^31.0.0",
+    "oxlint": "^1.92.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.0",
+    "vue": "^3.5.45"
+  }
+}
