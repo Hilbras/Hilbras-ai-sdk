@@ -19,7 +19,8 @@ export default defineConfig({
         },
         {
           label: "Guides",
-          items: [{ label: "Providers", link: "/docs/guides/providers/" }],
+          items: [{ label: "Providers", link: "/docs/guides/providers/" },
+            { label: "Migration", link: "/docs/guides/migration/" }],
         },
       ],
       customCss: ["./src/styles/custom.css"],

@@ -159,6 +159,14 @@ M1 complete.
 - [x] dependency-cruiser boundary rules (validated with a deliberate violation)
 - [x] publint, attw, and per-entry size budgets (root 120KB, node 20KB)
 
+### M7 progress
+
+- [x] Changesets config + changelog entry for 4.2
+- [x] Release workflow with npm provenance (`id-token: write`)
+- [x] SDK publish metadata (`publishConfig`, repository)
+- [x] Migration guide (Vercel AI SDK and pre-4.2 entry changes)
+- [ ] Codemod package
+
 ### M5 progress
 
 - [x] Security headers: HSTS, CSP, COOP/CORP, Referrer and Permissions policies on both surfaces
