@@ -238,6 +238,28 @@ importers:
         specifier: ^5.1.0
         version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1)(vite@7.3.8(@types/node@26.6.11))
 
+  packages/protocol:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.11
+      oxlint:
+        specifier: ^1.92.0
+        version: 1.96.0
+      typescript:
+        specifier: npm:@typescript/typescript6@6.0.2
+        version: '@typescript/typescript6@6.0.2'
+      vite:
+        specifier: ^7.0.0
+        version: 7.3.8(@types/node@26.6.11)
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(jsdom@31.0.1)(vite@7.3.8(@types/node@26.6.11))
+
   packages/sdk:
     devDependencies:
       '@arethetypeswrong/cli':

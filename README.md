@@ -6,6 +6,7 @@ One repository for the Hilbras AI engine and its products.
 - `packages/ai-bridge` — `@hilbras/ai-bridge`, Vercel AI SDK provider compatibility (M2).
 - `packages/ai-middleware` — `@hilbras/ai-middleware`, Hilbras policies for `ai` users (M2).
 - `vendor/ai` — pinned Apache-2.0 subset of the Vercel AI SDK (see `vendor/ai/PINNED.md`).
+- `packages/protocol` — `@hilbras/protocol`, shared zod schemas for the console and API.
 - `apps/web` — landing and documentation (M4).
 - `apps/console` — hosted control plane (M3).
 

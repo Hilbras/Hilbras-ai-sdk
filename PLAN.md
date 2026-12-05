@@ -159,6 +159,12 @@ M1 complete.
 - [x] dependency-cruiser boundary rules (validated with a deliberate violation)
 - [x] publint, attw, and per-entry size budgets (root 120KB, node 20KB)
 
+### M3 progress
+
+- [x] `@hilbras/protocol`: workspace, API key, usage, budget, provider credential, and RFC 9457 schemas
+- [ ] Console scaffold (Next 16, Better Auth, Drizzle)
+- [ ] OpenAI-compatible `/v1` routes and OpenAPI 3.1
+
 If the console is out of scope, M3 collapses into M5 and launch moves to week 7.
 
 ## 7. Testing strategy
