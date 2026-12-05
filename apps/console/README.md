@@ -18,6 +18,10 @@ Next.js 16 control plane for Hilbras: workspaces, API keys, budgets, usage, and 
 - `POST /api/credentials` — encrypt and upsert a provider secret
 - `GET /api/openapi.json` — OpenAPI 3.1 document
 
+## Limits
+
+`HILBRAS_RATE_LIMIT_PER_MINUTE` (default 60) caps requests per API key.
+
 ## Auth
 
 Better Auth is mounted at `/api/auth/*` with email/password and passkeys.

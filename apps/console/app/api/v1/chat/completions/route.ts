@@ -3,6 +3,7 @@ import type { Message, Tool } from "@hilbras/sdk";
 import { NextResponse } from "next/server";
 import { authenticateApiKey, hasScope } from "@/auth/api-key";
 import { problem } from "@/http";
+import { apiRateLimiter } from "@/rate-limit/limiter";
 import { ChatCompletionRequest } from "@hilbras/protocol";
 import { recordUsage } from "@/usage/service";
 
@@ -53,6 +54,13 @@ function engine(apiKey: string) {
 export async function POST(request: Request) {
   const key = await authenticateApiKey(request.headers.get("authorization"));
   if (!key) return problem(401, "unauthorized", "Invalid or missing API key");
+
+  const limit = apiRateLimiter().check(key.keyId);
+  if (!limit.allowed) {
+    return problem(429, "rate-limited", "Too many requests", {
+      "retry-after": String(Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))),
+    });
+  }
   if (!hasScope(key, "chat")) return problem(403, "forbidden", "API key lacks the chat scope");
 
   const providerKey = process.env.OPENAI_API_KEY;

@@ -163,7 +163,8 @@ M1 complete.
 
 - [x] Security headers: HSTS, CSP, COOP/CORP, Referrer and Permissions policies on both surfaces
 - [x] Envelope encryption: KMS-style master key → workspace DEK → AES-256-GCM, rotation-aware; `/api/credentials`
-- [ ] Rate limits and Turnstile
+- [x] Fixed-window rate limiting per API key (429 + Retry-After; in-memory, Redis adapter later)
+- [ ] Turnstile on signup
 - [ ] Semgrep, CodeQL, OSV, secret scanning, SBOM
 
 ### M4 progress

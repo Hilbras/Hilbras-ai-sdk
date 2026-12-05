@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { auth } from "./auth";
 
-export function problem(status: number, code: string, detail: string) {
+export function problem(
+  status: number,
+  code: string,
+  detail: string,
+  headers: Record<string, string> = {},
+) {
   return NextResponse.json(
     {
       type: `https://hilbras.dev/errors/${code}`,
@@ -11,7 +16,7 @@ export function problem(status: number, code: string, detail: string) {
     },
     {
       status,
-      headers: { "content-type": "application/problem+json" },
+      headers: { "content-type": "application/problem+json", ...headers },
     },
   );
 }
