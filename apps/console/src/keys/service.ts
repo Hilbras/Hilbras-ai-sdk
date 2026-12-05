@@ -1,4 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
+import { and, desc, eq, isNull } from "drizzle-orm";
+import { db } from "../db";
+import { apiKeys } from "../db/schema";
 
 export interface GeneratedApiKey {
   secret: string;
@@ -19,4 +22,12 @@ export function generateApiKey(environment: "live" | "test" = "live"): Generated
 
 export function hashApiKey(secret: string): string {
   return createHash("sha256").update(secret).digest("hex");
+}
+
+export async function listApiKeys(workspaceId: string) {
+  return db
+    .select()
+    .from(apiKeys)
+    .where(and(eq(apiKeys.workspaceId, workspaceId), isNull(apiKeys.revokedAt)))
+    .orderBy(desc(apiKeys.createdAt));
 }

@@ -6,6 +6,11 @@ Next.js 16 control plane for Hilbras: workspaces, API keys, budgets, usage, and 
 - `src/db/schema.ts` — Drizzle schema for workspaces, keys, usage, and budgets
 - `drizzle.config.ts` — migrations configuration (`DATABASE_URL`)
 
+## Dashboard
+
+`/dashboard` renders the signed-in workspace: budget, recent usage, API keys,
+and provider credentials.
+
 ## API
 
 - `GET /api/keys` — list active keys for the caller
