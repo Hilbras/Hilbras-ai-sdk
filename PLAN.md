@@ -159,6 +159,13 @@ M1 complete.
 - [x] dependency-cruiser boundary rules (validated with a deliberate violation)
 - [x] publint, attw, and per-entry size budgets (root 120KB, node 20KB)
 
+### M5 progress
+
+- [x] Security headers: HSTS, CSP, COOP/CORP, Referrer and Permissions policies on both surfaces
+- [ ] Envelope encryption for provider credentials
+- [ ] Rate limits and Turnstile
+- [ ] Semgrep, CodeQL, OSV, secret scanning, SBOM
+
 ### M4 progress
 
 - [x] Astro 7 landing + Starlight docs at `/docs`
