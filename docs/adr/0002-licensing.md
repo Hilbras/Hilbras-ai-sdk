@@ -10,10 +10,10 @@
 ## Decision
 
 - Keep the SDK and all original Hilbras code under **MIT**.
-- Import the upstream subset as a **squashed git subtree** under `vendor/ai/` at a pinned commit. Do not copy `.git` history.
+- Import the upstream subset as a **filtered copy** under `vendor/ai/` at a pinned commit. A full subtree would bring 128 MB and 89 packages; `vendor/ai/PINNED.md` records the commit and every modification.
 - Preserve `LICENSE` and copyright headers in vendored paths; add a `NOTICE` describing the origin, the pinned commit, and the modifications.
 - Publish vendored code under `@hilbras/*` names only where needed; never use Vercel or AI SDK marks as product names.
-- Lean subset for v1: `ai`, `provider`, `provider-utils`, `gateway`, `openai`, `anthropic`, `google`, `openai-compatible`, `react`.
+- Lean subset: `provider` and `provider-utils` land first for the bridge; `ai`, `gateway`, `openai`, `anthropic`, `google`, `openai-compatible`, and `react` follow in M2.1.
 - The rest of the upstream repo (harnesses, workflow, sandbox, code-mode, MCP, TUI, examples, docs app) is not vendored.
 
 ## Consequences

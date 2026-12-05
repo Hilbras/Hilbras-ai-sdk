@@ -144,7 +144,16 @@ No app imports `vendor/ai` directly. No package imports `apps/*`.
 - [x] Vitest isolation kept enabled (`isolate: false` broke module mocks)
 - [x] `RequestSigner` browser split (dependency-free async core)
 
-M1 complete. Next: M2 — the Vercel AI SDK bridge.
+M1 complete.
+
+### M2 progress
+
+- [x] Vendor `@ai-sdk/provider` and `@ai-sdk/provider-utils` at `768cd3ac4d`
+- [x] `createAiSdkProvider` maps prompt, tools, text/reasoning/tool streams, and usage
+- [x] Contract tests with a fake `LanguageModelV4`
+- [ ] Vendor `ai`, `gateway`, and the provider packages
+- [ ] `withHilbrasPolicies` middleware for `ai`
+- [ ] Golden stream fixtures from recorded provider traffic
 - [x] dependency-cruiser boundary rules (validated with a deliberate violation)
 - [x] publint, attw, and per-entry size budgets (root 120KB, node 20KB)
 
