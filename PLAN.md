@@ -152,7 +152,7 @@ M1 complete.
 - [x] `createAiSdkProvider` maps prompt, tools, text/reasoning/tool streams, and usage
 - [x] Contract tests with a fake `LanguageModelV4`
 - [ ] Vendor `ai`, `gateway`, and the provider packages
-- [ ] `withHilbrasPolicies` middleware for `ai`
+- [x] `withHilbrasPolicies` + `createHilbrasMiddleware` (timeout, usage, metadata, error hook)
 - [ ] Golden stream fixtures from recorded provider traffic
 - [x] dependency-cruiser boundary rules (validated with a deliberate violation)
 - [x] publint, attw, and per-entry size budgets (root 120KB, node 20KB)

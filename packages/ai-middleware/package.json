@@ -23,7 +23,8 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@hilbras/sdk": "workspace:*"
+    "@hilbras/sdk": "workspace:*",
+    "@ai-sdk/provider": "workspace:*"
   },
   "peerDependencies": {
     "ai": ">=7.0.0"
