@@ -168,7 +168,10 @@ M1 complete.
 - [x] Auth tables + migration (`0001_lethal_karen_page.sql`)
 - [ ] OAuth providers and TOTP
 - [x] Workspace-scoped key API: create (one-time secret), list, revoke; SHA-256 hashes; personal workspace on first use
-- [ ] OpenAI-compatible `/v1` routes and OpenAPI 3.1
+- [x] API-key bearer auth: prefix lookup, SHA-256 constant-time compare, revocation/expiry, last-used
+- [x] `/v1/models`
+- [ ] `/v1/chat/completions` (stream + tools)
+- [ ] OpenAPI 3.1
 
 If the console is out of scope, M3 collapses into M5 and launch moves to week 7.
 
