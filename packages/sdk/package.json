@@ -256,7 +256,8 @@
     "check:edge": "node tools/check-edge.mjs",
     "check:publint": "publint --strict",
     "check:types": "attw --pack . --profile esm-only",
-    "check:size": "pnpm size"
+    "check:size": "pnpm size",
+    "bench:overhead": "node tools/bench-overhead.mjs"
   },
   "engines": {
     "node": ">=22.13.0"

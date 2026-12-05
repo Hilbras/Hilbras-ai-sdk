@@ -19,7 +19,8 @@
     "release": "changeset publish",
     "check:boundaries": "depcruise --config .dependency-cruiser.cjs \"packages/sdk/src/**/*.ts\"",
     "lighthouse": "lhci autorun",
-    "check:secrets": "node tools/check-secrets.mjs"
+    "check:secrets": "node tools/check-secrets.mjs",
+    "bench:overhead": "pnpm --filter @hilbras/sdk bench:overhead"
   },
   "devDependencies": {
     "@changesets/cli": "2.27.10",

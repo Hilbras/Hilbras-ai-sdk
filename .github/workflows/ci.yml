@@ -33,6 +33,10 @@ jobs:
       - run: pnpm check:boundaries
       - run: pnpm --filter @hilbras/sdk check:package
       - run: pnpm test
+      - name: Engine overhead
+        run: pnpm bench:overhead
+        env:
+          OVERHEAD_BUDGET_MS: "25"
       - name: Lighthouse budgets
         uses: treosh/lighthouse-ci-action@v12
         with:
