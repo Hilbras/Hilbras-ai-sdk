@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { authenticateApiKey, hasScope } from "@/auth/api-key";
 import { problem } from "@/http";
 import { ChatCompletionRequest } from "@hilbras/protocol";
+import { recordUsage } from "@/usage/service";
 
 const CAPABILITIES = {
   streaming: true,
@@ -63,6 +64,8 @@ export async function POST(request: Request) {
     return problem(400, "invalid-request", parsed.error.issues.map((issue) => issue.message).join("; "));
   }
   const input = parsed.data;
+  const requestId = crypto.randomUUID();
+  const startedAt = Date.now();
   const client = engine(providerKey);
   const params = {
     provider: "openai",
@@ -77,6 +80,9 @@ export async function POST(request: Request) {
     const id = `chatcmpl-${crypto.randomUUID()}`;
     const created = Math.floor(Date.now() / 1000);
     const encoder = new TextEncoder();
+    let inputTokens = 0;
+    let outputTokens = 0;
+    let status: "success" | "error" = "success";
     const frame = (delta: object, finish: string | null = null) =>
       `data: ${JSON.stringify({
         id,
@@ -94,16 +100,34 @@ export async function POST(request: Request) {
           for await (const chunk of client.stream(params)) {
             if (chunk.type === "text") send(frame({ content: chunk.text }));
             else if (chunk.type === "finish") send(frame({}, chunk.reason ?? "stop"));
-            else if (chunk.type === "error") {
+            else if (chunk.type === "usage") {
+              inputTokens = chunk.inputTokens;
+              outputTokens = chunk.outputTokens;
+            } else if (chunk.type === "error") {
+              status = "error";
               send(`data: ${JSON.stringify({ error: { message: chunk.message } })}\n\n`);
             }
           }
           send("data: [DONE]\n\n");
         } catch (error) {
+          status = "error";
           const message = error instanceof Error ? error.message : "stream failed";
           send(`data: ${JSON.stringify({ error: { message } })}\n\n`);
           send("data: [DONE]\n\n");
         } finally {
+          try {
+            await recordUsage({
+              workspaceId: key.workspaceId,
+              apiKeyId: key.keyId,
+              requestId,
+              provider: "openai",
+              model: input.model,
+              inputTokens,
+              outputTokens,
+              latencyMs: Date.now() - startedAt,
+              status,
+            });
+          } catch {}
           controller.close();
         }
       },
@@ -114,6 +138,7 @@ export async function POST(request: Request) {
         "content-type": "text/event-stream; charset=utf-8",
         "cache-control": "no-cache, no-transform",
         connection: "keep-alive",
+        "x-request-id": requestId,
       },
     });
   }
@@ -133,6 +158,20 @@ export async function POST(request: Request) {
     }
   }
 
+  try {
+    await recordUsage({
+      workspaceId: key.workspaceId,
+      apiKeyId: key.keyId,
+      requestId,
+      provider: "openai",
+      model: input.model,
+      inputTokens,
+      outputTokens,
+      latencyMs: Date.now() - startedAt,
+      status: "success",
+    });
+  } catch {}
+
   return NextResponse.json({
     id: `chatcmpl-${crypto.randomUUID()}`,
     object: "chat.completion",
@@ -144,5 +183,5 @@ export async function POST(request: Request) {
       completion_tokens: outputTokens,
       total_tokens: inputTokens + outputTokens,
     },
-  });
+  }, { headers: { "x-request-id": requestId } });
 }

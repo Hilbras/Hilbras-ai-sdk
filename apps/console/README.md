@@ -13,6 +13,7 @@ Next.js 16 control plane for Hilbras: workspaces, API keys, budgets, usage, and 
 - `DELETE /api/keys/:id` — revoke a key
 - `GET /v1/models` — OpenAI-compatible model list (Bearer API key)
 - `POST /v1/chat/completions` — OpenAI-compatible completion (non-streaming and SSE)
+- `GET /api/usage` — recent usage events for the caller
 - `GET /api/openapi.json` — OpenAPI 3.1 document
 
 ## Auth

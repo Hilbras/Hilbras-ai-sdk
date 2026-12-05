@@ -61,7 +61,7 @@ export const UsageStatus = z.enum(["success", "error", "aborted"]);
 export const UsageEventSchema = z.object({
   id: UsageEventId,
   workspaceId: WorkspaceId,
-  apiKeyId: ApiKeyId,
+  apiKeyId: ApiKeyId.optional(),
   requestId: RequestId,
   provider: z.string().min(1),
   model: z.string().min(1),
