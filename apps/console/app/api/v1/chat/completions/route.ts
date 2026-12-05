@@ -3,7 +3,7 @@ import type { Message, Tool } from "@hilbras/sdk";
 import { NextResponse } from "next/server";
 import { authenticateApiKey, hasScope } from "@/auth/api-key";
 import { problem } from "@/http";
-import { ChatCompletionRequest } from "@/openai/schema";
+import { ChatCompletionRequest } from "@hilbras/protocol";
 
 const CAPABILITIES = {
   streaming: true,

@@ -172,7 +172,7 @@ M1 complete.
 - [x] `/v1/models`
 - [x] `/v1/chat/completions` (non-streaming, engine-backed, `chat` scope)
 - [x] `/v1/chat/completions` SSE streaming (`text/event-stream`, `[DONE]`)
-- [ ] OpenAPI 3.1
+- [x] OpenAPI 3.1 from protocol schemas at `/api/openapi.json`
 
 If the console is out of scope, M3 collapses into M5 and launch moves to week 7.
 
