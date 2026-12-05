@@ -38,6 +38,7 @@ Environment:
 | `OPENAI_BASE_URL` | no | default `https://api.openai.com/v1` |
 | `HILBRAS_MODELS` | no | comma-separated model list |
 | `HILBRAS_RATE_LIMIT_PER_MINUTE` | no | default 60 |
+| `TURNSTILE_SECRET_KEY` | no | enables captcha on signup |
 
 Migrations: run `pnpm --filter @hilbras/console exec drizzle-kit migrate` against
 the target database before promoting the deployment.

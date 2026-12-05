@@ -174,7 +174,7 @@ M1 complete.
 - [x] Fixed-window rate limiting per API key (429 + Retry-After; in-memory, Redis adapter later)
 - [x] Monthly budget reservation + settlement; 402 `budget-exceeded` before the provider call
 - [x] `GET/POST /api/budgets`
-- [ ] Turnstile on signup
+- [x] Optional Turnstile on signup via Better Auth hook (disabled without `TURNSTILE_SECRET_KEY`)
 - [x] Local secret scanner with a planted-key probe
 - [x] CI: CodeQL, OSV lockfile scan, gitleaks, CycloneDX SBOM
 
