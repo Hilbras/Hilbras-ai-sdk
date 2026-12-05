@@ -2,9 +2,9 @@ import http from "node:http";
 import { HilbrasClient } from "@hilbras/sdk";
 
 const CHUNKS = 20;
-const ITERATIONS = Number(process.env.BENCH_ITERATIONS ?? 80);
-const WARMUP = 10;
-const BUDGET_MS = Number(process.env.OVERHEAD_BUDGET_MS ?? 10);
+const ITERATIONS = Number(process.env.BENCH_ITERATIONS ?? 150);
+const WARMUP = 20;
+const BUDGET_MS = Number(process.env.OVERHEAD_BUDGET_MS ?? 5);
 
 const server = http.createServer((req, res) => {
   let body = "";
@@ -90,9 +90,9 @@ const p95Overhead = engineStats.p95 - rawStats.p95;
 console.log(`iterations=${ITERATIONS} chunks=${CHUNKS}`);
 console.log(`raw     p50=${rawStats.p50.toFixed(2)}ms p95=${rawStats.p95.toFixed(2)}ms`);
 console.log(`engine  p50=${engineStats.p50.toFixed(2)}ms p95=${engineStats.p95.toFixed(2)}ms`);
-console.log(`overhead p50=${p50Overhead.toFixed(2)}ms p95=${p95Overhead.toFixed(2)}ms (budget ${BUDGET_MS}ms)`);
+console.log(`overhead p50=${p50Overhead.toFixed(2)}ms p95=${p95Overhead.toFixed(2)}ms (p50 budget ${BUDGET_MS}ms)`);
 
-if (p95Overhead > BUDGET_MS) {
-  console.error("engine overhead exceeded budget");
+if (p50Overhead > BUDGET_MS) {
+  console.error("engine p50 overhead exceeded budget");
   process.exit(1);
 }
