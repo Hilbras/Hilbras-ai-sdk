@@ -40,6 +40,8 @@ export interface OpenTelemetryConfig {
   traces?: boolean;
   /** Whether to record logs (default: true) */
   logs?: boolean;
+  /** Injection point for tests or a custom loader. `null` forces no-op mode. */
+  api?: unknown;
 }
 
 /** Internal span interface (matches OpenTelemetry Span shape) */
@@ -92,7 +94,7 @@ function getOpenTelemetryApi(): MinimalOtelApi | null {
  * Works with or without @opentelemetry/api installed — gracefully degrades to no-op.
  */
 export class OpenTelemetryExporter {
-  private _config: Required<OpenTelemetryConfig>;
+  private _config: Required<Omit<OpenTelemetryConfig, "api">>;
   private _tracer: { startSpan(name: string): Span } | null = null;
   private _meter: Meter | null = null;
 
@@ -113,7 +115,7 @@ export class OpenTelemetryExporter {
       logs: config?.logs ?? true,
     };
 
-    const otel = getOpenTelemetryApi();
+    const otel = (config?.api !== undefined ? config.api : getOpenTelemetryApi()) as MinimalOtelApi | null;
     if (otel) {
       if (this._config.traces) {
         this._tracer = otel.trace.getTracer(this._config.serviceName) as unknown as { startSpan(name: string): Span };

@@ -69,12 +69,30 @@ function firstChunkEvent(overrides?: Partial<StreamFirstChunkEvent>): StreamFirs
 
 describe("OpenTelemetryExporter", () => {
   it("creates without @opentelemetry/api installed (no-op mode)", () => {
-    const otel = new OpenTelemetryExporter();
+    const otel = new OpenTelemetryExporter({ api: null });
     expect(otel.isAvailable).toBe(false);
+  });
+
+  it("creates with an injected API", () => {
+    const span = { setAttribute() {}, setStatus() {}, end() {} };
+    const meter = {
+      createHistogram: () => ({ record() {} }),
+      createCounter: () => ({ add() {} }),
+      createGauge: () => ({ record() {} }),
+    };
+    const otel = new OpenTelemetryExporter({
+      api: {
+        trace: { getTracer: () => ({ startSpan: () => span }) },
+        metrics: { getMeter: () => meter },
+      },
+      logs: false,
+    });
+    expect(otel.isAvailable).toBe(true);
   });
 
   it("creates with custom config", () => {
     const otel = new OpenTelemetryExporter({
+      api: null,
       serviceName: "test-service",
       metrics: false,
       traces: false,
@@ -84,27 +102,27 @@ describe("OpenTelemetryExporter", () => {
   });
 
   it("recordRequest does not throw in no-op mode", () => {
-    const otel = new OpenTelemetryExporter();
+    const otel = new OpenTelemetryExporter({ api: null });
     expect(() => otel.recordRequest(completedEvent())).not.toThrow();
   });
 
   it("recordError does not throw in no-op mode", () => {
-    const otel = new OpenTelemetryExporter();
+    const otel = new OpenTelemetryExporter({ api: null });
     expect(() => otel.recordError(failedEvent())).not.toThrow();
   });
 
   it("recordRetry does not throw in no-op mode", () => {
-    const otel = new OpenTelemetryExporter();
+    const otel = new OpenTelemetryExporter({ api: null });
     expect(() => otel.recordRetry(retryEvent())).not.toThrow();
   });
 
   it("recordActiveRequests does not throw in no-op mode", () => {
-    const otel = new OpenTelemetryExporter();
+    const otel = new OpenTelemetryExporter({ api: null });
     expect(() => otel.recordActiveRequests(5)).not.toThrow();
   });
 
   it("instrumentClient wires hook events and returns unsubscribe", () => {
-    const otel = new OpenTelemetryExporter();
+    const otel = new OpenTelemetryExporter({ api: null });
     const listeners = new Map<string, Set<(e: any) => void>>();
 
     const mockClient = {
