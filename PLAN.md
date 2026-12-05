@@ -164,7 +164,10 @@ M1 complete.
 - [x] `@hilbras/protocol`: workspace, API key, usage, budget, provider credential, and RFC 9457 schemas
 - [x] Console scaffold: Next 16, Tailwind 4, health route
 - [x] Drizzle schema + initial migration (workspaces, keys, usage, budgets)
-- [ ] Better Auth (passkeys, OAuth, TOTP)
+- [x] Better Auth: email/password + passkeys, mounted at `/api/auth/*`
+- [x] Auth tables + migration (`0001_lethal_karen_page.sql`)
+- [ ] OAuth providers and TOTP
+- [ ] Workspace-scoped key API
 - [ ] OpenAI-compatible `/v1` routes and OpenAPI 3.1
 
 If the console is out of scope, M3 collapses into M5 and launch moves to week 7.

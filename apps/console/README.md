@@ -6,6 +6,11 @@ Next.js 16 control plane for Hilbras: workspaces, API keys, budgets, usage, and 
 - `src/db/schema.ts` — Drizzle schema for workspaces, keys, usage, and budgets
 - `drizzle.config.ts` — migrations configuration (`DATABASE_URL`)
 
+## Auth
+
+Better Auth is mounted at `/api/auth/*` with email/password and passkeys.
+Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL` from `.env.example`.
+
 ```bash
 pnpm --filter @hilbras/console dev
 pnpm --filter @hilbras/console build

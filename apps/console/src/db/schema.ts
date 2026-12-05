@@ -1,3 +1,5 @@
+export * from "./auth-schema";
+
 import {
   index,
   integer,
