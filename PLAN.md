@@ -162,7 +162,9 @@ M1 complete.
 ### M3 progress
 
 - [x] `@hilbras/protocol`: workspace, API key, usage, budget, provider credential, and RFC 9457 schemas
-- [ ] Console scaffold (Next 16, Better Auth, Drizzle)
+- [x] Console scaffold: Next 16, Tailwind 4, health route
+- [x] Drizzle schema + initial migration (workspaces, keys, usage, budgets)
+- [ ] Better Auth (passkeys, OAuth, TOTP)
 - [ ] OpenAI-compatible `/v1` routes and OpenAPI 3.1
 
 If the console is out of scope, M3 collapses into M5 and launch moves to week 7.
