@@ -165,7 +165,8 @@ M1 complete.
 - [x] Envelope encryption: KMS-style master key → workspace DEK → AES-256-GCM, rotation-aware; `/api/credentials`
 - [x] Fixed-window rate limiting per API key (429 + Retry-After; in-memory, Redis adapter later)
 - [ ] Turnstile on signup
-- [ ] Semgrep, CodeQL, OSV, secret scanning, SBOM
+- [x] Local secret scanner with a planted-key probe
+- [x] CI: CodeQL, OSV lockfile scan, gitleaks, CycloneDX SBOM
 
 ### M4 progress
 

@@ -12,6 +12,11 @@ One repository for the Hilbras AI engine and its products.
 
 Read `PLAN.md` for the roadmap and `docs/adr/` for the decisions behind it.
 
+## Security
+
+`pnpm check:secrets` scans tracked first-party files. CI runs CodeQL, OSV,
+gitleaks, and generates a CycloneDX SBOM.
+
 ## Quick start
 
 ```bash
@@ -19,3 +24,4 @@ pnpm install
 pnpm build
 pnpm test
 ```
+

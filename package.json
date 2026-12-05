@@ -12,13 +12,14 @@
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
-    "check": "pnpm lint && pnpm typecheck && pnpm check:boundaries",
+    "check": "pnpm lint && pnpm typecheck && pnpm check:boundaries && pnpm check:secrets",
     "check:edge": "pnpm --filter @hilbras/sdk check:edge",
     "format": "oxfmt .",
     "changeset": "changeset",
     "release": "changeset publish",
     "check:boundaries": "depcruise --config .dependency-cruiser.cjs \"packages/sdk/src/**/*.ts\"",
-    "lighthouse": "lhci autorun"
+    "lighthouse": "lhci autorun",
+    "check:secrets": "node tools/check-secrets.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "2.27.10",
