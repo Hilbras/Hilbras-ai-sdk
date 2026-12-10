@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-5.0.1-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-5.1.0-blue" alt="version">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license">
   <img src="https://img.shields.io/badge/node-%3E%3D22.13-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/types-strict-blueviolet" alt="types">
@@ -302,6 +302,10 @@ The v5 line is a security release with one breaking API change.
 - **Anthropic catalog (5.0.1):** catalog-registered Anthropic providers use
   `https://api.anthropic.com/v1`, and non-streaming completions return every
   text block instead of only the first.
+- **Provider catalog (5.1.0):** every provider registers under its catalog id and
+  is callable by that id; Cohere/Voyage/Hugging Face no longer duplicate the
+  version segment; Gemini uses `/v1beta` and `x-goog-api-key`; Azure, Vertex AI
+  and local Ollama require (and explain) their per-account host or opt-in.
 
 ## What's New in v4.0
 

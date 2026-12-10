@@ -1,6 +1,6 @@
 # Hilbras SDK — Rebuild Plan
 
-Status: **v5.0.1 released** (2026-12-10); M0–M2 and M4–M7 complete, M3 console partially complete
+Status: **v5.1.0 released** (2026-12-10); M0–M2 and M4–M7 complete, M3 console partially complete
 Updated: 2026-12-10
 
 ## 1. Frozen sources
@@ -23,7 +23,7 @@ One repository with two products and one contract:
 
 ## Release status (2026-12-10)
 
-- `@hilbras/sdk@5.0.1` is published from `Hilbras/Hilbras-ai-sdk` through npm
+- `@hilbras/sdk@5.1.0` is published from `Hilbras/Hilbras-ai-sdk` through npm
   trusted publishing (OIDC) with SLSA provenance; the trusted publisher shows
   **Valid** and the release workflow is green on `main`.
 - The v5 monorepo replaced the legacy tree on `main`; old history remains
@@ -31,9 +31,11 @@ One repository with two products and one contract:
   `test (node 22)` / `test (node 24)` checks.
 - Vendored `ai` / `@ai-sdk/*` packages are `private` and excluded from
   Changesets; `tools/publish.mjs` makes a no-op push idempotent.
-- `@hilbras/sdk@5.0.1` fixes the Anthropic connection: the catalog base URL
-  now includes `/v1`, non-streaming completions return every text block, and a
-  local HTTP test covers the request path, headers, body mapping, and usage.
+- `@hilbras/sdk@5.0.1` fixed the Anthropic connection (catalog `/v1`, every text block).
+- `@hilbras/sdk@5.1.0` makes every catalog provider addressable by its id and fixes
+  provider endpoints; an independent review of 5.0.1 found twelve of seventeen
+  providers could not complete a call. The review's reproduction matrix is now a
+  regression test.
 - Versioning is local because the organization forbids Actions from creating
   pull requests; `release.yml` publishes and tags only.
 
@@ -183,7 +185,7 @@ M1 complete.
 - [x] SDK publish metadata (`publishConfig`, repository corrected to `Hilbras/Hilbras-ai-sdk`)
 - [x] Migration guide (Vercel AI SDK and pre-5.0 entry changes)
 - [x] Codemod package: `@hilbras/codemod` rewrites pre-5.0 node-only imports
-- [x] First public release: `@hilbras/sdk@5.0.0` on 2026-12-10; `5.0.1` patch same day
+- [x] First public release: `@hilbras/sdk@5.0.0` on 2026-12-10; `5.0.1` patch and `5.1.0` the same day
 - [x] Release hardening: actions pinned to SHAs, required Node 22/24 matrix, serialized tests, idempotent publish
 
 ### M5 progress
