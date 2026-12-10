@@ -324,7 +324,7 @@ export default {
     },
     "google-genai": {
       "name": "Google Gemini",
-      "baseUrl": "https://generativelanguage.googleapis.com",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
       "adapters": [
         "google-genai"
       ],
@@ -1182,7 +1182,7 @@ export default {
     },
     "cohere": {
       "name": "Cohere",
-      "baseUrl": "https://api.cohere.com/v2",
+      "baseUrl": "https://api.cohere.com",
       "adapters": [
         "cohere"
       ],

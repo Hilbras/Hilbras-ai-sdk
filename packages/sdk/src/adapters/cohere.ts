@@ -20,6 +20,7 @@ import type { AIProvider, AdapterConfig } from "../types/adapter.js";
 import type { RerankParams, RerankResult, EmbeddingParams, EmbeddingResult } from "../types/multi-modal.js";
 import { ProviderRequestError } from "../errors/index.js";
 import { mergeExtraParams } from "./extra.js";
+import { providerUrl } from "../utils/provider-url.js";
 
 export type CohereAdapterConfig = AdapterConfig;
 
@@ -108,7 +109,7 @@ export class CohereAdapter implements AIProvider {
     extra?: Record<string, unknown>;
     signal?: AbortSignal;
   }): AsyncGenerator<StreamChunk> {
-    const url = `${this._provider.baseUrl}/v2/chat`;
+    const url = providerUrl(this._provider.baseUrl, "/chat", "v2");
     const body = this._buildBody({
       model: params.model,
       messages: params.messages,
@@ -232,7 +233,7 @@ export class CohereAdapter implements AIProvider {
     extra?: Record<string, unknown>;
     signal?: AbortSignal;
   }): Promise<string> {
-    const url = `${this._provider.baseUrl}/v2/chat`;
+    const url = providerUrl(this._provider.baseUrl, "/chat", "v2");
     const body = this._buildBody({
       model: params.model,
       messages: params.messages,
@@ -266,7 +267,7 @@ export class CohereAdapter implements AIProvider {
   // ─── Multi-Modal: Embeddings ────────────────────────────────────────────
 
   async embed(params: EmbeddingParams): Promise<EmbeddingResult> {
-    const url = `${this._provider.baseUrl}/v1/embed`;
+    const url = providerUrl(this._provider.baseUrl, "/embed", "v1");
     const texts = Array.isArray(params.input) ? params.input : [params.input];
     const body: Record<string, unknown> = {
       model: params.model,
@@ -307,7 +308,7 @@ export class CohereAdapter implements AIProvider {
   // ─── Multi-Modal: Reranking ─────────────────────────────────────────────
 
   async rerank(params: RerankParams): Promise<RerankResult> {
-    const url = `${this._provider.baseUrl}/v1/rerank`;
+    const url = providerUrl(this._provider.baseUrl, "/rerank", "v1");
     const body: Record<string, unknown> = {
       model: params.model,
       query: params.query,

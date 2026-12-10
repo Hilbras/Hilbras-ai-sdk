@@ -134,3 +134,23 @@ describe("fallback admission", () => {
     expect(models).toEqual(["gpt-4o", "gpt-5.6-sol"]);
   });
 });
+
+describe("budget fail-closed for oversized prompts (F-1 residual)", () => {
+  it("refuses before any network call when the prompt estimate alone exceeds the budget", async () => {
+    const { transport, models } = recordingTransport();
+    const client = new HilbrasClient({ transport, budget: { sessionBudget: 0.001 } });
+    client.addProvider(provider("openai", ["gpt-4o"]));
+
+    // A large prompt against a 0.1-cent session: the reservation must be
+    // rejected from the input-token estimate, before the transport is touched.
+    const messages = [
+      { role: "user" as const, content: "lorem ipsum ".repeat(4_000) },
+    ];
+
+    await expect(
+      client.complete({ provider: "openai", model: "gpt-4o", messages }),
+    ).rejects.toThrow(/Budget reservation rejected/);
+
+    expect(models).toEqual([]);
+  });
+});

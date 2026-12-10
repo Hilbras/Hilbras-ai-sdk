@@ -15,8 +15,8 @@
 
 <p align="center">
   <strong>Provider-agnostic AI execution engine for TypeScript.</strong><br>
-  Streaming, tool calling, structured output, circuit breaker, retry, reasoning normalization, cost enforcement, plugin system, RBAC, SLA monitoring, A/B testing, and SSRF-safe provider registration — for OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, HuggingFace, Deepgram, ElevenLabs, Voyage AI, and Cohere Rerank. Zero runtime dependencies.<br>
-  17 named providers are implemented by 23 provider adapters (plus 2 shared helper modules).
+  Streaming, tool calling, structured output, circuit breaker, retry, reasoning normalization, cost enforcement, plugin system, RBAC, SLA monitoring, A/B testing, and SSRF-safe provider registration — for OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, Hugging Face, Deepgram, ElevenLabs, Voyage AI, Cohere, xAI, Together, and Fireworks. Zero runtime dependencies.<br>
+  17 catalog providers are implemented by 23 adapter modules (shared helpers included).
 </p>
 
 ---
@@ -54,16 +54,13 @@ Application
         Groq         Ollama       Azure
 ```
 
-**Zero runtime dependencies.** Verified on Node 22 and 24 in CI; the declared
-minimum is Node 18+.
+**Zero runtime dependencies.** CI runs the suite on Node 22 and Node 24; the
+declared minimum is Node 22.13 (`engines.node`).
 
-The root entry re-exports config loading and request signing, which import
-`node:fs` and `node:crypto`, so `import "@hilbras/sdk"` does not load in a
-browser bundle or an edge runtime without shimming those built-ins. Import the
-subpath entries (for example `@hilbras/sdk/adapters/openai`) where the root
-entry is too broad. As of v4.0.0 the signer exposes an async WebCrypto path for
-browser-compatible runtimes; see [Request signing](docs/security.md). Bun and
-Deno are not yet covered by CI — use the subpath entries there and report any
+The root entry is edge-safe as of v4.0.0: it has no static `node:` imports, and
+the signer exposes an async WebCrypto path. Node-only helpers (`loadConfig`, the
+synchronous `RequestSigner`, `OpenTelemetryExporter`) live in `@hilbras/sdk/node`.
+Bun and Deno are not covered by CI — use the subpath entries there and report
 compatibility issues.
 
 > **Upgrading from v3?** v4.0 changed four defaults toward the secure option.
@@ -94,12 +91,13 @@ import { HilbrasClient } from "@hilbras/sdk";
 
 const client = new HilbrasClient();
 
-// One-line setup using built-in catalog (OpenAI, Anthropic, Gemini, Groq, etc.)
+// One-line setup using the built-in catalog. The helper returns the catalog id,
+// and that id is what requests name as `provider`.
 client.addProviderFromCatalog("openai", "gpt-4o", process.env.OPENAI_API_KEY!);
 
 // Streaming
 for await (const chunk of client.stream({
-  provider: "OpenAI",
+  provider: "openai",
   model: "gpt-4o",
   messages: [{ role: "user", content: "Hello!" }],
 })) {
@@ -108,11 +106,53 @@ for await (const chunk of client.stream({
 
 // Non-streaming
 const reply = await client.complete({
-  provider: "OpenAI",
+  provider: "openai",
   model: "gpt-4o",
   messages: [{ role: "user", content: "Hello!" }],
 });
 ```
+
+### Providers with per-account endpoints
+
+Most catalog entries work with just an id, model, and key. Four need one more
+value, and the helper throws with the exact call to use instead of registering a
+host that cannot resolve:
+
+```typescript
+// Azure: your own resource host (the catalog value is a placeholder)
+client.addProviderFromCatalog("azure", "gpt-4o", key, {
+  baseUrl: "https://my-resource.openai.azure.com",
+});
+
+// Vertex AI: your project and location (the catalog value is a template)
+client.addProviderFromCatalog("google-vertex", "google/gemini-3.8-flash", key, {
+  baseUrl: "https://us-central1-aiplatform.googleapis.com/v1/projects/my-project/locations/us-central1",
+});
+
+// Ollama: the local server needs an explicit opt-in past the SSRF guard
+client.addProviderFromCatalog("ollama", "llama4:maverick", "", {
+  allowInsecure: true,
+});
+
+// Bedrock: SigV4 material instead of an API key
+client.addProvider({
+  name: "bedrock",
+  baseUrl: "https://bedrock-runtime.us-east-1.amazonaws.com",
+  adapter: "bedrock",
+  authentication: { type: "none" },
+  extraHeaders: {
+    "x-aws-access-key-id": process.env.AWS_ACCESS_KEY_ID!,
+    "x-aws-secret-access-key": process.env.AWS_SECRET_ACCESS_KEY!,
+    "x-aws-region": "us-east-1",
+  },
+  models: [{ id: "anthropic.claude-3-5-sonnet-20241022-v2:0", contextWindow: 200_000, capabilities: { streaming: true, tools: true, vision: true, reasoning: false, structuredOutput: true, parallelTools: true, systemPrompts: true, embeddings: false, imageGeneration: false, speech: false, transcription: false, reranking: false } }],
+});
+```
+
+Gemini (AI Studio) authenticates with `x-goog-api-key` and posts to
+`/v1beta/models/<model>:generateContent`; the adapter handles both. Cohere posts
+to `/v2/chat`, and Voyage AI / Hugging Face embed or chat without a duplicated
+version segment.
 
 ---
 
@@ -209,7 +249,7 @@ See [Configuration](docs/configuration.md) and the [v3.2 migration guide](docs/m
 
 | Feature | Summary | Docs |
 |---|---|---|
-| **Provider abstraction** | 23 adapters (OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, HuggingFace, Deepgram, ElevenLabs, Voyage AI, Cohere Rerank) | [Providers](docs/providers.md) |
+| **Provider abstraction** | 17 catalog providers (OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, Hugging Face, Deepgram, ElevenLabs, Voyage AI, Cohere, Cohere Rerank, xAI, Together, Fireworks) | [Providers](docs/providers.md) |
 | **Streaming** | Async iteration over text/reasoning/tool-call/usage/finish chunks | [Getting Started](docs/getting-started.md#streaming) |
 | **Tool calling** | Native function calling + text-embedded `<tool_call>` markup | [Getting Started](docs/getting-started.md#tool-calling) |
 | **Structured output** | Schema validation with automatic JSON repair | [API Reference](docs/api-reference.md) |
@@ -466,7 +506,7 @@ import { useChat } from "@hilbras/sdk/react-client";
 
 export function Chat() {
   const { messages, input, setInput, handleSubmit, isLoading, stop } = useChat({
-    provider: "OpenAI",
+    provider: "openai",
     model: "gpt-4o",
     systemPrompt: "You are a helpful assistant.",
   });

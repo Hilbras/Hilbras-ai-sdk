@@ -23,8 +23,13 @@ import type { AdapterName, Authentication } from "../types/providers.js";
  * and similar.
  */
 export interface ProviderConfig {
-  /** Display name used as the key in `client.addProvider` / `client.removeProvider`. */
+  /** Registry key and the value a request passes as `provider`. */
   name: string;
+  /**
+   * Human-readable provider name for logs and diagnostics (for example
+   * "Google Gemini" for the `google-genai` id). Optional; defaults to `name`.
+   */
+  label?: string;
   /** Provider endpoint. Validated against `validateBaseUrl`. */
   baseUrl: string;
   /** Authentication: bearer, header, or none. */

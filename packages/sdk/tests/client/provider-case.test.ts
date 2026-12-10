@@ -67,7 +67,9 @@ describe("HilbrasClient provider name normalization (issue #121)", () => {
     vi.stubGlobal("fetch", vi.fn(async () => response(completion)));
 
     const client = new HilbrasClient();
-    expect(client.addProviderFromCatalog("openai", MODEL_ID, "sk-test-key")).toBe("OpenAI");
+    // The helper registers under the catalog id and keeps the display name as
+    // a label; issue #121 is that requests may use any casing of either.
+    expect(client.addProviderFromCatalog("openai", MODEL_ID, "sk-test-key")).toBe("openai");
 
     for (const provider of ["openai", "OpenAI", "OPENAI"]) {
       const result = await client.complete({
