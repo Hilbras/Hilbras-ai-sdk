@@ -15,10 +15,18 @@
 # `examples/`.
 set -uo pipefail
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO"
+# PKG is packages/sdk; ROOT is the repository root.
+PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd "$PKG/../.." && pwd)"
+REPO="$PKG"
+cd "$PKG"
 
-DOCS=("$REPO/docs/frameworks.md" "$REPO/docs/security.md" "$REPO/docs/api-reference.md" "$REPO/docs/migration-from-v3.md")
+# The documentation that actually ships: the published package README and the
+# site content. The old packages/sdk/docs/ tree was removed, so guard what
+# readers and the docs site actually contain.
+DOCS=("$PKG/README.md" "$ROOT/apps/web/src/content/docs/docs/quickstart.md" \
+      "$ROOT/apps/web/src/content/docs/docs/guides/providers.md" \
+      "$ROOT/apps/web/src/content/docs/docs/guides/migration.md")
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT INT TERM
 
@@ -65,7 +73,11 @@ echo "examples found: $N  (${#DOCS[@]} documents)"
 
 # Branch on tsc's exit status, not on whether it printed anything: modern npm
 # emits "npm notice run ..." on stderr even when the compiler succeeds.
-OUT=$("$REPO/node_modules/.bin/tsc" -p tsconfig.json 2>&1)
+# The toolchain aliases TypeScript 6 as `tsc6`; fall back to `tsc` if a
+# dependency provides the plain name.
+TSC_BIN="$REPO/node_modules/.bin/tsc6"
+[ -x "$TSC_BIN" ] || TSC_BIN="$REPO/node_modules/.bin/tsc"
+OUT=$("$TSC_BIN" -p tsconfig.json 2>&1)
 STATUS=$?
 if [ "$STATUS" -eq 0 ]; then
   echo "OK   all $N examples typecheck against the built package"
