@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-5.0.0-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-5.0.1-blue" alt="version">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license">
   <img src="https://img.shields.io/badge/node-%3E%3D22.13-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/types-strict-blueviolet" alt="types">
@@ -259,10 +259,9 @@ The v5 line is a security release with one breaking API change.
   rejected, realtime WebSockets validate DNS before connecting, and RBAC fails
   closed on unresolved token ceilings, prototype-chain role names, and
   body-supplied provider identities.
-- **Anthropic catalog:** catalog-registered Anthropic providers now use
+- **Anthropic catalog (5.0.1):** catalog-registered Anthropic providers use
   `https://api.anthropic.com/v1`, and non-streaming completions return every
-  text block instead of only the first. This fix is on `main` and ships in the
-  next patch; 5.0.0 still has the catalog URL without `/v1`.
+  text block instead of only the first.
 
 ## What's New in v4.0
 

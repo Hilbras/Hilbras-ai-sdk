@@ -1,6 +1,6 @@
 # Hilbras SDK
 
-Monorepo for the Hilbras AI engine and its products. **`@hilbras/sdk` 5.0.0** is
+Monorepo for the Hilbras AI engine and its products. **`@hilbras/sdk` 5.0.1** is
 published on npm with SLSA provenance from
 [`Hilbras/Hilbras-ai-sdk`](https://github.com/Hilbras/Hilbras-ai-sdk).
 
