@@ -58,23 +58,39 @@ jobs:
         if: ${{ github.ref == 'refs/heads/main' }}
         run: |
           VERSION=$(node -p "require('./packages/sdk/package.json').version")
-          if git rev-parse -q --verify "refs/tags/@hilbras/sdk@$VERSION" >/dev/null; then
-            echo "tag @hilbras/sdk@$VERSION already exists"
+          TAG="@hilbras/sdk@$VERSION"
+
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "tag $TAG already exists"
             exit 0
           fi
-          if npm view "@hilbras/sdk@$VERSION" version >/dev/null 2>&1; then
-            git tag "@hilbras/sdk@$VERSION"
-            git push origin "@hilbras/sdk@$VERSION"
-            # `gh` is preinstalled on ubuntu runners; skip the release object
-            # rather than fail the job if that ever changes.
-            if command -v gh >/dev/null 2>&1; then
-              gh release create "@hilbras/sdk@$VERSION" --title "@hilbras/sdk@$VERSION" --generate-notes
-            else
-              echo "::warning::gh not found; pushed the tag without a release"
+
+          # The registry's CDN caches the packument for a few minutes after a
+          # publish (observed after 5.2.0, 5.2.2 and 5.2.3). Query the version
+          # document with a cache-busting query rather than `npm view`, which
+          # reads the cached packument and reported a successful publish as
+          # missing.
+          REGISTRY="https://registry.npmjs.org/@hilbras%2fsdk"
+          for attempt in $(seq 1 30); do
+            if curl -fsS "$REGISTRY/$VERSION?t=$(date +%s)" >/dev/null 2>&1; then
+              break
             fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "::error::@hilbras/sdk@$VERSION never appeared on the registry; not tagging"
+              exit 1
+            fi
+            echo "waiting for @hilbras/sdk@$VERSION ($attempt/30)"
+            sleep 10
+          done
+
+          git tag "$TAG"
+          git push origin "$TAG"
+          # `gh` is preinstalled on ubuntu runners; skip the release object
+          # rather than fail the job if that ever changes.
+          if command -v gh >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --generate-notes
           else
-            echo "::error::@hilbras/sdk@$VERSION is not on the registry; not tagging"
-            exit 1
+            echo "::warning::gh not found; pushed the tag without a release"
           fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
