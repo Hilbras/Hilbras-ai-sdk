@@ -1,15 +1,38 @@
+# Dependencies
 node_modules/
+
+# Build output
 dist/
+.next/
 .turbo/
 coverage/
 *.tsbuildinfo
-.vercel/
 .wrangler/
+.vercel/
 .omnicode/
+
+# Lighthouse CI reports
+.lighthouseci/
+
+# Package tarballs from `npm pack` / `attw --pack`
+*.tgz
+
+# Environment and secrets
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+
+# Test and audit scratch space
+# Audit runs create per-agent work trees (out/, home/, tmp/, artifacts/);
+# they must never be committed.
+agents/
+.audit/
+scratch/
+
+# OS and editor noise
 .DS_Store
+Thumbs.db
 *.log
-.next/
-.lighthouseci/
+*.swp
