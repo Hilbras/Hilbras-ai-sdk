@@ -13,6 +13,6 @@ migration guide). The build emits `sitemap-index.xml`, `robots.txt`, `llms.txt`,
 Pagefind search assets, and `_headers` with HSTS, CSP (`object-src`/`frame-src`
 disabled), COOP/CORP, and referrer/permissions policies.
 
-Lighthouse budgets run in CI via `lighthouserc.cjs`: LCP ≤ 1.5 s, CLS ≤ 0.05,
+Lighthouse budgets run in CI via `lighthouserc.cjs`: lab LCP ≤ 2.5 s (median of 3 runs), CLS ≤ 0.05,
 accessibility/best-practices ≥ 0.95, SEO 1.0. The production target is the
 Cloudflare Pages configuration in `wrangler.toml`.

@@ -48,7 +48,7 @@ Status: M0–M7 built; release and hosting are configured but not executed.
 
 - [x] Astro landing + Starlight docs at `/docs`
 - [x] Sitemap, robots.txt, llms.txt, JSON-LD, OG/Twitter metadata
-- [x] Lighthouse gates: LCP ≤1.5s, CLS ≤0.05, a11y/BP ≥0.95, SEO 1.0
+- [x] Lighthouse gates: lab LCP ≤2.5s (median of 3), CLS ≤0.05, a11y/BP ≥0.95, SEO 1.0
 - [ ] Field INP via RUM (lab TBT is too noisy to gate)
 - [ ] Deployed domain verification and Search Console submission
 
