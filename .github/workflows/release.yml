@@ -39,15 +39,42 @@ jobs:
       # npm >= 11.5.1 is required for OIDC trusted publishing. The package must
       # configure this repository + release.yml as a trusted publisher on npm.
       - run: npm install -g npm@latest
-      # `changesets/action` tries to open a "Version Packages" PR when pending
-      # changesets exist. The organization forbids Actions from creating pull
-      # requests, so versioning is done locally (see docs/runbooks/release.md)
-      # and this step only has to publish. `createGithubReleases` still tags the
-      # published version.
-      - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1
-        with:
-          publish: pnpm release
-          createGithubReleases: true
+      # Publish directly instead of through changesets/action.
+      #
+      # `changesets/action` opens a "Version Packages" PR whenever a merged
+      # changeset is present, and the Hilbras organization forbids GitHub Actions
+      # from creating pull requests, which turned the release job red on a push
+      # that had nothing to publish. Versioning is done locally
+      # (see docs/runbooks/release.md); this step only publishes, and
+      # tools/publish.mjs is a no-op when the version is already on the registry.
+      #
+      # `npm publish` gets its OIDC identity from the id-token permission above;
+      # no NODE_AUTH_TOKEN is set on purpose.
+      - name: Publish to npm
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: pnpm release
+
+      - name: Tag and release
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          VERSION=$(node -p "require('./packages/sdk/package.json').version")
+          if git rev-parse -q --verify "refs/tags/@hilbras/sdk@$VERSION" >/dev/null; then
+            echo "tag @hilbras/sdk@$VERSION already exists"
+            exit 0
+          fi
+          if npm view "@hilbras/sdk@$VERSION" version >/dev/null 2>&1; then
+            git tag "@hilbras/sdk@$VERSION"
+            git push origin "@hilbras/sdk@$VERSION"
+            # `gh` is preinstalled on ubuntu runners; skip the release object
+            # rather than fail the job if that ever changes.
+            if command -v gh >/dev/null 2>&1; then
+              gh release create "@hilbras/sdk@$VERSION" --title "@hilbras/sdk@$VERSION" --generate-notes
+            else
+              echo "::warning::gh not found; pushed the tag without a release"
+            fi
+          else
+            echo "::error::@hilbras/sdk@$VERSION is not on the registry; not tagging"
+            exit 1
+          fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
