@@ -18,6 +18,9 @@ export default defineConfig({
     // Cold module transforms and import-heavy provider contracts can exceed
     // the default 5s under parallel CI load; assertions remain unchanged.
     testTimeout: 15_000,
+    // The suite spans 148 files; unbounded workers plus concurrent turbo tasks
+    // exhausted CI runner memory. Four workers keeps the run stable.
+    maxWorkers: process.env.CI ? 4 : undefined,
     include: ["tests/**/*.test.ts", "tests/**/*.test-d.ts"],
     exclude: ["tests/benchmarks/**"],
     coverage: {

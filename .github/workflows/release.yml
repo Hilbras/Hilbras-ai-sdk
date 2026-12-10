@@ -34,7 +34,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm build
-      - run: pnpm test
+      - run: pnpm exec turbo run test --concurrency=1
       # npm >= 11.5.1 is required for OIDC trusted publishing. The package must
       # configure this repository + release.yml as a trusted publisher on npm.
       - run: npm install -g npm@latest
