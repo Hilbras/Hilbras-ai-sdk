@@ -9,28 +9,14 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
+# CodeQL runs from the repository's default setup (Settings → Code security),
+# which produces the "Analyze (javascript-typescript)" and "Analyze (actions)"
+# jobs. An advanced-configuration workflow cannot upload alongside it: the
+# analyze action fails with "CodeQL analyses from advanced configurations
+# cannot be processed when the default setup is enabled", so this file does not
+# run CodeQL.
 jobs:
-  codeql:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-        with:
-          version: 12.14.0
-          run_install: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - uses: github/codeql-action/init@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
-        with:
-          languages: javascript-typescript
-      - run: pnpm build
-      - uses: github/codeql-action/analyze@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
-
   osv:
     runs-on: ubuntu-latest
     steps:

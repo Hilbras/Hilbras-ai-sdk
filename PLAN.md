@@ -1,6 +1,6 @@
 # Hilbras SDK — Rebuild Plan
 
-Status: **v5.2.2 released** (2026-12-11); M0–M2 and M4–M7 complete, M3 console partially complete
+Status: **v5.2.3 released** (2026-12-11); M0–M2 and M4–M7 complete, M3 console partially complete
 Updated: 2026-12-11
 
 ## 1. Frozen sources
@@ -23,9 +23,11 @@ One repository with two products and one contract:
 
 ## Release status (2026-12-11)
 
-- `@hilbras/sdk@5.2.2` is published from `Hilbras/Hilbras-ai-sdk` through npm
+- `@hilbras/sdk@5.2.3` is published from `Hilbras/Hilbras-ai-sdk` through npm
   trusted publishing (OIDC) with SLSA provenance; the trusted publisher shows
-  **Valid** and the release workflow is green on `main`.
+  **Valid** and the release workflow is green on `main`. The tag step reads the
+  version document with a cache-busting query because the registry's CDN served
+  a stale packument right after publish.
 - The v5 monorepo replaced the legacy tree on `main`; old history remains
   reachable through a merge commit. `main` is protected with required
   `test (node 22)` / `test (node 24)` checks.
