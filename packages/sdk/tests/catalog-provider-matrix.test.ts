@@ -28,6 +28,7 @@ import type { Transport } from "../src/transport/transport.js";
 interface Captured {
   url: string;
   headers: Record<string, string>;
+  body?: string;
 }
 
 /** Transport that records the request and returns a shape every adapter accepts. */
@@ -35,7 +36,11 @@ function recorder(): { transport: Transport; requests: Captured[] } {
   const requests: Captured[] = [];
   const transport: Transport = {
     async request(url, init) {
-      requests.push({ url, headers: { ...(init.headers as Record<string, string>) } });
+      requests.push({
+        url,
+        headers: { ...(init.headers as Record<string, string>) },
+        body: typeof init.body === "string" ? init.body : undefined,
+      });
       return new Response(JSON.stringify({ choices: [], content: [], data: [], dataArr: [] }), {
         status: 200,
         headers: { "content-type": "application/json" },
@@ -71,13 +76,13 @@ async function callAndCapture(
 }
 
 describe("catalog providers resolve by catalog id (P0-1)", () => {
-  // Deepgram, ElevenLabs, and Voyage AI are not chat providers; the rest of the
-  // catalog must answer to its own id.
+  // Deepgram, ElevenLabs, Voyage AI, and Cohere Rerank are not chat providers;
+  // every other catalog entry must answer to its own id.
   // Vertex needs a project/location, Azure a resource host, Ollama an insecure
   // opt-in, and Bedrock SigV4; those have their own tests below.
   const chatIds = listProviders().filter(
     (id) =>
-      !["deepgram", "elevenlabs", "voyageai", "bedrock", "azure", "ollama", "google-vertex"].includes(id),
+      !["deepgram", "elevenlabs", "voyageai", "cohere-rerank", "bedrock", "azure", "ollama", "google-vertex"].includes(id),
   );
 
   for (const id of chatIds) {
@@ -130,15 +135,29 @@ describe("provider URLs carry the version exactly once (P0-2)", () => {
     });
   }
 
-  it("Hugging Face emits one /v1", async () => {
+  it("Hugging Face uses the OpenAI-compatible router endpoint", async () => {
     const { client: instance, requests } = client();
     const model = getModelsForProvider("huggingface")[0]!.id;
     instance.addProviderFromCatalog("huggingface", model, "k");
     const request = await callAndCapture(instance, requests, "huggingface", model);
-    expect(request.url).toBe(
-      `https://api-inference.huggingface.co/models/${encodeURIComponent(model)}/v1/chat/completions`,
-    );
-    expect(request.url).not.toContain("/v1/models/");
+
+    // HF's documented OpenAI-compatible shape: one /v1/chat/completions, with
+    // the model in the body (review item 2).
+    expect(request.url).toBe("https://router.huggingface.co/v1/chat/completions");
+    const body = JSON.parse(String(request.body)) as { model?: string };
+    expect(body.model).toBe(model);
+  });
+
+  it("registers and calls cohere-rerank by id", async () => {
+    const { client: instance, requests } = client();
+    instance.addProviderFromCatalog("cohere-rerank", "rerank-v3.5", "k");
+    const adapter = (
+      instance as unknown as {
+        _adapters: Map<string, { rerank: (p: unknown) => Promise<unknown> }>;
+      }
+    )._adapters.get("cohere-rerank")!;
+    await adapter.rerank({ model: "rerank-v3.5", query: "q", documents: ["a"] });
+    expect(requests.at(-1)?.url).toBe("https://api.cohere.com/v1/rerank");
   });
 
   it("Voyage AI embeds once at /v1/embeddings", async () => {
@@ -194,7 +213,7 @@ describe("providers with per-account endpoints fail loudly (P0-4, P0-5)", () => 
     const { client: instance } = client();
     const model = getModelsForProvider("google-vertex")[0]!.id;
     expect(() => instance.addProviderFromCatalog("google-vertex", model, "k")).toThrow(
-      /needs your project and region/,
+      /needs your project and location/,
     );
   });
 

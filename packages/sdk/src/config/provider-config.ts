@@ -42,6 +42,10 @@ export interface ProviderConfig {
   timeout?: number;
   /** Custom HTTP headers to add to every request. */
   extraHeaders?: Record<string, string>;
+  /** Azure deployment name, when it differs from the model id. */
+  deployment?: string;
+  /** Azure api-version query value. */
+  apiVersion?: string;
   /**
    * Allow non-https baseUrl. Required for local Ollama
    * (`http://localhost:11434`) and similar. Defaults to false.

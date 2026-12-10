@@ -32,13 +32,21 @@ export class AzureAdapter implements AIProvider {
   readonly id = "azure";
   private _provider: ProviderConfig;
   private _transport: Transport;
+  /** Deployment from configuration; empty when the caller did not set one. */
   private _deployment: string;
+  private _fallbackDeployment: string;
   private _apiVersion: string;
 
   constructor(config: AzureAdapterConfig) {
     this._provider = config.provider;
     this._transport = config.transport;
-    this._deployment = config.deployment ?? config.provider.models?.[0]?.id ?? "gpt-4o";
+    // Azure deployment names are chosen by the account owner and need not
+    // match the model id, so an explicitly configured deployment wins over the
+    // request model (review item 5). When none is configured, the per-call
+    // model is the deployment, which keeps chat/embeddings/images on their own
+    // deployments.
+    this._deployment = config.deployment ?? "";
+    this._fallbackDeployment = config.provider.models?.[0]?.id ?? "gpt-4o";
     this._apiVersion = config.apiVersion ?? "2024-10-21-preview";
   }
 
@@ -121,7 +129,7 @@ export class AzureAdapter implements AIProvider {
     signal?: AbortSignal;
   }): AsyncGenerator<StreamChunk> {
     const reasoningNormalizer = new ReasoningNormalizer();
-    const deployment = params.model || this._deployment;
+    const deployment = this._deployment || params.model || this._fallbackDeployment;
     const url = `${this._provider.baseUrl}/openai/deployments/${safePathSegment(deployment, "deployment")}/chat/completions?api-version=${encodeURIComponent(this._apiVersion)}`;
     const body = this._buildBody({
       model: deployment,
@@ -264,7 +272,7 @@ export class AzureAdapter implements AIProvider {
     extra?: Record<string, unknown>;
     signal?: AbortSignal;
   }): Promise<string> {
-    const deployment = params.model || this._deployment;
+    const deployment = this._deployment || params.model || this._fallbackDeployment;
     const url = `${this._provider.baseUrl}/openai/deployments/${safePathSegment(deployment, "deployment")}/chat/completions?api-version=${encodeURIComponent(this._apiVersion)}`;
     const body = this._buildBody({
       model: deployment,
@@ -298,7 +306,7 @@ export class AzureAdapter implements AIProvider {
   // ─── Multi-Modal: Embeddings ────────────────────────────────────────────
 
   async embed(params: EmbeddingParams): Promise<EmbeddingResult> {
-    const deployment = params.model || this._deployment;
+    const deployment = this._deployment || params.model || this._fallbackDeployment;
     const url = `${this._provider.baseUrl}/openai/deployments/${safePathSegment(deployment, "deployment")}/embeddings?api-version=${encodeURIComponent(this._apiVersion)}`;
     const body: Record<string, unknown> = {
       model: deployment,
@@ -334,7 +342,7 @@ export class AzureAdapter implements AIProvider {
   // ─── Multi-Modal: Image Generation ──────────────────────────────────────
 
   async generateImage(params: ImageParams): Promise<ImageResult> {
-    const deployment = params.model || this._deployment;
+    const deployment = this._deployment || params.model || this._fallbackDeployment;
     const url = `${this._provider.baseUrl}/openai/deployments/${safePathSegment(deployment, "deployment")}/images/generations?api-version=${encodeURIComponent(this._apiVersion)}`;
     const body: Record<string, unknown> = {
       model: deployment,
@@ -373,7 +381,7 @@ export class AzureAdapter implements AIProvider {
   // ─── Multi-Modal: Speech Synthesis ──────────────────────────────────────
 
   async generateSpeech(params: SpeechParams): Promise<SpeechResult> {
-    const deployment = params.model || this._deployment;
+    const deployment = this._deployment || params.model || this._fallbackDeployment;
     const url = `${this._provider.baseUrl}/openai/deployments/${safePathSegment(deployment, "deployment")}/audio/speech?api-version=${encodeURIComponent(this._apiVersion)}`;
     const body: Record<string, unknown> = {
       model: deployment,
@@ -410,7 +418,7 @@ export class AzureAdapter implements AIProvider {
   // ─── Multi-Modal: Transcription ─────────────────────────────────────────
 
   async transcribe(params: TranscriptionParams): Promise<TranscriptionResult> {
-    const deployment = params.model || this._deployment;
+    const deployment = this._deployment || params.model || this._fallbackDeployment;
     const url = `${this._provider.baseUrl}/openai/deployments/${safePathSegment(deployment, "deployment")}/audio/transcriptions?api-version=${encodeURIComponent(this._apiVersion)}`;
     const form = new FormData();
     form.append("model", deployment);

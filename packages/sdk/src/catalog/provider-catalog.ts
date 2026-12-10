@@ -824,7 +824,7 @@ export default {
     },
     "huggingface": {
       "name": "Hugging Face Inference",
-      "baseUrl": "https://api-inference.huggingface.co/v1",
+      "baseUrl": "https://router.huggingface.co/v1",
       "adapters": [
         "huggingface"
       ],
@@ -1356,6 +1356,117 @@ export default {
             "reasoning",
             "structuredOutput",
             "parallelTools"
+          ]
+        }
+      ]
+    },
+    "mistral": {
+      "name": "Mistral AI",
+      "baseUrl": "https://api.mistral.ai/v1",
+      "adapters": [
+        "mistral"
+      ],
+      "envKey": "MISTRAL_API_KEY",
+      "models": [
+        {
+          "id": "mistral-large-latest",
+          "name": "Mistral Large",
+          "contextWindow": 131072,
+          "maxOutput": 32768,
+          "capabilities": [
+            "streaming",
+            "tools",
+            "structuredOutput",
+            "parallelTools"
+          ]
+        },
+        {
+          "id": "mistral-small-latest",
+          "name": "Mistral Small",
+          "contextWindow": 131072,
+          "maxOutput": 32768,
+          "capabilities": [
+            "streaming",
+            "tools",
+            "structuredOutput"
+          ]
+        }
+      ]
+    },
+    "cerebras": {
+      "name": "Cerebras",
+      "baseUrl": "https://api.cerebras.ai/v1",
+      "adapters": [
+        "cerebras"
+      ],
+      "envKey": "CEREBRAS_API_KEY",
+      "models": [
+        {
+          "id": "llama-4-scout-17b-16e-instruct",
+          "name": "Llama 4 Scout (Cerebras)",
+          "contextWindow": 131072,
+          "maxOutput": 8192,
+          "capabilities": [
+            "streaming",
+            "tools"
+          ]
+        }
+      ]
+    },
+    "deepinfra": {
+      "name": "DeepInfra",
+      "baseUrl": "https://api.deepinfra.com/v1/openai",
+      "adapters": [
+        "deepinfra"
+      ],
+      "envKey": "DEEPINFRA_API_KEY",
+      "models": [
+        {
+          "id": "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8",
+          "name": "Llama 4 Maverick (DeepInfra)",
+          "contextWindow": 1048576,
+          "maxOutput": 16384,
+          "capabilities": [
+            "streaming",
+            "tools"
+          ]
+        }
+      ]
+    },
+    "perplexity": {
+      "name": "Perplexity",
+      "baseUrl": "https://api.perplexity.ai",
+      "adapters": [
+        "perplexity"
+      ],
+      "envKey": "PERPLEXITY_API_KEY",
+      "models": [
+        {
+          "id": "sonar-pro",
+          "name": "Sonar Pro",
+          "contextWindow": 200000,
+          "maxOutput": 8192,
+          "capabilities": [
+            "streaming"
+          ]
+        }
+      ]
+    },
+    "cohere-rerank": {
+      "name": "Cohere Rerank",
+      "baseUrl": "https://api.cohere.com",
+      "adapters": [
+        "cohere-rerank"
+      ],
+      "envKey": "COHERE_API_KEY",
+      "models": [
+        {
+          "id": "rerank-v3.5",
+          "name": "Rerank 3.5",
+          "contextWindow": 4096,
+          "maxOutput": 0,
+          "capabilities": [
+            "reranking"
           ]
         }
       ]
