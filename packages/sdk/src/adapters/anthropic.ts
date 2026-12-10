@@ -298,8 +298,12 @@ export class AnthropicAdapter implements AIProvider {
 
     const content = data.content as Array<Record<string, unknown>> | undefined;
     if (!content?.length) return "";
-    const textBlock = content.find((b) => b.type === "text");
-    return (textBlock?.text as string) ?? "";
+    // Anthropic may interleave several text blocks (for example text around
+    // tool_use); return all of them in order instead of only the first.
+    return content
+      .filter((block) => block.type === "text" && typeof block.text === "string")
+      .map((block) => block.text as string)
+      .join("");
   }
 }
 

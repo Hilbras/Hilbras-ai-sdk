@@ -235,7 +235,7 @@ export default {
     },
     "anthropic": {
       "name": "Anthropic",
-      "baseUrl": "https://api.anthropic.com",
+      "baseUrl": "https://api.anthropic.com/v1",
       "adapters": [
         "anthropic"
       ],

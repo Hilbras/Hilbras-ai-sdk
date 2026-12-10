@@ -1,7 +1,7 @@
 # Hilbras SDK — Rebuild Plan
 
-Status: **M0 in progress**
-Updated: 2026-12-05
+Status: **v5.0.0 released** (2026-12-10); M0–M2 and M4–M7 complete, M3 console partially complete
+Updated: 2026-12-10
 
 ## 1. Frozen sources
 
@@ -20,6 +20,21 @@ One repository with two products and one contract:
 - `@hilbras/ai-bridge` + `@hilbras/ai-middleware` — compatibility with the Vercel AI SDK provider ecosystem in both directions.
 - `@hilbras/console` — hosted control plane: workspaces, API keys, credentials, budgets, usage, audit, evals.
 - `hilbras.dev` — static landing and documentation optimised for Core Web Vitals and SEO.
+
+## Release status (2026-12-10)
+
+- `@hilbras/sdk@5.0.0` is published from `Hilbras/Hilbras-ai-sdk` through npm
+  trusted publishing (OIDC) with SLSA provenance; the trusted publisher shows
+  **Valid** and the release workflow is green on `main`.
+- The v5 monorepo replaced the legacy tree on `main`; old history remains
+  reachable through a merge commit. `main` is protected with required
+  `test (node 22)` / `test (node 24)` checks.
+- Vendored `ai` / `@ai-sdk/*` packages are `private` and excluded from
+  Changesets; `tools/publish.mjs` makes a no-op push idempotent.
+- Post-release fix on `main`: the Anthropic catalog base URL now includes
+  `/v1`, and non-streaming completions return every text block. Published
+  **5.0.0 still carries the broken catalog URL**, so a 5.0.1 patch is required
+  for catalog-registered Anthropic users.
 
 ## 3. Non-goals for v1
 
@@ -161,28 +176,37 @@ M1 complete.
 
 ### M7 progress
 
-- [x] Changesets config + changelog entry for 4.2
-- [x] Release workflow with npm provenance (`id-token: write`)
-- [x] SDK publish metadata (`publishConfig`, repository)
-- [x] Migration guide (Vercel AI SDK and pre-4.2 entry changes)
-- [x] Codemod package: `@hilbras/codemod` rewrites pre-4.2 node-only imports
+- [x] Changesets config + changelog entry for 5.0.0
+- [x] Release workflow with npm trusted publishing (OIDC), provenance, and no `NPM_TOKEN`
+- [x] SDK publish metadata (`publishConfig`, repository corrected to `Hilbras/Hilbras-ai-sdk`)
+- [x] Migration guide (Vercel AI SDK and pre-5.0 entry changes)
+- [x] Codemod package: `@hilbras/codemod` rewrites pre-5.0 node-only imports
+- [x] First public release: `@hilbras/sdk@5.0.0` on 2026-12-10
+- [x] Release hardening: actions pinned to SHAs, required Node 22/24 matrix, serialized tests, idempotent publish
 
 ### M5 progress
 
 - [x] Security headers: HSTS, CSP, COOP/CORP, Referrer and Permissions policies on both surfaces
 - [x] Envelope encryption: KMS-style master key → workspace DEK → AES-256-GCM, rotation-aware; `/api/credentials`
-- [x] Fixed-window rate limiting per API key (429 + Retry-After; in-memory, Redis adapter later)
+- [x] Fixed-window rate limiting per API key (429 + Retry-After; Postgres-backed with an in-process fallback)
 - [x] Monthly budget reservation + settlement; 402 `budget-exceeded` before the provider call
-- [x] `GET/POST /api/budgets`
-- [x] Optional Turnstile on signup via Better Auth hook (disabled without `TURNSTILE_SECRET_KEY`)
-- [x] Local secret scanner with a planted-key probe
-- [x] CI: CodeQL, OSV lockfile scan, gitleaks, CycloneDX SBOM
+- [x] `GET/POST /api/budgets`; `HILBRAS_DEFAULT_MONTHLY_BUDGET_USD` materializes a plan default
+- [x] Turnstile on signup via Better Auth hook; fails closed in production unless `HILBRAS_DISABLE_TURNSTILE=true`
+- [x] Local secret scanner with a planted-key probe (the licensed gitleaks job was removed)
+- [x] CI: CodeQL, OSV lockfile scan, CycloneDX SBOM
+
+### M6 progress
+
+- [x] Engine overhead benchmark: p50 0.13–0.39 ms against a 5 ms budget
+- [x] Size budgets: root 105 KB gzip (120 KB max), node 12.5 KB (20 KB max), dist 1.41 MB (1.6 MB max)
+- [x] Lighthouse CI gates run in `verify`
+- [ ] RUM and production load tests (need a live deployment)
 
 ### M4 progress
 
 - [x] Astro 7 landing + Starlight docs at `/docs`
-- [x] Sitemap, robots.txt, llms.txt, JSON-LD, Pagefind search
-- [x] Lighthouse lab gates: LCP ≤1.5s, CLS ≤0.05, a11y/BP ≥0.95, SEO 1.0 (INP via RUM)
+- [x] Lighthouse lab gates: LCP ≤1.5s, CLS ≤0.05, a11y/BP ≥0.95, SEO 1.0 (INP via RUM); the CI `verify` job passes (local run needs Chrome)
+- [x] Sitemap index (5 URLs), `robots.txt`, `llms.txt`, JSON-LD, Pagefind search, strict `_headers`
 - [x] Deploy configuration: Cloudflare Pages (web) + Vercel (console)
 - [x] `docs/runbooks/deploy.md` with env matrix, migrations, rollback
 
@@ -238,8 +262,8 @@ If the console is out of scope, M3 collapses into M5 and launch moves to week 7.
 - [x] `pnpm build`, `pnpm test`, `pnpm typecheck` green
 - [x] Initial commit of the new repository
 
-## 10. Open decisions
+## 10. Decisions resolved
 
-1. Console in scope for v1? (changes M3 and six weeks of work)
-2. Deploy target for v1: Vercel only, or Cloudflare for web + API?
-3. Publish scope on npm: `@hilbras/sdk` only, or all public packages?
+1. **Console in scope for v1?** Yes — the console is built; OAuth providers and TOTP remain the only unchecked M3 items.
+2. **Deploy target:** Cloudflare Pages for `apps/web`, Vercel for `apps/console`; configs exist, but live deployment was not verified in this pass.
+3. **Publish scope:** `@hilbras/sdk` only. The vendored `ai` / `@ai-sdk/*` packages are private workspace copies and are excluded from Changesets.
