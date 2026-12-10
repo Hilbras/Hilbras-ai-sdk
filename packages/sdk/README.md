@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-4.1.0-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-5.0.0-blue" alt="version">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license">
-  <img src="https://img.shields.io/badge/node-%3E%3D18-brightgreen" alt="node">
+  <img src="https://img.shields.io/badge/node-%3E%3D22.13-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/types-strict-blueviolet" alt="types">
-  <img src="https://img.shields.io/badge/tests-2159%20passing-brightgreen" alt="tests">
+  <img src="https://img.shields.io/badge/tests-2214%20passing-brightgreen" alt="tests">
   <img src="https://img.shields.io/badge/runtime%20deps-zero-brightgreen" alt="zero deps">
 </p>
 
@@ -243,6 +243,26 @@ See [Configuration](docs/configuration.md) and the [v3.2 migration guide](docs/m
 | **Zero runtime deps** | Pure TypeScript, no transitive dependencies | — |
 
 ---
+
+## What's New in v5.0
+
+The v5 line is a security release with one breaking API change.
+
+- **Route helpers require authorization.** `createChatHandler`,
+  `createCompletionHandler`, the Astro endpoints, and the Remix actions now throw
+  at construction unless an `onRequest` hook is supplied; use
+  `allowUnauthenticated: true` only when authentication happens outside the
+  helper.
+- **Hardening:** fallback candidates pass the same model/pricing admission as
+  primary calls, `stream()` enforces the tool policy, SSE scanning is linear,
+  caller aborts settle the consumed estimate, ISATAP IPv4 embeddings are
+  rejected, realtime WebSockets validate DNS before connecting, and RBAC fails
+  closed on unresolved token ceilings, prototype-chain role names, and
+  body-supplied provider identities.
+- **Anthropic catalog:** catalog-registered Anthropic providers now use
+  `https://api.anthropic.com/v1`, and non-streaming completions return every
+  text block instead of only the first. This fix is on `main` and ships in the
+  next patch; 5.0.0 still has the catalog URL without `/v1`.
 
 ## What's New in v4.0
 
@@ -574,13 +594,13 @@ import { exportTrainingData } from "@hilbras/sdk/fine-tune";
 ## Development
 
 ```bash
-npm install
-npm run build           # Compile TypeScript
-npm test                # Run the root test suite (2159 tests)
-npm run typecheck:tests # Typecheck the tests (`tsc --noEmit` covers src only)
-npm run test:packages   # Build and test companion packages
-npm run test:watch      # Watch mode
-npm run lint            # Lint with oxlint
+pnpm install
+pnpm build              # Compile every workspace package
+pnpm test               # 2,214 SDK tests + console/companion suites
+pnpm check              # lint, typecheck, boundaries, secret scan
+pnpm typecheck          # TypeScript, including tests
+pnpm lint               # oxlint
+pnpm bench:overhead     # engine overhead against the p50 budget
 ```
 
 ## License
