@@ -1,5 +1,23 @@
 # Changelog
 
+## 5.2.2
+
+### Patch Changes
+
+- 800969c: Rewrite the root README and widen the documentation example guard.
+
+  - The root README now leads with a pitch, a runnable quickstart, and a capability
+    table; documents streaming, fallbacks and budgets, tools, middleware, and the
+    per-account provider options with snippets that all compile.
+  - Every quantitative claim is a measured CI number (engine overhead 0.05 ms p50,
+    root 107 KB gzip, node 12.5 KB, 0 runtime dependencies, 2,267 tests), and a
+    "Status and limits" section states what is _not_ verified: provider support is
+    tested by request shape, not live traffic; catalog model ids can lag; the
+    console is not deployed.
+  - `check:docs` now covers the root README as well, and its 12 examples typecheck
+    against the built package. It caught a missing `HilbrasClient` import and an
+    uncatalogued model id (`claude-sonnet-4-5`) in the first draft.
+
 All notable changes to `@hilbras/sdk` will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
@@ -246,6 +264,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Anthropic: multi-turn tool calling was broken.** The adapter hand-rolled
   its own message mapping instead of using `messageToDict`, and got three
   things wrong:
+
   - it read `(m as any).toolCallId`; `Message` has `tool_call_id`, so the
     tool _name_ was sent as `tool_use_id`;
   - it dropped assistant `tool_calls`, so the `tool_use` block that a
@@ -444,10 +463,10 @@ code.
 ### Security
 
 - **Quadratic backtracking in `extractJson`.** The markdown-fence pattern
-  `/^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/` can partition its leading
+  ` /^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/ ` can partition its leading
   whitespace ambiguously, so a response that opens a fence and then runs on in
   newlines without ever closing it makes the regex engine backtrack
-  super-linearly. Measured against `"```" + "\n".repeat(N) + "x"`: **500
+  super-linearly. Measured against ` "```" + "\n".repeat(N) + "x" `: **500
   newlines took ~4 s and 2 000 did not finish within 20 s.** `extractJson`
   parses model output — including on the `stream({ output: schema })` path — so
   a long enough upstream response could hang the process. Fence stripping now
@@ -1297,7 +1316,7 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 ### Changed
 
 - **Next.js/Astro/Remix handlers** — Rewritten to use real `HilbrasClient` + SSE protocol with tool call support.
-- **React useChat** — Handles all 10 protocol events (text, reasoning, tool_call_*, object_delta, data, annotation). Added `append()`, `reload()`.
+- **React useChat** — Handles all 10 protocol events (text, reasoning, tool*call*\*, object_delta, data, annotation). Added `append()`, `reload()`.
 - **Svelte useChat** — Added `append()`, `reload()`, tool call support.
 - **Vue useChat** — Added `append()`, `reload()`, tool call support.
 - **Solid useChat** — Rewritten with full tool call support (maxSteps, onToolCall, reload).
@@ -1846,7 +1865,7 @@ const result = await client.complete({
 ```typescript
 client.on("fallback.started", (event) => {
   console.log(
-    `Falling back from ${event.originalModel} to ${event.fallbackModel}`,
+    `Falling back from ${event.originalModel} to ${event.fallbackModel}`
   );
 });
 ```
@@ -2003,7 +2022,7 @@ client.on("request.completed", (event) => {
 // Retries
 client.on("request.retrying", (event) => {
   console.log(
-    `Attempt ${event.attempt}: retrying after ${event.delayMs}ms (${event.reason})`,
+    `Attempt ${event.attempt}: retrying after ${event.delayMs}ms (${event.reason})`
   );
 });
 
@@ -2020,12 +2039,12 @@ client.on("circuit_breaker.open", (event) => {
 // Schema validation
 client.on("structured.validate.pass", () => console.log("Schema valid"));
 client.on("structured.validate.fail", (e) =>
-  console.log(`Schema failed: ${e.error}`),
+  console.log(`Schema failed: ${e.error}`)
 );
 
 // Stream first chunk latency
 client.on("stream.first_chunk", (e) =>
-  console.log(`First chunk: ${e.latencyMs}ms`),
+  console.log(`First chunk: ${e.latencyMs}ms`)
 );
 ```
 
