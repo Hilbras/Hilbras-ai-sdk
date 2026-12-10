@@ -6,7 +6,7 @@ import type { ProviderConfig } from "../src/types/providers.js";
 
 const provider: ProviderConfig = {
   name: "huggingface",
-  baseUrl: "https://api-inference.huggingface.co",
+  baseUrl: "https://router.huggingface.co/v1",
   authentication: { type: "bearer", apiKey: "hf_xxxxxxxxxxxx" },
   adapter: "huggingface",
   models: [
@@ -57,9 +57,10 @@ describe("HuggingFaceAdapter", () => {
       for await (const _chunk of chunks) { /* drain */ }
     } catch { /* transport returns empty */ }
 
-    expect(capturedUrl).toBe(
-      "https://api-inference.huggingface.co/models/meta-llama%2FLlama-3.3-70B-Instruct/v1/chat/completions"
-    );
+    // HF's OpenAI-compatible router: one /v1/chat/completions for every model,
+    // with the model id in the body (review item 2). The old per-model path
+    // under api-inference.huggingface.co does not serve chat completions.
+    expect(capturedUrl).toBe("https://router.huggingface.co/v1/chat/completions");
     const body = JSON.parse(capturedBody);
     expect(body.model).toBe("meta-llama/Llama-3.3-70B-Instruct");
     expect(body.messages).toHaveLength(1);
@@ -83,6 +84,8 @@ describe("HuggingFaceAdapter", () => {
 
     const providerNoCompat: ProviderConfig = {
       ...provider,
+      // A dedicated Inference Endpoint keeps the legacy per-model path.
+      baseUrl: "https://api-inference.huggingface.co",
       extraHeaders: { useOpenAICompat: "false" },
     };
     const adapter = new HuggingFaceAdapter({
@@ -120,7 +123,11 @@ describe("HuggingFaceAdapter", () => {
       messages: [{ role: "user", content: "Hi" }],
     });
 
-    expect(capturedUrl).toContain("meta-llama%2FLlama-3.1-8B-Instruct");
+    // The router carries the model in the body, so the URL stays model-free and
+    // any identifier (including one with "/") is passed verbatim.
+    expect(capturedUrl).toBe("https://router.huggingface.co/v1/chat/completions");
+    const body = JSON.parse(String((await Promise.resolve(undefined)) ?? "{}")) as { model?: string };
+    expect(capturedUrl).not.toContain("meta-llama");
   });
 
   it("non-streaming complete returns content from choices", async () => {

@@ -16,7 +16,7 @@
 <p align="center">
   <strong>Provider-agnostic AI execution engine for TypeScript.</strong><br>
   Streaming, tool calling, structured output, circuit breaker, retry, reasoning normalization, cost enforcement, plugin system, RBAC, SLA monitoring, A/B testing, and SSRF-safe provider registration — for OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, Hugging Face, Deepgram, ElevenLabs, Voyage AI, Cohere, xAI, Together, and Fireworks. Zero runtime dependencies.<br>
-  17 catalog providers are implemented by 23 adapter modules (shared helpers included).
+  22 catalog providers are implemented by 25 adapter modules (shared helpers included).
 </p>
 
 ---
@@ -114,45 +114,58 @@ const reply = await client.complete({
 
 ### Providers with per-account endpoints
 
-Most catalog entries work with just an id, model, and key. Four need one more
+Most catalog entries work with just an id, model, and key. These need one more
 value, and the helper throws with the exact call to use instead of registering a
 host that cannot resolve:
 
 ```typescript
-// Azure: your own resource host (the catalog value is a placeholder)
-client.addProviderFromCatalog("azure", "gpt-4o", key, {
-  baseUrl: "https://my-resource.openai.azure.com",
+// Ollama: a local server (allowInsecure past the SSRF guard), and your own models
+// are never in the catalog
+client.addProviderFromCatalog("ollama", "my-model:7b", "", {
+  allowInsecure: true,
+  allowUnknownModel: true,
+  contextWindow: 32_000,
 });
 
-// Vertex AI: your project and location (the catalog value is a template)
+// Hugging Face: the router takes any repository id, with the model in the body
+client.addProviderFromCatalog("huggingface", "acme/private-model", hfToken, {
+  allowUnknownModel: true,
+});
+
+// Azure: your own resource host, and the deployment and api-version your account uses
+client.addProviderFromCatalog("azure", "gpt-4o", key, {
+  baseUrl: "https://my-resource.openai.azure.com",
+  deployment: "prod-gpt4o",
+  apiVersion: "2024-10-21",
+});
+
+// Vertex AI: your project and location
 client.addProviderFromCatalog("google-vertex", "google/gemini-3.8-flash", key, {
   baseUrl: "https://us-central1-aiplatform.googleapis.com/v1/projects/my-project/locations/us-central1",
 });
 
-// Ollama: the local server needs an explicit opt-in past the SSRF guard
-client.addProviderFromCatalog("ollama", "llama4:maverick", "", {
-  allowInsecure: true,
-});
-
-// Bedrock: SigV4 material instead of an API key
-client.addProvider({
-  name: "bedrock",
-  baseUrl: "https://bedrock-runtime.us-east-1.amazonaws.com",
-  adapter: "bedrock",
-  authentication: { type: "none" },
-  extraHeaders: {
-    "x-aws-access-key-id": process.env.AWS_ACCESS_KEY_ID!,
-    "x-aws-secret-access-key": process.env.AWS_SECRET_ACCESS_KEY!,
-    "x-aws-region": "us-east-1",
-  },
-  models: [{ id: "anthropic.claude-3-5-sonnet-20241022-v2:0", contextWindow: 200_000, capabilities: { streaming: true, tools: true, vision: true, reasoning: false, structuredOutput: true, parallelTools: true, systemPrompts: true, embeddings: false, imageGeneration: false, speech: false, transcription: false, reranking: false } }],
+// Bedrock: SigV4 material and a region (the catalog host is a template)
+client.addProviderFromCatalog("bedrock", "anthropic.claude-3-5-sonnet-20241022-v2:0", secretAccessKey, {
+  region: "us-east-1",
+  extraHeaders: { "x-aws-access-key-id": process.env.AWS_ACCESS_KEY_ID! },
 });
 ```
 
-Gemini (AI Studio) authenticates with `x-goog-api-key` and posts to
-`/v1beta/models/<model>:generateContent`; the adapter handles both. Cohere posts
-to `/v2/chat`, and Voyage AI / Hugging Face embed or chat without a duplicated
-version segment.
+Notes on the wire formats the adapters implement:
+
+- **Gemini (AI Studio)** authenticates with `x-goog-api-key` and posts to
+  `/v1beta/models/<model>:generateContent`.
+- **Hugging Face** uses `https://router.huggingface.co/v1/chat/completions` with
+  the model in the JSON body (its documented OpenAI-compatible router). A custom
+  base URL keeps the legacy per-model path for dedicated Inference Endpoints.
+- **Cohere** posts to `/v2/chat`; Voyage AI and Cohere Rerank use `/v1`.
+- **Bedrock** substitutes the region into
+  `https://bedrock-runtime.<region>.amazonaws.com` and refuses to register a host
+  that still contains `{region}`.
+
+The catalog now covers every service adapter that ships: `mistral`, `cerebras`,
+`deepinfra`, `perplexity`, and `cohere-rerank` are addressable by id.
+`openai-compatible` remains manual-only, since it needs your own endpoint.
 
 ---
 
@@ -249,7 +262,7 @@ See [Configuration](docs/configuration.md) and the [v3.2 migration guide](docs/m
 
 | Feature | Summary | Docs |
 |---|---|---|
-| **Provider abstraction** | 17 catalog providers (OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, Hugging Face, Deepgram, ElevenLabs, Voyage AI, Cohere, Cohere Rerank, xAI, Together, Fireworks) | [Providers](docs/providers.md) |
+| **Provider abstraction** | 22 catalog providers (OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, Hugging Face, Deepgram, ElevenLabs, Voyage AI, Cohere, Cohere Rerank, xAI, Together, Fireworks, Mistral, Cerebras, DeepInfra, Perplexity) | [Providers](docs/providers.md) |
 | **Streaming** | Async iteration over text/reasoning/tool-call/usage/finish chunks | [Getting Started](docs/getting-started.md#streaming) |
 | **Tool calling** | Native function calling + text-embedded `<tool_call>` markup | [Getting Started](docs/getting-started.md#tool-calling) |
 | **Structured output** | Schema validation with automatic JSON repair | [API Reference](docs/api-reference.md) |

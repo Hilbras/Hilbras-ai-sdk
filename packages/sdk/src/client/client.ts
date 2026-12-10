@@ -49,7 +49,7 @@ import { MiddlewareTransport } from "../transport/middleware-transport.js";
 import { getCircuitBreakerRegistry } from "../reliability/circuit-breaker.js";
 import { shouldRetry, shouldRetryNetworkError } from "../reliability/retry.js";
 import { calculateBackoff, sleep } from "../reliability/backoff.js";
-import { ProviderNotFoundError, ModelNotFoundError, CircuitBreakerOpenError, ConfigurationError } from "../errors/index.js";
+import { ProviderNotFoundError, ModelNotFoundError, CircuitBreakerOpenError, ConfigurationError, RequestValidationError } from "../errors/index.js";
 
 import { AdapterRegistry, getDefaultAdapterRegistry } from "../providers/adapter-registry.js";
 import { dictToMessage } from "../types/messages.js";
@@ -103,6 +103,26 @@ export interface CatalogProviderOptions {
   allowInsecure?: boolean;
   /** Additional headers, for example Bedrock SigV4 material. */
   extraHeaders?: Record<string, string>;
+  /**
+   * Accept a model id the catalog does not list.
+   *
+   * Ollama users pull their own models and Hugging Face users pick their own
+   * repositories, so their model ids are never in the catalog. The id is
+   * registered with default capabilities.
+   */
+  allowUnknownModel?: boolean;
+  /** Context window for an unlisted model (default 8192). */
+  contextWindow?: number;
+  /** Max output tokens for an unlisted model. */
+  maxOutput?: number;
+  /** Capability names for an unlisted model, e.g. ["streaming", "tools"]. */
+  capabilities?: string[];
+  /** Azure deployment name, when it differs from the model id. */
+  deployment?: string;
+  /** Azure api-version query value. */
+  apiVersion?: string;
+  /** AWS region for a templated Bedrock base URL. */
+  region?: string;
 }
 
 export interface HilbrasClientConfig {
@@ -423,6 +443,30 @@ export class HilbrasClient implements AsyncDisposable {
   // ─── Provider Management ────────────────────────────────────────────────
 
   addProvider(config: ProviderConfig): void {
+    // Validate the identifying fields first. A missing `adapter` used to
+    // surface as `No adapter registered for "undefined"`, which names neither
+    // the provider nor the key that is absent (review item 8).
+    const raw = config as Partial<ProviderConfig> | null | undefined;
+    if (!raw || typeof raw !== "object") {
+      throw new ConfigurationError(
+        "addProvider requires a provider configuration object",
+        'Pass { name, adapter, baseUrl, authentication, models }',
+      );
+    }
+    const missing: string[] = [];
+    if (typeof raw.name !== "string" || raw.name.trim().length === 0) missing.push("name");
+    if (typeof raw.adapter !== "string" || raw.adapter.trim().length === 0) missing.push("adapter");
+    if (typeof raw.baseUrl !== "string" || raw.baseUrl.trim().length === 0) missing.push("baseUrl");
+    if (!Array.isArray(raw.models)) missing.push("models");
+    if (missing.length > 0) {
+      throw new ConfigurationError(
+        `Provider configuration is missing ${missing.join(", ")}`,
+        missing.includes("adapter")
+          ? `Set adapter to one of: ${this._adapterRegistry.list().join(", ")}`
+          : "Every provider needs a name, a baseUrl, and at least one model",
+      );
+    }
+
     const ownedConfig = cloneProviderConfig(config);
     // v0.9.3: SSRF guard. Per-provider `allowInsecure` overrides client-wide
     // `allowInsecureUrls`; local targets require explicit opt-in.
@@ -513,11 +557,17 @@ export class HilbrasClient implements AsyncDisposable {
    * @example
    * ```ts
    * client.addProviderFromCatalog("openai", "gpt-4o", process.env.OPENAI_API_KEY!);
-   * // Local Ollama needs an explicit opt-in for http://localhost
-   * client.addProviderFromCatalog("ollama", "llama3.2", "", { allowInsecure: true });
-   * // Azure needs your own resource host
+   * // Local Ollama needs an explicit opt-in for http://localhost, and its model
+   * // ids are never in the catalog
+   * client.addProviderFromCatalog("ollama", "my-model:7b", "", {
+   *   allowInsecure: true,
+   *   allowUnknownModel: true,
+   * });
+   * // Azure needs your own resource host, and the deployment is account-chosen
    * client.addProviderFromCatalog("azure", "gpt-4o", key, {
    *   baseUrl: "https://my-resource.openai.azure.com",
+   *   deployment: "prod-gpt4o",
+   *   apiVersion: "2024-10-21",
    * });
    * ```
    */
@@ -532,7 +582,21 @@ export class HilbrasClient implements AsyncDisposable {
     if (!provider) throw new ConfigurationError(`Unknown provider: ${providerId}`, `Available catalog providers: ${listProviders().join(", ")}`);
     const models = getModelsForProvider(catalogProviderId);
     const model = models.find((m) => m.id === modelId);
-    if (!model) throw new ConfigurationError(`Model ${modelId} not found for provider ${providerId}`, `Available models for ${providerId}: ${models.map((m) => m.id).join(", ")}`);
+    // Ollama users pull their own models and Hugging Face users pick their own
+    // repositories, so a strict catalog lookup breaks the local-model path on
+    // its first line (review item 1).
+    if (!model && !options?.allowUnknownModel) {
+      throw new ConfigurationError(
+        `Model ${modelId} not found for provider ${providerId}; pass { allowUnknownModel: true } to register any id`,
+        `Available models for ${providerId}: ${models.map((m) => m.id).join(", ")}`,
+      );
+    }
+    const resolvedModel = model ?? {
+      id: modelId,
+      contextWindow: options?.contextWindow ?? 8_192,
+      maxOutput: options?.maxOutput,
+      capabilities: options?.capabilities ?? [],
+    };
 
     // The catalog carries documentation placeholders for resources that only
     // exist per account. Copying one registers a host that can never resolve
@@ -547,10 +611,37 @@ export class HilbrasClient implements AsyncDisposable {
     // Vertex routes by project and location, which the catalog cannot know.
     // Narrow on purpose: Bedrock also carries a `{region}` template but is a
     // separate adapter that takes SigV4 material.
-    if (catalogProviderId === "google-vertex" && !options?.baseUrl) {
+    if (catalogProviderId === "google-vertex") {
+      const vertexBase = options?.baseUrl ?? provider.baseUrl;
+      // A base URL without a project segment built `/projects//locations/...`
+      // (review item 4), so require an actual project id.
+      if (!/\/v1\/projects\/[^/]+\/locations\/[^/]+/.test(vertexBase)) {
+        throw new ConfigurationError(
+          `Provider '${catalogProviderId}' needs your project and location; got (${vertexBase})`,
+          `Call addProviderFromCatalog("${catalogProviderId}", model, key, { baseUrl: "https://us-central1-aiplatform.googleapis.com/v1/projects/<project>/locations/us-central1" })`,
+        );
+      }
+    }
+
+    // Bedrock's catalog base URL is `https://bedrock-runtime.{region}.amazonaws.com`.
+    // The adapter cannot fill that in from a URL it is given, so substitute the
+    // region here and refuse to register a host that still contains braces
+    // (review item 3).
+    let baseUrl = options?.baseUrl ?? provider.baseUrl;
+    if (/\{region\}/i.test(baseUrl)) {
+      const region = options?.region ?? options?.extraHeaders?.["x-aws-region"];
+      if (!region) {
+        throw new ConfigurationError(
+          `Provider '${catalogProviderId}' needs an AWS region; the catalog value (${baseUrl}) is a template`,
+          `Call addProviderFromCatalog("${catalogProviderId}", model, key, { region: "us-east-1", extraHeaders: { "x-aws-access-key-id": accessKeyId } })`,
+        );
+      }
+      baseUrl = baseUrl.replace(/\{region\}/gi, region);
+    }
+    if (/[{}]/.test(baseUrl)) {
       throw new ConfigurationError(
-        `Provider '${catalogProviderId}' needs your project and region; the catalog value (${provider.baseUrl}) is a template`,
-        `Call addProviderFromCatalog("${catalogProviderId}", model, key, { baseUrl: "https://us-central1-aiplatform.googleapis.com/v1/projects/<project>/locations/us-central1" })`,
+        `Provider '${catalogProviderId}' base URL still contains a template placeholder (${baseUrl})`,
+        "Pass { baseUrl } with a concrete URL, or { region } for a templated Bedrock endpoint",
       );
     }
 
@@ -573,17 +664,19 @@ export class HilbrasClient implements AsyncDisposable {
     this.addProvider({
       name: catalogProviderId,
       label: provider.name,
-      baseUrl: options?.baseUrl ?? provider.baseUrl,
+      baseUrl,
       authentication: { type: "bearer", apiKey },
       adapter,
       allowInsecure: options?.allowInsecure,
       extraHeaders: options?.extraHeaders,
+      deployment: options?.deployment,
+      apiVersion: options?.apiVersion,
       models: [
         {
-          id: model.id,
-          contextWindow: model.contextWindow,
-          maxOutputTokens: model.maxOutput,
-          capabilities: this._parseCapabilities(model.capabilities, catalogProviderId),
+          id: resolvedModel.id,
+          contextWindow: resolvedModel.contextWindow,
+          maxOutputTokens: resolvedModel.maxOutput,
+          capabilities: this._parseCapabilities(resolvedModel.capabilities, catalogProviderId),
         },
       ],
     });
@@ -1135,6 +1228,11 @@ export class HilbrasClient implements AsyncDisposable {
     dimensions?: number;
     signal?: AbortSignal;
   }): Promise<EmbeddingResult> {
+    this._requireFields("embed", params as unknown as Record<string, unknown>, {
+      provider: "string",
+      model: "string",
+      input: "string|string[]",
+    });
     const adapter = this._getAdapter(params.provider);
     if (!adapter.embed) {
       throw new ConfigurationError(
@@ -1146,6 +1244,35 @@ export class HilbrasClient implements AsyncDisposable {
     return this._runMultiModal(requestId, params.provider, params.model, "embed", (signal) =>
       adapter.embed!({ model: params.model, input: params.input, dimensions: params.dimensions, signal }),
     params.signal);
+  }
+
+  /**
+   * Validate the required fields of a multi-modal request before reaching an
+   * adapter. A missing `file` on `transcribe` used to surface as
+   * `TypeError: Cannot read properties of undefined (reading 'byteLength')`
+   * from inside the adapter (review item 7).
+   */
+  private _requireFields(
+    operation: string,
+    params: Record<string, unknown>,
+    spec: Record<string, string>,
+  ): void {
+    for (const [field, expectation] of Object.entries(spec)) {
+      const value = params[field];
+      const valid =
+        expectation === "string" || expectation === "string|string[]"
+          ? typeof value === "string" || (expectation === "string|string[]" && Array.isArray(value) && value.every((v) => typeof v === "string"))
+          : expectation === "file"
+            ? value instanceof File || value instanceof Blob || value instanceof Uint8Array || (typeof value === "object" && value !== null && "byteLength" in (value as object))
+            : value !== undefined && value !== null;
+      if (!valid) {
+        const got = value === undefined ? "undefined" : value === null ? "null" : typeof value;
+        throw new RequestValidationError(
+          `${operation} requires "${field}" (${expectation}); received ${got}`,
+          `Pass ${field} as ${expectation}`,
+        );
+      }
+    }
   }
 
   // ─── Multi-Modal: Image Generation ────────────────────────────────────
@@ -1161,6 +1288,11 @@ export class HilbrasClient implements AsyncDisposable {
     responseFormat?: "url" | "b64_json";
     signal?: AbortSignal;
   }): Promise<ImageResult> {
+    this._requireFields("generateImage", params as unknown as Record<string, unknown>, {
+      provider: "string",
+      model: "string",
+      prompt: "string",
+    });
     const adapter = this._getAdapter(params.provider);
     if (!adapter.generateImage) {
       throw new ConfigurationError(
@@ -1188,6 +1320,12 @@ export class HilbrasClient implements AsyncDisposable {
     speed?: number;
     signal?: AbortSignal;
   }): Promise<SpeechResult> {
+    this._requireFields("generateSpeech", params as unknown as Record<string, unknown>, {
+      provider: "string",
+      model: "string",
+      input: "string",
+      voice: "any",
+    });
     const adapter = this._getAdapter(params.provider);
     if (!adapter.generateSpeech) {
       throw new ConfigurationError(
@@ -1216,6 +1354,11 @@ export class HilbrasClient implements AsyncDisposable {
     temperature?: number;
     signal?: AbortSignal;
   }): Promise<TranscriptionResult> {
+    this._requireFields("transcribe", params as unknown as Record<string, unknown>, {
+      provider: "string",
+      model: "string",
+      file: "file",
+    });
     const adapter = this._getAdapter(params.provider);
     if (!adapter.transcribe) {
       throw new ConfigurationError(
@@ -1243,6 +1386,12 @@ export class HilbrasClient implements AsyncDisposable {
     topN?: number;
     signal?: AbortSignal;
   }): Promise<RerankResult> {
+    this._requireFields("rerank", params as unknown as Record<string, unknown>, {
+      provider: "string",
+      model: "string",
+      query: "string",
+      documents: "any",
+    });
     const adapter = this._getAdapter(params.provider);
     if (!adapter.rerank) {
       throw new ConfigurationError(

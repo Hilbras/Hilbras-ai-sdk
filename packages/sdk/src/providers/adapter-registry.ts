@@ -100,7 +100,14 @@ export function getDefaultAdapterRegistry(): AdapterRegistry {
   registry.register("openai", (config) => new OpenAIAdapter(config));
   registry.register("anthropic", (config) => new AnthropicAdapter(config));
   registry.register("google-genai", (config) => new GoogleGenAIAdapter(config));
-  registry.register("azure", (config) => new AzureAdapter(config));
+  // Azure's deployment name and api-version are account-specific; they travel
+  // on the provider config so `addProviderFromCatalog` options can reach the
+  // adapter (review item 5).
+  registry.register("azure", (config) => new AzureAdapter({
+    ...config,
+    deployment: config.provider.deployment,
+    apiVersion: config.provider.apiVersion,
+  }));
   registry.register("groq", (config) => new GroqAdapter(config));
   registry.register("ollama", (config) => new OllamaAdapter(config));
 

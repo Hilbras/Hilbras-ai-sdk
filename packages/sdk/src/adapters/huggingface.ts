@@ -2,12 +2,13 @@
  * @hilbras/sdk — Hugging Face Inference Adapter
  *
  * Handles the Hugging Face Inference API. Supports:
- * - OpenAI-compatible chat completions via /models/{model}/v1/chat/completions
- * - Legacy task-based inference via /models/{model}
+ * - OpenAI-compatible chat via the router: POST /v1/chat/completions with the
+ *   model in the body (https://router.huggingface.co/v1)
+ * - Legacy task-based inference via /models/{model} on a custom base URL
  * - Embeddings via feature extraction task
  *
  * Authentication: Bearer token (HF API token)
- * Base URL: https://api-inference.huggingface.co
+ * Base URL: https://router.huggingface.co/v1
  *
  * HF models use the model ID directly (e.g. "meta-llama/Llama-3.1-8B-Instruct")
  */
@@ -22,6 +23,7 @@ import type { EmbeddingParams, EmbeddingResult, ImageParams, ImageResult, Transc
 import { ProviderRequestError } from "../errors/index.js";
 import { ReasoningNormalizer } from "../reasoning/normalizer.js";
 import { MAX_SSE_FRAME_BYTES, splitSseFrames, type SseScanState } from "../utils/sse.js";
+import { providerUrl } from "../utils/provider-url.js";
 
 export interface HuggingFaceAdapterConfig extends AdapterConfig {
   /** Use OpenAI-compatible endpoint (default: true) */
@@ -55,16 +57,19 @@ export class HuggingFaceAdapter implements AIProvider {
   }
 
   private _chatUrl(model: string): string {
-    // OpenAI-compatible routers expose /models/{model}/v1/chat/completions
-    // relative to the inference host root, not to an already-versioned base.
-    // The catalog base is https://api-inference.huggingface.co/v1, so appending
-    // /v1 again produced /v1/models/<model>/v1/chat/completions (review P0-2).
-    // Legacy servers take /models/{model}.
-    const root = this._provider.baseUrl.replace(/\/v\d+(?:beta\d*|alpha\d*)?$/i, "");
-    if (this._useOpenAICompat) {
-      return `${root}/models/${encodeURIComponent(model)}/v1/chat/completions`;
+    // Hugging Face's OpenAI-compatible router is
+    //   POST https://router.huggingface.co/v1/chat/completions
+    // with the model in the JSON body — not a per-model path under
+    // api-inference.huggingface.co, which does not serve chat completions
+    // (review item 2; see hf.co/docs/inference-providers).
+    // A custom base URL that is not the router keeps the per-model path so
+    // dedicated Inference Endpoints keep working.
+    const base = this._provider.baseUrl.replace(/\/+$/, "");
+    const isRouter = /^https:\/\/router\.huggingface\.co(\/v1)?$/i.test(base);
+    if (this._useOpenAICompat || isRouter) {
+      return providerUrl(base, "/chat/completions", "v1");
     }
-    return `${root}/models/${encodeURIComponent(model)}`;
+    return `${base}/models/${encodeURIComponent(model)}`;
   }
 
   private _buildBody(params: {
