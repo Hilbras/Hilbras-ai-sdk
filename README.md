@@ -8,7 +8,7 @@ Routing, budgets, retries, circuit breaking, RBAC, and an SSRF guard — in a
 single request path, with zero runtime dependencies.
 
 [![npm](https://img.shields.io/npm/v/@hilbras/sdk?label=%40hilbras%2Fsdk)](https://www.npmjs.com/package/@hilbras/sdk)
-[![provenance](https://img.shields.io/badge/provenance-SLSA%20v1-blue)](https://registry.npmjs.org/-/npm/v1/attestations/@hilbras%2Fsdk@5.2.1)
+[![provenance](https://img.shields.io/badge/provenance-SLSA%20v1-blue)](https://registry.npmjs.org/-/npm/v1/attestations/@hilbras%2Fsdk@5.2.3)
 [![license](https://img.shields.io/badge/license-MIT-green)](packages/sdk/LICENSE)
 [![node](https://img.shields.io/badge/node-%E2%89%A522.13-brightgreen)](packages/sdk/package.json)
 [![runtime%20deps](https://img.shields.io/badge/runtime%20deps-0-brightgreen)](packages/sdk/package.json)
@@ -210,7 +210,7 @@ OIDC trusted publishing with no long-lived token — see
 
 ## Status and limits
 
-`@hilbras/sdk` is **5.2.1**, MIT licensed, published with provenance.
+`@hilbras/sdk` is **5.2.3**, MIT licensed, published with provenance.
 
 Honest caveats, because they matter before you adopt it:
 
