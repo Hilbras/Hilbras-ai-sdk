@@ -1,6 +1,6 @@
 {
   "name": "@hilbras/sdk",
-  "version": "4.1.0",
+  "version": "5.0.0",
   "description": "Provider-agnostic LLM client SDK — streaming, tool calling, embeddings, image generation, speech synthesis, transcription, reranking, circuit breaker, retry, reasoning normalization, cost enforcement, structured output with schema validation, type-safe tool builder, and SSRF-safe provider registration. Zero runtime dependencies.",
   "type": "module",
   "main": "dist/index.js",
@@ -266,7 +266,7 @@
   "homepage": "https://github.com/Hilbras/Hilbras-ai-sdk#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Hilbras/SDK.git",
+    "url": "git+https://github.com/Hilbras/Hilbras-ai-sdk.git",
     "directory": "packages/sdk"
   },
   "bugs": {

@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## 5.0.0
+
+### Major Changes
+
+- Require authentication on framework route helpers and harden security defaults.
+
+  - `createChatHandler`, `createCompletionHandler`, the Astro endpoints and the
+    Remix actions now throw at construction unless an `onRequest` hook or an
+    explicit `allowUnauthenticated: true` is supplied.
+  - The Next.js App Router stream and completion helpers authorize before any
+    provider call and bound request bodies (1 MiB) and message counts (200).
+  - Model fallbacks are restricted to declared models and pass the same budget
+    admission checks as primary calls.
+  - `stream()` enforces the tool policy, SSE parsing is linear in the received
+    byte count, and caller aborts settle the consumed estimate instead of
+    releasing it.
+
+  Opt unauthenticated routes in with `allowUnauthenticated: true`; prefer an
+  `onRequest` verifier.
+
+### Minor Changes
+
+- 6736126: Make the root entry edge-safe. `loadConfig`, the synchronous `RequestSigner`, and
+  `OpenTelemetryExporter` now live in `@hilbras/sdk/node`; the root adds
+  `WebCryptoRequestSigner`, Bedrock SigV4 runs on WebCrypto, and the package ships
+  `@hilbras/ai-bridge` and `@hilbras/ai-middleware` for the Vercel AI SDK.
+
+---
+
 ## [4.1.0] - 2026-12-03
 
 ### Security
@@ -87,7 +116,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its own message mapping instead of using `messageToDict`, and got three
   things wrong:
   - it read `(m as any).toolCallId`; `Message` has `tool_call_id`, so the
-    tool *name* was sent as `tool_use_id`;
+    tool _name_ was sent as `tool_use_id`;
   - it dropped assistant `tool_calls`, so the `tool_use` block that a
     `tool_result` refers to was never in the request;
   - it emitted one user message per tool result, producing consecutive user
@@ -99,6 +128,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   merges parallel results into a single user turn. A tool message without
   `tool_call_id` now raises `RequestValidationError` instead of silently
   guessing; the same applies to arguments that are not a JSON object.
+
 - **Anthropic: usage was never reported**, so budgets were estimated and never
   settled — the v4.0.5 reservation fix had no effect on Claude models.
 - **Anthropic: images were sent in the OpenAI shape.** `image_url` content
@@ -419,11 +449,11 @@ this doubles as the finding-to-fix map. Full inventory:
   attributes it was meant to carry were missing, and the two events that would
   have carried them were never subscribed to.
 
-  | Span | Attributes |
-  |---|---|
-  | `llm.complete` | `llm.provider`, `llm.model`, `llm.duration_ms`, `llm.input_tokens`, `llm.output_tokens`, `llm.estimated_cost` |
-  | `llm.route` | `llm.provider`, `llm.model`, `llm.routing.score`, `llm.routing.reasons` |
-  | `llm.circuit_breaker` | `llm.provider`, `llm.circuit_breaker.state` |
+  | Span                  | Attributes                                                                                                    |
+  | --------------------- | ------------------------------------------------------------------------------------------------------------- |
+  | `llm.complete`        | `llm.provider`, `llm.model`, `llm.duration_ms`, `llm.input_tokens`, `llm.output_tokens`, `llm.estimated_cost` |
+  | `llm.route`           | `llm.provider`, `llm.model`, `llm.routing.score`, `llm.routing.reasons`                                       |
+  | `llm.circuit_breaker` | `llm.provider`, `llm.circuit_breaker.state`                                                                   |
 
   A new `llm.cost` histogram reports estimated cost per request in USD.
 
@@ -530,10 +560,10 @@ this doubles as the finding-to-fix map. Full inventory:
   It is deliberately separate from `@hilbras/sdk/react`. Both export `useChat`
   and `useCompletion`, with different signatures and different transports:
 
-  | Subpath | `useChat` calls | Credentials | Use when |
-  |---------|-----------------|-------------|----------|
-  | `@hilbras/sdk/react` | `fetch(api)` — your route | Stay on your server | **Default.** |
-  | `@hilbras/sdk/react-client` | `client.stream()` — the provider | Reach the browser | Trusted/internal apps only. |
+  | Subpath                     | `useChat` calls                  | Credentials         | Use when                    |
+  | --------------------------- | -------------------------------- | ------------------- | --------------------------- |
+  | `@hilbras/sdk/react`        | `fetch(api)` — your route        | Stay on your server | **Default.**                |
+  | `@hilbras/sdk/react-client` | `client.stream()` — the provider | Reach the browser   | Trusted/internal apps only. |
 
   A client built from `config` with an API key bundles that key into
   client-side JavaScript. For a public app, use `@hilbras/sdk/react` with
@@ -616,7 +646,7 @@ before — the React hooks live only on their subpaths.
   the effective limit is `maxRequests × instances`; pass a shared store to make
   it global. Deployments that relied on the old keying will see different
   limiting — both the header-rotation and shared-bucket changes move toward
-  *more* limiting, never less. Migration is one line: set `trustProxy` to your
+  _more_ limiting, never less. Migration is one line: set `trustProxy` to your
   proxy count.
 - `@hilbras/next` is folded into `@hilbras/sdk` and removed. It had never been
   published to npm; its code now lives in the two subpaths above.
@@ -926,6 +956,7 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 ## [3.0.0] - 2026-09-22
 
 ### Added
+
 - **Plugin System** — `Plugin` interface with `setup`, `onRequest`, `onResponse`, `onError`, `destroy` lifecycle hooks. Register via `client.use(plugin)`. Plugins fire around every LLM request for extensibility (logging, metrics, request mutation, etc.)
 - **RBAC (Role-Based Access Control)** — `RBACRole` definitions with per-role provider/model restrictions, max tokens per request, and rate limiting. `createRBACMiddleware()` returns a transport middleware that enforces access control. Integrates with `AuditLogger` for access-denied events
 - **SLA Monitoring** — `SLAMonitor` class that tracks latency (p95/p99), error rate, and availability in sliding windows. Fires configurable breach alerts. Subscribes to client lifecycle events automatically
@@ -938,6 +969,7 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 - 38 new tests covering plugin system, RBAC, cost alerts, SLA monitoring
 
 ### Changed
+
 - `HilbrasClient` now has a `use(...plugins)` method for plugin registration
 - `SDKConfig` extended with optional `rbac`, `costAlerts`, and `sla` fields
 - `stream()` and `complete()` now call plugin lifecycle hooks (onRequest/onResponse/onError)
@@ -948,12 +980,14 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 ## [2.5.0] - 2026-09-21
 
 ### Added
+
 - **BUG-04 fix: Per-client tokenizer** — `HilbrasClientConfig` now accepts a `tokenizer` option, allowing each client instance to use its own BPE tokenizer without interfering with other clients. The global `setTokenizer()` singleton is deprecated in favor of this scoped approach
 - **MiddlewareTransport** — New `MiddlewareTransport` class that wraps any `Transport` with a middleware pipeline (`composeMiddlewares`, `authMiddleware`, etc.)
 - **Client middleware config** — `HilbrasClientConfig` now accepts a `middleware` option that automatically wraps the transport with the middleware pipeline
 - 22 new tests covering per-client tokenizer, middleware transport, and client middleware config
 
 ### Deprecated
+
 - `setTokenizer()` / `getTokenizer()` global singleton — Use `new HilbrasClient({ tokenizer: ... })` instead
 - `sdkLogger` singleton in `logging/logger.ts` — Use `new HilbrasClient({ telemetry: { structuredLogger: ... } })` instead
 - `chunk` factory object in `types/streams.ts` — Prefer constructing typed chunk objects directly
@@ -963,16 +997,19 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 ## [2.4.0] - 2026-09-21
 
 ### Fixed
+
 - **BUG-02 (P1):** ReasoningNormalizer buffer leak — `feedText()` now trims unbounded buffer growth when non-reasoning text is received, keeping only a small tail for cross-chunk tag detection
 - **BUG-04 (P1):** `streamObject` now throws `ValidationError` when final schema validation fails instead of silently dropping the result
 - **BUG-05 (P2):** `client.dispose()` now calls `transport.destroy()` when available, properly clearing FetchTransport's cleanup interval (previously only called `abort()`, leaking the `setInterval`)
 
 ### Changed
+
 - Added optional `destroy?()` method to the `Transport` interface for full resource cleanup (timers, connection pools) beyond basic request abort
 
 ## [2.3.0] - 2026-09-20
 
 ### Added
+
 - **Memory Module:** Automatic context window management with token-aware eviction
   - `Memory` class with sliding, priority, and hybrid eviction strategies
   - `buildContext()` — builds context message array within token budget
@@ -984,6 +1021,7 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 ## [2.2.0] - 2026-09-20
 
 ### Added
+
 - **Next.js Integration (`@hilbras/next`):**
   - `createStreamHandler` — streaming chat API route for App Router
   - `createStreamCompletionHandler` — streaming completion API route
@@ -994,6 +1032,7 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 ## [2.1.0] - 2026-09-20
 
 ### Added
+
 - **Headless UI Components (`@hilbras/ui`):** Framework-agnostic components for AI chat
   - `ChatBox` — container with provider/model config and shared context
   - `MessageList` — renders messages with streaming cursor
@@ -1009,6 +1048,7 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 ## [2.0.0] - 2026-09-20
 
 ### Added
+
 - **React Hooks (`@hilbras/react`):** First-class React integration for the Hilbras AI SDK
   - `useChat` — streaming chat with messages, input, abort, retry, token tracking
   - `useCompletion` — text completion with streaming and token counts
@@ -1019,6 +1059,7 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 ## [1.5.0] - 2026-09-20
 
 ### Added
+
 - **Framework Examples:** Complete example apps for Next.js, SvelteKit, and Hono
   - Next.js: App Router with streaming chat, structured output (Zod), cost tracking
   - SvelteKit: Streaming chat with reactive UI, structured output
@@ -1027,6 +1068,7 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 ## [1.4.0] - 2026-09-20
 
 ### Changed
+
 - **Actionable Error Messages:** All SDK errors now carry structured context: request ID, provider, model, cost, human-readable hints, retry-after timing, and available alternatives
   - `ProviderRequestError`: HTTP status-specific hints (401→check API key, 429→rate limit, 500→transient), retryable flag, parsed retry-after from response body
   - `CircuitBreakerOpenError`: retry-after timing, failure count, fallback suggestion
@@ -1041,11 +1083,13 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 ## [1.3.1] - 2026-09-20
 
 ### Fixed
+
 - README badge updated to reflect current version on npm
 
 ## [1.3.0] - 2026-09-20
 
 ### Added
+
 - **DevTools Dashboard Prototype:** Unified `DevToolsDashboard` class that aggregates data from hooks, cost tracker, circuit breaker registry, and model router into a single queryable snapshot. Features include:
   - Request timeline tracking (pending/completed/failed/retrying)
   - Latency percentiles (p50/p95/p99) and TTFT (time to first token)
@@ -1065,6 +1109,7 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 ## [1.2.0] - 2026-09-19
 
 ### Added
+
 - **Prompt Injection Defense Middleware:** 27 built-in patterns across 8 categories (instruction-override, role-prefix, code-fence, emotional-manipulation, encoding, multilingual). Configurable warn/block/strip modes. `detectInjection()`, `scanMessages()`, `createInjectionGuard()`.
 - **Client-Side Rate Limiting:** Token bucket algorithm with configurable burst capacity, refill rate, and per-request cost. `RateLimiter` class, `createRateLimiter()` factory, `RateLimiterRegistry` for multi-tenant management.
 - **Advanced SSRF Validation:** IPv6 scope ID stripping, `validateResolvedAddress()` for DNS rebinding prevention, `normalizeHostname()` for unicode/IDNA normalization, `validateUrlForTransport()` for TOCTOU mitigation. Additional private ranges: CGNAT (100.64.0.0/10), benchmarking (198.18.0.0/15), multicast, unspecified, IPv4-mapped IPv6.
@@ -1075,11 +1120,13 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 ## [1.1.1] - 2026-09-19
 
 ### Fixed
+
 - README version badge now correctly shows 1.1.0 (was packed as 1.0.0 in the 1.1.0 tarball)
 
 ## [1.1.0] - 2026-09-19
 
 ### Fixed
+
 - **BUG-01 (P0):** Env-var API key no longer redacted before storage — `HILBRAS_PROVIDER_KEY` now works correctly
 - **BUG-02 (P1):** ReasoningNormalizer buffer leak — no more duplicate reasoning content across chunks
 - **BUG-03 (P2):** FetchTransport double-release — pool count no longer goes negative on errors
@@ -1093,6 +1140,7 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 - **C5 (P1):** `SDKConfig.providers` now auto-registered in `HilbrasClient` constructor
 
 ### Added
+
 - Telemetry wiring: `HilbrasClientConfig.telemetry` option for `StructuredLogger` and `OpenTelemetryExporter`
 - `FetchTransport.destroy()` method to clean up intervals and abort in-flight requests
 - `stream()` and `complete()` integration tests
@@ -1134,21 +1182,21 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 
 #### New Subpath Exports
 
-| Path | Description |
-|------|-------------|
-| `@hilbras/sdk/react` | React hooks (useChat, useCompletion, useObject) |
-| `@hilbras/sdk/vue` | Vue composition functions |
-| `@hilbras/sdk/svelte` | Svelte stores and utilities |
-| `@hilbras/sdk/solid` | Solid.js hooks |
-| `@hilbras/sdk/qwik` | Qwik hooks |
-| `@hilbras/sdk/angular` | Angular services |
-| `@hilbras/sdk/nextjs` | Next.js route handlers and client |
-| `@hilbras/sdk/astro` | Astro endpoints and hooks |
-| `@hilbras/sdk/remix` | Remix action handlers |
-| `@hilbras/sdk/agent` | Agent/Tool Loop functionality |
-| `@hilbras/sdk/eval` | Evaluation framework and metrics |
-| `@hilbras/sdk/rag` | RAG pipeline and vector stores |
-| `@hilbras/sdk/fine-tune` | Fine-tuning data preparation |
+| Path                     | Description                                     |
+| ------------------------ | ----------------------------------------------- |
+| `@hilbras/sdk/react`     | React hooks (useChat, useCompletion, useObject) |
+| `@hilbras/sdk/vue`       | Vue composition functions                       |
+| `@hilbras/sdk/svelte`    | Svelte stores and utilities                     |
+| `@hilbras/sdk/solid`     | Solid.js hooks                                  |
+| `@hilbras/sdk/qwik`      | Qwik hooks                                      |
+| `@hilbras/sdk/angular`   | Angular services                                |
+| `@hilbras/sdk/nextjs`    | Next.js route handlers and client               |
+| `@hilbras/sdk/astro`     | Astro endpoints and hooks                       |
+| `@hilbras/sdk/remix`     | Remix action handlers                           |
+| `@hilbras/sdk/agent`     | Agent/Tool Loop functionality                   |
+| `@hilbras/sdk/eval`      | Evaluation framework and metrics                |
+| `@hilbras/sdk/rag`       | RAG pipeline and vector stores                  |
+| `@hilbras/sdk/fine-tune` | Fine-tuning data preparation                    |
 
 #### Migration
 
@@ -1179,25 +1227,25 @@ in v3.4.0. No export removed; no behavior change for existing callers.
 
 - **Provider catalog with September 2026 frontier models** — Updated catalog based on live research from provider documentation and AI model trackers:
 
-| Provider | New Models | Context Window |
-|----------|------------|----------------|
-| OpenAI | GPT-6 Astra, GPT-5.6 Sol/Terra/Luna, GPT-5.5, GPT-5.4 Pro | 200K–1.05M |
-| Anthropic | Claude Fable 5.1, Claude Opus 5, Claude Sonnet 5, Claude Haiku 4.5 | 200K–1M |
-| Google | Gemini 3.8/3.7/3.6/3.5 Flash, Gemini 3.1 Pro, Gemini 3 Flash | 1M |
-| Azure | GPT-6 Astra, GPT-5.6 Sol/Terra, o3 | 200K–1.05M |
-| Groq | Llama 3.3 70B, Llama 3.2 90B/11B/3B, Qwen 2.5 Coder/72B | 32K–131K |
-| Bedrock | Claude Fable 5.1, Opus 5, Sonnet 5, Haiku 4.5, Nova Pro/Lite | 200K–1M |
-| Vertex | Gemini 3.8/3.7 Flash, 3.1 Pro, 2.5 Pro | 1M |
-| Hugging Face | Llama 4 Maverick/Scout, Qwen 3.8 Max, DeepSeek V4 Pro/Flash | 1M–10M |
-| DeepSeek | V4 Pro, V4.1 Flash | 1M |
-| xAI | Grok 4.6, 4.5, 4.3, 4.20 Reasoning | 500K–1M |
-| Together | Llama 4 Maverick/Scout, DeepSeek V4 Pro/Flash | 1M–10M |
-| Fireworks | Llama 4 Maverick/Scout, DeepSeek V4 Pro | 1M–10M |
-| Cohere | Command A+, Command A, Command R+ | 128K–256K |
-| Ollama | Llama 4 Maverick/Scout, Qwen 3.8 Max, DeepSeek V4 Pro/Flash | 1M–10M |
-| Voyage AI | Voyage 3 Large, Voyage Code 3 | 32K |
-| Z.ai | GLM-5 | 200K |
-| Mistral | Mistral Large 3, Mistral Large 2 | 128K–256K |
+| Provider     | New Models                                                         | Context Window |
+| ------------ | ------------------------------------------------------------------ | -------------- |
+| OpenAI       | GPT-6 Astra, GPT-5.6 Sol/Terra/Luna, GPT-5.5, GPT-5.4 Pro          | 200K–1.05M     |
+| Anthropic    | Claude Fable 5.1, Claude Opus 5, Claude Sonnet 5, Claude Haiku 4.5 | 200K–1M        |
+| Google       | Gemini 3.8/3.7/3.6/3.5 Flash, Gemini 3.1 Pro, Gemini 3 Flash       | 1M             |
+| Azure        | GPT-6 Astra, GPT-5.6 Sol/Terra, o3                                 | 200K–1.05M     |
+| Groq         | Llama 3.3 70B, Llama 3.2 90B/11B/3B, Qwen 2.5 Coder/72B            | 32K–131K       |
+| Bedrock      | Claude Fable 5.1, Opus 5, Sonnet 5, Haiku 4.5, Nova Pro/Lite       | 200K–1M        |
+| Vertex       | Gemini 3.8/3.7 Flash, 3.1 Pro, 2.5 Pro                             | 1M             |
+| Hugging Face | Llama 4 Maverick/Scout, Qwen 3.8 Max, DeepSeek V4 Pro/Flash        | 1M–10M         |
+| DeepSeek     | V4 Pro, V4.1 Flash                                                 | 1M             |
+| xAI          | Grok 4.6, 4.5, 4.3, 4.20 Reasoning                                 | 500K–1M        |
+| Together     | Llama 4 Maverick/Scout, DeepSeek V4 Pro/Flash                      | 1M–10M         |
+| Fireworks    | Llama 4 Maverick/Scout, DeepSeek V4 Pro                            | 1M–10M         |
+| Cohere       | Command A+, Command A, Command R+                                  | 128K–256K      |
+| Ollama       | Llama 4 Maverick/Scout, Qwen 3.8 Max, DeepSeek V4 Pro/Flash        | 1M–10M         |
+| Voyage AI    | Voyage 3 Large, Voyage Code 3                                      | 32K            |
+| Z.ai         | GLM-5                                                              | 200K           |
+| Mistral      | Mistral Large 3, Mistral Large 2                                   | 128K–256K      |
 
 - **Version bumped to 0.26.5** across all packages
 
@@ -1382,10 +1430,10 @@ v0.8.x established **Cost Awareness**. v0.9.0 establishes **Cost Enforcement**.
 BudgetTracker now uses a reservation-based model to prevent concurrent requests from collectively exceeding budgets:
 
 ```typescript
-const tracker = new BudgetTracker({ sessionBudget: 1.00 });
+const tracker = new BudgetTracker({ sessionBudget: 1.0 });
 
 // Atomic: reserve before execution
-const reservation = tracker.reserve("req_1", 0.60);
+const reservation = tracker.reserve("req_1", 0.6);
 if (!reservation) throw new Error("Budget exceeded");
 
 // Execute...
@@ -1396,6 +1444,7 @@ tracker.release("req_1"); // free the reservation
 ```
 
 **Key properties:**
+
 - **Atomic reservation** — synchronous check+reserve (safe in JS event loop)
 - **Committed cost tracking** — `committedCost = totalActual + totalReserved`
 - **Reservation lifecycle** — reserve → execute → settle/release
@@ -1479,8 +1528,8 @@ import { HilbrasClient } from "@hilbras/sdk";
 
 const client = new HilbrasClient({
   budget: {
-    sessionBudget: 1.00,       // Max total cost for the session
-    perRequestBudget: 0.10,    // Max cost per individual request
+    sessionBudget: 1.0, // Max total cost for the session
+    perRequestBudget: 0.1, // Max cost per individual request
     onBudgetWarning: (report) => console.warn(`80% budget used`),
     onBudgetExceeded: (report) => console.error(`Budget exhausted`),
   },
@@ -1492,7 +1541,14 @@ const client = new HilbrasClient({
 Every request records cost events with full lifecycle:
 
 ```typescript
-client.record({ requestId, provider, model, phase: "execute", estimatedCost, actualCost });
+client.record({
+  requestId,
+  provider,
+  model,
+  phase: "execute",
+  estimatedCost,
+  actualCost,
+});
 
 const report = client.costReport();
 // { totalEstimated, totalActual, requestCount, byProvider, byPhase, budgetExceeded, remainingBudget }
@@ -1515,18 +1571,18 @@ await client.complete({ ... }).catch(err => {
 
 ```typescript
 const report = client.costReport();
-console.log(report.totalActual);      // Total spent
-console.log(report.remainingBudget);   // Remaining budget
-console.log(report.byProvider);        // Breakdown by provider
-console.log(report.byPhase);           // Breakdown by phase (execute, retry, fallback)
+console.log(report.totalActual); // Total spent
+console.log(report.remainingBudget); // Remaining budget
+console.log(report.byProvider); // Breakdown by provider
+console.log(report.byPhase); // Breakdown by phase (execute, retry, fallback)
 ```
 
 #### Client API
 
 ```typescript
-client.cost                     // BudgetTracker instance
-client.costReport()             // Current cost report
-client.isBudgetExhausted()      // Check if budget is exhausted
+client.cost; // BudgetTracker instance
+client.costReport(); // Current cost report
+client.isBudgetExhausted(); // Check if budget is exhausted
 ```
 
 ### Changed
@@ -1594,10 +1650,10 @@ const plan = client.plan({
   policy: { allowFallback: true, maxCost: 0.05 },
 });
 
-console.log(plan.primary.model);        // Best model
-console.log(plan.estimatedTotalCost);    // Primary + retry + repair estimate
-console.log(plan.fallbacks);             // Alternative models
-console.log(plan.reasoning);             // Why this model was selected
+console.log(plan.primary.model); // Best model
+console.log(plan.estimatedTotalCost); // Primary + retry + repair estimate
+console.log(plan.fallbacks); // Alternative models
+console.log(plan.reasoning); // Why this model was selected
 ```
 
 #### Enhanced Scoring (9 dimensions)
@@ -1638,25 +1694,29 @@ const result = await client.complete({
 ```
 
 **Fallback safety:**
+
 - Fallback candidates respect all hard constraints (capabilities, cost, context)
 - Fallback respects execution policies
 - Fallback is policy-driven, not unlimited
 - Observability events emitted for each fallback attempt
 
 **Preset defaults:**
-| Preset | allowFallback |
-|--------|--------------|
-| `balanced` | false |
-| `production` | true |
-| `fast` | true |
-| `cheap` | true |
-| `maximum` | true |
+
+| Preset       | allowFallback |
+| ------------ | ------------- |
+| `balanced`   | false         |
+| `production` | true          |
+| `fast`       | true          |
+| `cheap`      | true          |
+| `maximum`    | true          |
 
 #### Fallback Observability
 
 ```typescript
 client.on("fallback.started", (event) => {
-  console.log(`Falling back from ${event.originalModel} to ${event.fallbackModel}`);
+  console.log(
+    `Falling back from ${event.originalModel} to ${event.fallbackModel}`,
+  );
 });
 ```
 
@@ -1743,6 +1803,7 @@ const result = await client.complete({
 ```
 
 Internally, Hilbras:
+
 1. Understands the request requirements
 2. Determines structured output is required
 3. Discovers compatible models across all providers
@@ -1777,6 +1838,7 @@ console.log(decision.candidates);
 #### Integration Test Suite
 
 New `tests/intelligent-execution.test.ts` covering:
+
 - Full router pipeline (hard constraints, soft preferences, deterministic scoring)
 - Explainable decisions with reasons and candidates
 - Structured output pipeline (schema abstraction, validation, repair)
@@ -1809,7 +1871,9 @@ client.on("request.completed", (event) => {
 
 // Retries
 client.on("request.retrying", (event) => {
-  console.log(`Attempt ${event.attempt}: retrying after ${event.delayMs}ms (${event.reason})`);
+  console.log(
+    `Attempt ${event.attempt}: retrying after ${event.delayMs}ms (${event.reason})`,
+  );
 });
 
 // Routing decisions
@@ -1824,27 +1888,32 @@ client.on("circuit_breaker.open", (event) => {
 
 // Schema validation
 client.on("structured.validate.pass", () => console.log("Schema valid"));
-client.on("structured.validate.fail", (e) => console.log(`Schema failed: ${e.error}`));
+client.on("structured.validate.fail", (e) =>
+  console.log(`Schema failed: ${e.error}`),
+);
 
 // Stream first chunk latency
-client.on("stream.first_chunk", (e) => console.log(`First chunk: ${e.latencyMs}ms`));
+client.on("stream.first_chunk", (e) =>
+  console.log(`First chunk: ${e.latencyMs}ms`),
+);
 ```
 
 **Events emitted:**
 
-| Event | When |
-|---|---|
-| `request.start` | Request initiated |
-| `routing.resolved` | Router picked a model (or explicit bypass) |
-| `request.completed` | Success with latency, tokens, cost |
-| `request.failed` | Failure after all retries |
-| `request.retrying` | Before retry sleep |
-| `circuit_breaker.open` | Circuit breaker blocked the request |
-| `structured.validate.pass` | Schema validation succeeded |
-| `structured.validate.fail` | Schema validation failed |
-| `stream.first_chunk` | First chunk yielded in stream |
+| Event                      | When                                       |
+| -------------------------- | ------------------------------------------ |
+| `request.start`            | Request initiated                          |
+| `routing.resolved`         | Router picked a model (or explicit bypass) |
+| `request.completed`        | Success with latency, tokens, cost         |
+| `request.failed`           | Failure after all retries                  |
+| `request.retrying`         | Before retry sleep                         |
+| `circuit_breaker.open`     | Circuit breaker blocked the request        |
+| `structured.validate.pass` | Schema validation succeeded                |
+| `structured.validate.fail` | Schema validation failed                   |
+| `stream.first_chunk`       | First chunk yielded in stream              |
 
 **Features:**
+
 - Zero overhead when no listeners attached
 - Typed events with `requestId` for correlation
 - `on()` returns unsubscribe function
@@ -1881,8 +1950,16 @@ console.log(result.candidates);
 `task` now uses a controlled type instead of arbitrary strings:
 
 ```typescript
-type TaskType = "coding" | "reasoning" | "analysis" | "writing" |
-  "translation" | "summarization" | "extraction" | "classification" | "general";
+type TaskType =
+  | "coding"
+  | "reasoning"
+  | "analysis"
+  | "writing"
+  | "translation"
+  | "summarization"
+  | "extraction"
+  | "classification"
+  | "general";
 ```
 
 Each task type has specific scoring weights (coding favors tools+reasoning, writing favors cost, etc.)
@@ -1893,7 +1970,11 @@ When `output` is provided to `complete()`, the router automatically filters for 
 
 ```typescript
 // Router automatically selects a structured-output-capable model
-await client.complete({ task: "coding", messages, output: { schema: MySchema } });
+await client.complete({
+  task: "coding",
+  messages,
+  output: { schema: MySchema },
+});
 ```
 
 #### Enhanced RoutingResult
@@ -1905,8 +1986,8 @@ interface RoutingResult {
   entry: ModelEntry;
   score: number;
   estimatedCost: number;
-  reasons: string[];           // NEW — human-readable selection reasons
-  candidates?: RejectedCandidate[];  // NEW — rejected models with reasons
+  reasons: string[]; // NEW — human-readable selection reasons
+  candidates?: RejectedCandidate[]; // NEW — rejected models with reasons
 }
 ```
 
@@ -1937,6 +2018,7 @@ client.stream({ task: "coding", messages, policy: { maxCost: 0.05 } });
 ```
 
 **Features:**
+
 - Evaluates all registered providers and BUILTIN_MODELS catalog
 - Filters by capabilities (vision, tools, reasoning, structured output)
 - Filters by cost, context window, budget tier, speed preference
@@ -1945,7 +2027,11 @@ client.stream({ task: "coding", messages, policy: { maxCost: 0.05 } });
 
 ```typescript
 // Direct router access
-const result = client.router.best({ task: "coding", needsTools: true, budget: "medium" });
+const result = client.router.best({
+  task: "coding",
+  needsTools: true,
+  budget: "medium",
+});
 console.log(result.provider, result.model, result.score);
 ```
 
@@ -1965,13 +2051,16 @@ const UserProfile = z.object({
 const user = await client.complete({
   provider: "OpenAI",
   model: "gpt-5.6-sol",
-  messages: [{ role: "user", content: "Create a user profile for John, age 24" }],
+  messages: [
+    { role: "user", content: "Create a user profile for John, age 24" },
+  ],
   output: { schema: UserProfile, maxRepairAttempts: 2 },
 });
 // user is typed as { name: string; age: number; email: string }
 ```
 
 **Features:**
+
 - Works with Zod, Valibot, or any `.safeParse()` validator
 - Auto-repair: on validation failure, sends repair prompt with error details
 - Provider-specific JSON mode (OpenAI `response_format`, Google `responseMimeType`)
@@ -2016,13 +2105,13 @@ client.stream({ ..., policy: { preset: "maximum", circuitBreaker: { enabled: fal
 
 **5 built-in presets:**
 
-| Preset | Retries | Timeout | Circuit Breaker | Use case |
-|--------|---------|---------|-----------------|----------|
-| `balanced` | 3 | 60s | On (5 failures) | Default — most apps |
-| `production` | 5 | 120s | On (5 failures) | Conservative, reliable |
-| `fast` | 1 | 15s | On (3 failures) | Latency-sensitive |
-| `cheap` | 10 | 300s | Off | Cost matters more than speed |
-| `maximum` | 10 | 300s | On (10 failures) | Critical operations |
+| Preset       | Retries | Timeout | Circuit Breaker  | Use case                     |
+| ------------ | ------- | ------- | ---------------- | ---------------------------- |
+| `balanced`   | 3       | 60s     | On (5 failures)  | Default — most apps          |
+| `production` | 5       | 120s    | On (5 failures)  | Conservative, reliable       |
+| `fast`       | 1       | 15s     | On (3 failures)  | Latency-sensitive            |
+| `cheap`      | 10      | 300s    | Off              | Cost matters more than speed |
+| `maximum`    | 10      | 300s    | On (10 failures) | Critical operations          |
 
 **Per-request policy overrides client default:**
 
@@ -2070,6 +2159,7 @@ Priority chain: `per-request policy > client default > SDKConfig > balanced pres
 ### Added
 
 #### Universal Provider Contract (`AIProvider` Interface)
+
 - New `AIProvider` interface defines the universal contract all adapters implement:
   ```typescript
   interface AIProvider {
@@ -2083,6 +2173,7 @@ Priority chain: `per-request policy > client default > SDKConfig > balanced pres
 - All 6 adapters now declare `implements AIProvider` with a `readonly id`
 
 #### Plugin Registration System (`AdapterRegistry`)
+
 - New `AdapterRegistry` class for registering adapter factories by ID
 - `getDefaultAdapterRegistry()` returns a registry pre-loaded with all 6 built-in adapters
 - Third-party adapters can be registered without modifying SDK core:
@@ -2095,15 +2186,18 @@ Priority chain: `per-request policy > client default > SDKConfig > balanced pres
 - `HilbrasClient.adapterRegistry` getter for accessing the registry
 
 #### Subpath Export
+
 - `@hilbras/sdk/adapter` — imports the `AIProvider`, `AdapterConfig`, `GenerateParams` types
 
 ### Fixed
+
 - Removed phantom `"responses"` from `AdapterName` type (no adapter implementation existed)
 - Removed `"responses"` from `APIFormat` type
 - Client no longer uses `any` casts — adapters are typed as `AIProvider` with compile-time safety
 - Client no longer imports all 6 adapter classes directly — uses the registry instead
 
 ### Changed
+
 - All 6 adapters now have `readonly id` property (e.g. `"openai"`, `"anthropic"`)
 - Adapter config types (`OpenAIAdapterConfig`, `AnthropicAdapterConfig`, etc.) now alias or extend `AdapterConfig`
 - `HilbrasClient` constructor accepts `adapterRegistry` option for custom plugin registries
@@ -2115,9 +2209,11 @@ Priority chain: `per-request policy > client default > SDKConfig > balanced pres
 ### Added
 
 #### New Adapters
+
 - **`complete()` method** added to Anthropic, Google GenAI, Azure, Groq, and Ollama adapters. Previously only the OpenAI adapter implemented non-streaming completion — calling `client.complete()` with any other provider would crash at runtime.
 
 #### Model Catalog
+
 - **OpenAI:** GPT-4.1, GPT-4.1 Mini, GPT-4.1 Nano, o3, o3-mini, o4-mini, o1-mini
 - **Azure:** GPT-4.1 (Azure), GPT-4.1 Mini (Azure), o3 Mini (Azure), GPT-4o Mini (Azure)
 - **Anthropic:** Claude Opus 4, Claude 3.7 Sonnet
@@ -2126,21 +2222,26 @@ Priority chain: `per-request policy > client default > SDKConfig > balanced pres
 - **Ollama:** Llama 3.3, Qwen 2.5 Coder
 
 #### Token Pricing
+
 - Updated pricing table with 2025 model rates (GPT-4.1 family, o3/o4, Claude Opus 4, Gemini 2.5, etc.)
 
 #### Timeout Enforcement
+
 - `createTimeoutSignal()` is now wired into `HilbrasClient.stream()` and `HilbrasClient.complete()`. Providers with a `timeout` config now enforce it via `AbortSignal`, preventing hung requests.
 
 #### Subpath Exports
+
 - Added subpath exports for tree-shaking: `@hilbras/sdk/adapters/openai`, `@hilbras/sdk/tokens`, `@hilbras/sdk/config`, `@hilbras/sdk/transport/fetch`, `@hilbras/sdk/reliability/*`
 
 #### Documentation
+
 - Comprehensive README with provider table, feature examples, architecture diagram, subpath imports, and error handling guide
 - CHANGELOG.md (this file)
 - CONTRIBUTING.md with development guidelines
 - Full API documentation in `docs/`
 
 #### Tests
+
 - 38 new tests (59 → 97 total, 6 → 11 test files)
 - Azure adapter tests (6 tests): routing, auth headers, streaming, complete
 - Groq adapter tests (6 tests): streaming, auth, reasoning normalization, complete
@@ -2172,11 +2273,13 @@ Priority chain: `per-request policy > client default > SDKConfig > balanced pres
 Initial release of `@hilbras/sdk`.
 
 #### Core
+
 - `HilbrasClient` — main entry point with `stream()` and `complete()` methods
 - Provider registry with add/remove/findModel
 - `AsyncDisposable` support for cleanup
 
 #### Adapters
+
 - **OpenAI** — Chat Completions API with streaming, tool calls, reasoning detection
 - **Anthropic** — Messages API with system prompt extraction, tool schema conversion
 - **Google GenAI** — Gemini API with function declarations, NDJSON streaming
@@ -2185,34 +2288,40 @@ Initial release of `@hilbras/sdk`.
 - **Ollama** — Local models, no auth required
 
 #### Reliability
+
 - Circuit breaker (CLOSED → OPEN → HALF_OPEN state machine)
 - Retry with exponential backoff and jitter
 - Timeout via AbortSignal composition
 - Graceful degradation chain (normal → media-degraded → media-stripped → history-truncated)
 
 #### Transport
+
 - `FetchTransport` — native fetch, works in Node 18+, Bun, Deno, browsers
 - `WebSocketTransport` — bidirectional transport for WebSocket providers
 - `Transport` interface for custom implementations
 
 #### Types
+
 - Canonical `Message`, `Tool`, `StreamChunk` types
 - `messageToDict` / `dictToMessage` converters
 - Discriminated union stream chunks: Text, Reasoning, ToolCall, Usage, Error, Finish
 
 #### Tokens
+
 - Token estimation heuristic (~4 chars/token)
 - Per-message and per-tool token counting
 - Cost estimation with model pricing table
 - Prompt caching support (Anthropic `cache_control`, OpenAI)
 
 #### Config
+
 - Layered config: defaults → file → env vars → runtime overrides
 - Environment variable loading (prefix `HILBRAS_`)
 - JSON config file support
 - Config validation
 
 #### Middleware
+
 - `composeMiddlewares` — chain middlewares
 - `authMiddleware` — dynamic token injection
 - `loggingMiddleware` — request/response logging
@@ -2221,17 +2330,21 @@ Initial release of `@hilbras/sdk`.
 - `cacheMiddleware` — GET response caching
 
 #### Reasoning
+
 - `ReasoningNormalizer` — detects `<thinking>`, `<reasoning>`, `<reason>` tags across delta boundaries
 - Native reasoning field support (`reasoning_content`, `thinking`)
 
 #### Credentials
+
 - `DefaultCredentialProvider` — resolves from explicit token or environment variable
 - Pluggable `CredentialProvider` interface
 
 #### Logging
+
 - `SDKLogger` with configurable log levels
 - Automatic redaction of API keys and tokens
 - Circular log buffer (1000 entries)
 
 #### Errors
+
 - Typed error hierarchy: `HilbrasSdkError` → `ProviderNotFoundError`, `ModelNotFoundError`, `ProviderRequestError`, `StreamError`, `InvalidFormatError`, `ConfigurationError`, `CircuitBreakerOpenError`
