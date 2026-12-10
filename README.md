@@ -78,7 +78,7 @@ setup and the version flow.
 
 `apps/web` builds a static landing and documentation site with a sitemap index,
 `robots.txt`, `llms.txt`, Pagefind search, JSON-LD, and strict security headers.
-Lighthouse budgets (LCP ≤ 1.5 s, CLS ≤ 0.05, accessibility/best-practices ≥ 0.95,
+Lighthouse budgets (lab LCP ≤ 2.5 s, CLS ≤ 0.05, accessibility/best-practices ≥ 0.95,
 SEO 1.0) run in CI.
 
 ## Security
