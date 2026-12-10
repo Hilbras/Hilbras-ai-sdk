@@ -16,7 +16,7 @@
     "check:edge": "pnpm --filter @hilbras/sdk check:edge",
     "format": "oxfmt .",
     "changeset": "changeset",
-    "release": "changeset publish",
+    "release": "node tools/publish.mjs",
     "check:boundaries": "depcruise --config .dependency-cruiser.cjs \"packages/sdk/src/**/*.ts\"",
     "lighthouse": "lhci autorun",
     "check:secrets": "node tools/check-secrets.mjs",

@@ -1,6 +1,6 @@
 {
   "name": "@ai-sdk/gateway",
-  "private": false,
+  "private": true,
   "version": "4.0.163",
   "type": "module",
   "license": "Apache-2.0",
