@@ -89,6 +89,22 @@ function credentialsOf(provider: ProviderConfig): string[] {
   return credentials;
 }
 
+/**
+ * Per-call overrides for `addProviderFromCatalog`.
+ *
+ * The SSRF guard and the https requirement stay in force; these options are the
+ * explicit opt-outs a catalog entry needs when its default endpoint is not
+ * reachable as published (a local Ollama, or an Azure resource host).
+ */
+export interface CatalogProviderOptions {
+  /** Replace the catalog base URL, for example an Azure resource host. */
+  baseUrl?: string;
+  /** Allow an `http://` (loopback/private) endpoint such as local Ollama. */
+  allowInsecure?: boolean;
+  /** Additional headers, for example Bedrock SigV4 material. */
+  extraHeaders?: Record<string, string>;
+}
+
 export interface HilbrasClientConfig {
   /** Custom transport (default: FetchTransport) */
   transport?: Transport;
@@ -497,22 +513,71 @@ export class HilbrasClient implements AsyncDisposable {
    * @example
    * ```ts
    * client.addProviderFromCatalog("openai", "gpt-4o", process.env.OPENAI_API_KEY!);
+   * // Local Ollama needs an explicit opt-in for http://localhost
+   * client.addProviderFromCatalog("ollama", "llama3.2", "", { allowInsecure: true });
+   * // Azure needs your own resource host
+   * client.addProviderFromCatalog("azure", "gpt-4o", key, {
+   *   baseUrl: "https://my-resource.openai.azure.com",
+   * });
    * ```
    */
-  addProviderFromCatalog(providerId: string, modelId: string, apiKey: string): string {
+  addProviderFromCatalog(
+    providerId: string,
+    modelId: string,
+    apiKey: string,
+    options?: CatalogProviderOptions,
+  ): string {
     const catalogProviderId = listProviders().find((id) => id.toLowerCase() === providerId.toLowerCase()) ?? providerId;
     const provider = getProviderCatalog(catalogProviderId);
-    if (!provider) throw new ConfigurationError(`Unknown provider: ${providerId}`, `Available catalog providers: openai, anthropic, google-vertex, google-genai, groq, mistral, deepseek, cohere, huggingface, ollama, bedrock, azure, elevenlabs, voyageai`);
+    if (!provider) throw new ConfigurationError(`Unknown provider: ${providerId}`, `Available catalog providers: ${listProviders().join(", ")}`);
     const models = getModelsForProvider(catalogProviderId);
     const model = models.find((m) => m.id === modelId);
     if (!model) throw new ConfigurationError(`Model ${modelId} not found for provider ${providerId}`, `Available models for ${providerId}: ${models.map((m) => m.id).join(", ")}`);
 
+    // The catalog carries documentation placeholders for resources that only
+    // exist per account. Copying one registers a host that can never resolve
+    // (review P0-4: Azure shipped `your-resource.openai.azure.com`).
+    if (/your-resource\./i.test(provider.baseUrl) && !options?.baseUrl) {
+      throw new ConfigurationError(
+        `Provider '${catalogProviderId}' needs your own resource URL; the catalog value (${provider.baseUrl}) is a placeholder`,
+        `Call addProviderFromCatalog("${catalogProviderId}", model, key, { baseUrl: "https://<your-resource>.openai.azure.com" })`,
+      );
+    }
+
+    // Vertex routes by project and location, which the catalog cannot know.
+    // Narrow on purpose: Bedrock also carries a `{region}` template but is a
+    // separate adapter that takes SigV4 material.
+    if (catalogProviderId === "google-vertex" && !options?.baseUrl) {
+      throw new ConfigurationError(
+        `Provider '${catalogProviderId}' needs your project and region; the catalog value (${provider.baseUrl}) is a template`,
+        `Call addProviderFromCatalog("${catalogProviderId}", model, key, { baseUrl: "https://us-central1-aiplatform.googleapis.com/v1/projects/<project>/locations/us-central1" })`,
+      );
+    }
+
+    // The SSRF guard stays on by default; a local endpoint requires the same
+    // explicit opt-in `addProvider` already enforces, surfaced here with the
+    // flag in the message (review P0-5).
+    const isLocalDefault = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//i.test(provider.baseUrl);
+    if (isLocalDefault && !options?.allowInsecure) {
+      throw new ConfigurationError(
+        `Provider '${catalogProviderId}' points at a local endpoint (${provider.baseUrl}) and needs { allowInsecure: true }`,
+        `Call addProviderFromCatalog("${catalogProviderId}", model, "", { allowInsecure: true })`,
+      );
+    }
+
     const adapter = provider.adapters[0] as AdapterName ?? "openai-compatible";
+    // Register under the catalog id, not the display name. Requests name a
+    // provider by id ("google-genai"), and registering "Google Gemini" made
+    // every such call fail with ProviderNotFoundError (review P0-1). The
+    // display name stays available through `client.getProvider(...).label`.
     this.addProvider({
-      name: provider.name,
-      baseUrl: provider.baseUrl,
+      name: catalogProviderId,
+      label: provider.name,
+      baseUrl: options?.baseUrl ?? provider.baseUrl,
       authentication: { type: "bearer", apiKey },
       adapter,
+      allowInsecure: options?.allowInsecure,
+      extraHeaders: options?.extraHeaders,
       models: [
         {
           id: model.id,
@@ -522,7 +587,7 @@ export class HilbrasClient implements AsyncDisposable {
         },
       ],
     });
-    return provider.name;
+    return catalogProviderId;
   }
 
   /**
@@ -546,8 +611,7 @@ export class HilbrasClient implements AsyncDisposable {
     if (!dns.ok) {
       throw new ConfigurationError(
         `Provider '${providerId}' rejected by DNS SSRF guard: ${dns.reason ?? "unknown reason"}`,
-      );
-    }
+      );    }
     return this.addProviderFromCatalog(providerId, modelId, apiKey);
   }
 

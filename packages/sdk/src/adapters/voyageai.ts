@@ -15,6 +15,7 @@ import type { ProviderConfig } from "../types/providers.js";
 import type { AIProvider, AdapterConfig } from "../types/adapter.js";
 import type { EmbeddingParams, EmbeddingResult } from "../types/multi-modal.js";
 import { ProviderRequestError } from "../errors/index.js";
+import { providerUrl } from "../utils/provider-url.js";
 
 export type VoyageAIAdapterConfig = AdapterConfig;
 
@@ -43,7 +44,7 @@ export class VoyageAIAdapter implements AIProvider {
 
   async embed(params: EmbeddingParams): Promise<EmbeddingResult> {
     const input = Array.isArray(params.input) ? params.input : [params.input];
-    const url = `${this._provider.baseUrl}/v1/embeddings`;
+    const url = providerUrl(this._provider.baseUrl, "/embeddings", "v1");
 
     const body: Record<string, unknown> = {
       model: params.model,

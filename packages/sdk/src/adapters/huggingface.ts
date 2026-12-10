@@ -55,12 +55,16 @@ export class HuggingFaceAdapter implements AIProvider {
   }
 
   private _chatUrl(model: string): string {
-    // OpenAI-compatible: /models/{model}/v1/chat/completions
-    // Legacy: /models/{model}
+    // OpenAI-compatible routers expose /models/{model}/v1/chat/completions
+    // relative to the inference host root, not to an already-versioned base.
+    // The catalog base is https://api-inference.huggingface.co/v1, so appending
+    // /v1 again produced /v1/models/<model>/v1/chat/completions (review P0-2).
+    // Legacy servers take /models/{model}.
+    const root = this._provider.baseUrl.replace(/\/v\d+(?:beta\d*|alpha\d*)?$/i, "");
     if (this._useOpenAICompat) {
-      return `${this._provider.baseUrl}/models/${encodeURIComponent(model)}/v1/chat/completions`;
+      return `${root}/models/${encodeURIComponent(model)}/v1/chat/completions`;
     }
-    return `${this._provider.baseUrl}/models/${encodeURIComponent(model)}`;
+    return `${root}/models/${encodeURIComponent(model)}`;
   }
 
   private _buildBody(params: {

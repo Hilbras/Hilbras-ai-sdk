@@ -16,6 +16,7 @@ import type { ProviderConfig } from "../types/providers.js";
 import type { AIProvider, AdapterConfig } from "../types/adapter.js";
 import type { TranscriptionParams, TranscriptionResult } from "../types/multi-modal.js";
 import { ProviderRequestError } from "../errors/index.js";
+import { providerUrl } from "../utils/provider-url.js";
 
 export type DeepgramAdapterConfig = AdapterConfig;
 
@@ -67,7 +68,7 @@ export class DeepgramAdapter implements AIProvider {
 
   async transcribe(params: TranscriptionParams): Promise<TranscriptionResult> {
     const queryParams = this._queryParams(params);
-    const url = `${this._provider.baseUrl}/v1/listen?${queryParams}`;
+    const url = providerUrl(this._provider.baseUrl, `/listen?${queryParams}`, "v1");
 
     const formData = new FormData();
     if (params.file instanceof File) {

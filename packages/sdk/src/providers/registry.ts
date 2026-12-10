@@ -15,17 +15,20 @@ export class ProviderRegistry {
   /**
    * Resolve a registered provider name case-insensitively.
    *
-   * Provider names are canonical PascalCase in the catalog ("OpenAI",
-   * "Anthropic"), but requests routinely use the catalog id form ("openai").
-   * Matching both spellings avoids a confusing "Provider 'openai' not found"
-   * immediately after `addProviderFromCatalog("openai", ...)`.
-   * Exact matches win when two entries differ only by case.
+   * Requests name a provider by its registry key (normally the catalog id,
+   * `"google-genai"`), but callers also pass a catalog display name
+   * (`"Google Gemini"`) or the historical PascalCase form (`"OpenAI"`).
+   * Exact matches win, then case-insensitive keys, then the display label;
+   * the last step keeps code written against pre-5.0.2 registrations working.
    */
   private _resolveKey(name: string): string | undefined {
     if (this._providers.has(name)) return name;
     const lowered = name.toLowerCase();
     for (const key of this._providers.keys()) {
       if (key.toLowerCase() === lowered) return key;
+    }
+    for (const [key, provider] of this._providers) {
+      if (provider.label && provider.label.toLowerCase() === lowered) return key;
     }
     return undefined;
   }

@@ -15,6 +15,7 @@ import type { ProviderConfig } from "../types/providers.js";
 import type { AIProvider, AdapterConfig } from "../types/adapter.js";
 import type { RerankParams, RerankResult } from "../types/multi-modal.js";
 import { ProviderRequestError } from "../errors/index.js";
+import { providerUrl } from "../utils/provider-url.js";
 
 export interface CohereRerankAdapterConfig extends AdapterConfig {
   /** Default rerank model (default: rerank-english-v3.0) */
@@ -47,7 +48,7 @@ export class CohereRerankAdapter implements AIProvider {
   }
 
   async rerank(params: RerankParams): Promise<RerankResult> {
-    const url = `${this._provider.baseUrl}/v1/rerank`;
+    const url = providerUrl(this._provider.baseUrl, "/rerank", "v1");
 
     const body: Record<string, unknown> = {
       model: params.model ?? this._rerankModel,

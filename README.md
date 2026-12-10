@@ -8,8 +8,8 @@ published on npm with SLSA provenance from
 
 - **`packages/sdk`** — `@hilbras/sdk`, the provider-agnostic execution engine:
   routing, budgets, circuit breaking, RBAC, SSRF guard, request signing,
-  redaction, telemetry, and 23 native adapters. Zero runtime dependencies; the
-  root entry is edge-safe.
+  redaction, telemetry, and 17 catalog providers (20 native adapters). Zero
+  runtime dependencies; the root entry is edge-safe.
 - **`packages/ai-bridge`** — `@hilbras/ai-bridge`, a `LanguageModelV4` to engine
   provider bridge for the Vercel AI SDK ecosystem.
 - **`packages/ai-middleware`** — `@hilbras/ai-middleware`, Hilbras policies

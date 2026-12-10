@@ -16,6 +16,7 @@ import type { ProviderConfig } from "../types/providers.js";
 import type { AIProvider, AdapterConfig } from "../types/adapter.js";
 import type { SpeechParams, SpeechResult } from "../types/multi-modal.js";
 import { ProviderRequestError } from "../errors/index.js";
+import { providerUrl } from "../utils/provider-url.js";
 
 export interface ElevenLabsAdapterConfig extends AdapterConfig {
   /** Default voice ID (default: "21m00Tcm4TlvDq8ikWAM") */
@@ -62,7 +63,7 @@ export class ElevenLabsAdapter implements AIProvider {
 
   async generateSpeech(params: SpeechParams): Promise<SpeechResult> {
     const voiceId = params.voice || this._defaultVoiceId;
-    const url = `${this._provider.baseUrl}/v1/text-to-speech/${encodeURIComponent(voiceId)}`;
+    const url = providerUrl(this._provider.baseUrl, `/text-to-speech/${encodeURIComponent(voiceId)}`, "v1");
 
     const body: Record<string, unknown> = {
       text: params.input,

@@ -45,7 +45,9 @@ export class GoogleGenAIAdapter implements AIProvider {
     };
     const auth = this._provider.authentication;
     if (auth.type === "bearer" && auth.apiKey) {
-      headers["Authorization"] = `Bearer ${auth.apiKey}`;
+      // The Generative Language API authenticates with x-goog-api-key, not a
+      // bearer token (review P0-3). A bearer header here returns 401.
+      headers["x-goog-api-key"] = auth.apiKey;
     } else if (auth.type === "header") {
       headers[auth.name] = auth.value;
     }
