@@ -11,3 +11,15 @@ preferWorkspacePackages: true
 
 allowBuilds:
   esbuild: true
+
+# Security pins for dev-only transitive dependencies (osv-scanner findings).
+# - css-what 8.1.0: fixes GHSA-2xp8-p559-r942 and siblings; v8 keeps the
+#   `parse`/`stringify`/`SelectorType` API that svgo and css-select use.
+# - tmp 0.2.7: fixes GHSA-ph9p-34f9-6g65 / GHSA-52f5-9888-hmc6 for
+#   @changesets/cli's external-editor prompt; v0.2 keeps the API.
+# - esbuild 0.25.12: fixes GHSA-67mh-4wv8-2f99 in @esbuild-kit, used by
+#   drizzle-kit; only the transform API is used.
+overrides:
+  css-what: 8.1.0
+  external-editor>tmp: 0.2.7
+  "@esbuild-kit/core-utils>esbuild": 0.25.12
