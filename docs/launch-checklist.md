@@ -26,10 +26,10 @@ Status: M0–M7 built; release and hosting are configured but not executed.
 - [x] Envelope encryption: master key → workspace DEK → AES-256-GCM
 - [x] Provider credentials never returned; ciphertext verified in Postgres
 - [x] API keys hashed with SHA-256, constant-time compare, revocation/expiry
-- [x] Rate limiting per key (429 + `Retry-After`)
-- [x] Optional Turnstile on signup
+- [x] Rate limiting per key (429 + `Retry-After`), Postgres-backed
+- [x] Turnstile on signup, fail-closed in production unless `HILBRAS_DISABLE_TURNSTILE=true`
 - [x] HSTS, CSP, COOP/CORP, Referrer/Permissions policies on web and console
-- [x] CI: CodeQL, OSV, gitleaks, CycloneDX SBOM
+- [x] CI: CodeQL, OSV, CycloneDX SBOM, and a local secret scan (`pnpm check:secrets`, run in `ci.yml`; the gitleaks action needs an org licence and was removed)
 - [ ] Crypto rotation drill against a real KMS
 - [ ] Semgrep/ZAP run against a deployed staging environment
 

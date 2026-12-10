@@ -257,7 +257,8 @@
     "check:publint": "publint --strict",
     "check:types": "attw --pack . --profile esm-only",
     "check:size": "pnpm size",
-    "bench:overhead": "node tools/bench-overhead.mjs"
+    "bench:overhead": "node tools/bench-overhead.mjs",
+    "check:docs": "bash tools/check-doc-examples.sh"
   },
   "engines": {
     "node": ">=22.13.0"
