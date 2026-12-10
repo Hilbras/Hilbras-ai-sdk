@@ -1,7 +1,7 @@
 # Hilbras SDK — Rebuild Plan
 
 Status: **v5.2.0 released** (2026-12-11); M0–M2 and M4–M7 complete, M3 console partially complete
-Updated: 2026-12-10
+Updated: 2026-12-11
 
 ## 1. Frozen sources
 
@@ -16,12 +16,12 @@ The rebuild is an adoption and consolidation, not a merge: `ai` has no local cha
 
 One repository with two products and one contract:
 
-- `@hilbras/sdk` — zero-dependency execution engine: routing, budgets, circuit breaker, RBAC, SSRF guard, request signing, redaction, telemetry, 23 adapters.
+- `@hilbras/sdk` — zero-dependency execution engine: routing, budgets, circuit breaker, RBAC, SSRF guard, request signing, redaction, telemetry, 22 catalog providers.
 - `@hilbras/ai-bridge` + `@hilbras/ai-middleware` — compatibility with the Vercel AI SDK provider ecosystem in both directions.
 - `@hilbras/console` — hosted control plane: workspaces, API keys, credentials, budgets, usage, audit, evals.
 - `hilbras.dev` — static landing and documentation optimised for Core Web Vitals and SEO.
 
-## Release status (2026-12-10)
+## Release status (2026-12-11)
 
 - `@hilbras/sdk@5.2.0` is published from `Hilbras/Hilbras-ai-sdk` through npm
   trusted publishing (OIDC) with SLSA provenance; the trusted publisher shows
@@ -42,6 +42,12 @@ One repository with two products and one contract:
   matrices are regression tests.
 - Versioning is local because the organization forbids Actions from creating
   pull requests; `release.yml` publishes and tags only.
+- **Not verified:** no release has made a live call to any provider. The provider
+  matrix is tested with a mocked fetch (URL and headers only), streaming fixtures
+  exist for OpenAI and Anthropic alone, and tool calling, structured output, the
+  non-chat paths, realtime, Bedrock SigV4, and the framework adapters have never
+  run against a real service. One live call per provider with a real key is the
+  remaining launch prerequisite.
 
 ## 3. Non-goals for v1
 
