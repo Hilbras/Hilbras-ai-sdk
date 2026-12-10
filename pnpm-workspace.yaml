@@ -1,0 +1,13 @@
+packages:
+  - "packages/*"
+  - "apps/*"
+  - "vendor/ai/packages/*"
+  - "vendor/ai/tools/*"
+
+autoInstallPeers: false
+strictPeerDependencies: false
+linkWorkspacePackages: true
+preferWorkspacePackages: true
+
+allowBuilds:
+  esbuild: true

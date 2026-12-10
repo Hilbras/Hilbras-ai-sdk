@@ -1,30 +1,15 @@
-# Dependencies
 node_modules/
-
-# Build output
 dist/
-.zcode/
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-npm-debug.log*
-
-# Test coverage
+.turbo/
 coverage/
 *.tsbuildinfo
-
-# Environment
+.vercel/
+.wrangler/
+.omnicode/
 .env
 .env.*
 !.env.example
+.DS_Store
+*.log
+.next/
+.lighthouseci/

@@ -1,0 +1,61 @@
+# Deploy runbook
+
+## Web (`apps/web`)
+
+Host: Cloudflare Pages, project `hilbras-web`.
+
+- Root directory: `apps/web`
+- Build command: `pnpm build` (from the repo root: `pnpm --filter @hilbras/web build`)
+- Output directory: `dist`
+- Node: 22.13 (`.node-version`)
+- Config: `apps/web/wrangler.toml`
+
+Headers ship from `apps/web/public/_headers` (HSTS, CSP, COOP/CORP, Referrer and
+Permissions policies). Verify after deploy:
+
+```bash
+curl -sI https://hilbras.dev/ | grep -iE 'content-security-policy|strict-transport|permissions-policy'
+```
+
+## Console (`apps/console`)
+
+Host: Vercel, project `hilbras-console`.
+
+- Root directory: repo root
+- Install: `pnpm install --frozen-lockfile`
+- Build: `pnpm --filter @hilbras/console build`
+- Config: `apps/console/vercel.json`
+
+Environment:
+
+| Variable | Required | Notes |
+|---|---|---|
+| `DATABASE_URL` | yes | Neon/Postgres, pooled connection |
+| `BETTER_AUTH_SECRET` | yes | 32+ random bytes |
+| `BETTER_AUTH_URL` | yes | public console origin |
+| `HILBRAS_MASTER_KEY` | yes | 32 random bytes, base64 |
+| `OPENAI_API_KEY` | for `/v1` | provider key |
+| `OPENAI_BASE_URL` | no | default `https://api.openai.com/v1` |
+| `HILBRAS_MODELS` | no | comma-separated model list |
+| `HILBRAS_RATE_LIMIT_PER_MINUTE` | no | default 60 |
+| `HILBRAS_DEFAULT_MONTHLY_BUDGET_USD` | no | plan default for workspaces without a budget row (0 blocks spend; unset = unlimited) |
+| `TURNSTILE_SECRET_KEY` | prod: yes* | enables captcha on signup; omitted in production, signup verification fails closed unless `HILBRAS_DISABLE_TURNSTILE=true` |
+| `HILBRAS_DISABLE_TURNSTILE` | no | explicit production opt-out when the captcha is terminated at the edge |
+
+Migrations: run `pnpm --filter @hilbras/console exec drizzle-kit migrate` against
+the target database before promoting the deployment.
+
+## Rollback
+
+- Web: Cloudflare Pages → Deployments → previous deployment → Rollback.
+- Console: Vercel → Deployments → previous → Promote.
+- Migrations are forward-only; keep a database branch/snapshot before promoting.
+
+## Post-deploy checks
+
+```bash
+curl -sf https://console.hilbras.dev/api/health
+curl -sf https://hilbras.dev/
+curl -sf https://hilbras.dev/sitemap-index.xml
+curl -sf https://hilbras.dev/llms.txt
+```

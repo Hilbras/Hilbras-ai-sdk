@@ -1,0 +1,33 @@
+{
+  "name": "@hilbras/codemod",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Codemods for Hilbras SDK migrations",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "hilbras-codemod": "./bin/cli.mjs"
+  },
+  "files": ["dist", "bin"],
+  "scripts": {
+    "build": "tsc6 -p tsconfig.build.json",
+    "typecheck": "tsc6 -p tsconfig.json --noEmit",
+    "lint": "oxlint src bin",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "oxlint": "^1.92.0",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "vite": "^7.0.0",
+    "vitest": "^5.1.0"
+  },
+  "license": "MIT"
+}
