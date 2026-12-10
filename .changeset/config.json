@@ -7,7 +7,12 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": [],
+  "ignore": [
+    "ai",
+    "@ai-sdk/gateway",
+    "@ai-sdk/provider",
+    "@ai-sdk/provider-utils"
+  ],
   "privatePackages": {
     "version": false,
     "tag": false

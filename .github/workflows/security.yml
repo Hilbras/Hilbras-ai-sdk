@@ -40,15 +40,8 @@ jobs:
           scan-args: |-
             --lockfile=./pnpm-lock.yaml
 
-  secrets:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  # Secret scanning runs in ci.yml via `pnpm check:secrets`. The gitleaks action
+  # requires an organization license, so the scan is not duplicated here.
 
   sbom:
     runs-on: ubuntu-latest
