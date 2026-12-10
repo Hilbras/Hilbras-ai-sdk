@@ -4,12 +4,12 @@ import { createChatState } from "../src/frameworks/astro/hooks.js";
 
 describe("createChatEndpoint", () => {
   it("creates endpoint with POST method", () => {
-    const endpoint = createChatEndpoint({ provider: "openai", model: "gpt-4o" });
+    const endpoint = createChatEndpoint({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     expect(endpoint.POST).toBeDefined();
   });
 
   it("POST returns streaming Response", async () => {
-    const endpoint = createChatEndpoint({ provider: "openai", model: "gpt-4o" });
+    const endpoint = createChatEndpoint({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const req = new Request("http://localhost/api/chat", {
       method: "POST",
       body: JSON.stringify({ messages: [{ role: "user", content: "Hello" }] }),
@@ -22,12 +22,12 @@ describe("createChatEndpoint", () => {
 
 describe("createCompletionEndpoint", () => {
   it("creates endpoint with POST method", () => {
-    const endpoint = createCompletionEndpoint({ provider: "openai", model: "gpt-4o" });
+    const endpoint = createCompletionEndpoint({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     expect(endpoint.POST).toBeDefined();
   });
 
   it("POST returns JSON Response", async () => {
-    const endpoint = createCompletionEndpoint({ provider: "openai", model: "gpt-4o" });
+    const endpoint = createCompletionEndpoint({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const req = new Request("http://localhost/api/completion", {
       method: "POST",
       body: JSON.stringify({ prompt: "Hello" }),

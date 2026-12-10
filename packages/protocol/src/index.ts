@@ -36,7 +36,7 @@ export const ApiKeySchema = z.object({
 
 export const CreateApiKeyRequest = z.object({
   name: z.string().min(1).max(80),
-  scopes: z.array(ApiScope).min(1),
+  scopes: z.array(ApiScope).min(1).max(16),
   expiresAt: z.iso.datetime().optional(),
 });
 
@@ -87,7 +87,9 @@ export const CreateProviderCredentialRequest = z.object({
 });
 
 export const SetBudgetRequest = z.object({
-  limitUsd: z.number().nonnegative(),
+  // The column is numeric(12,6); reject values it cannot represent instead of
+  // letting the insert fail later with a 500.
+  limitUsd: z.number().nonnegative().max(999_999),
 });
 
 export const ProblemDetailsSchema = z.object({

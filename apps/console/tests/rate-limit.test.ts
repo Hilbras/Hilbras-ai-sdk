@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FixedWindowLimiter } from "../src/rate-limit/limiter";
+import { FixedWindowLimiter, parseRateLimit } from "../src/rate-limit/limiter";
 
 describe("fixed-window rate limiter", () => {
   it("allows the limit then blocks within a window", () => {
@@ -34,5 +34,14 @@ describe("fixed-window rate limiter", () => {
     const first = limiter.check("key");
     expect(first.remaining).toBe(4);
     expect(first.resetAt).toBe(1_000);
+  });
+});
+
+describe("rate limit environment parsing", () => {
+  it("falls back to 60 for invalid values instead of disabling the limit", () => {
+    for (const value of [undefined, "", "0", "-5", "abc", "Infinity", "NaN", "1.5"]) {
+      expect(parseRateLimit(value)).toBe(60);
+    }
+    expect(parseRateLimit("120")).toBe(120);
   });
 });

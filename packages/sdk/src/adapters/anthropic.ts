@@ -19,7 +19,7 @@ import type { StreamChunk } from "../types/streams.js";
 import type { AIProvider, AdapterConfig } from "../types/adapter.js";
 import { ProviderRequestError, RequestValidationError } from "../errors/index.js";
 import { ReasoningNormalizer } from "../reasoning/normalizer.js";
-import { splitSseFrames } from "../utils/sse.js";
+import { MAX_SSE_FRAME_BYTES, splitSseFrames, type SseScanState } from "../utils/sse.js";
 import { mergeExtraParams } from "./extra.js";
 import { parseToolArguments } from "./tool-arguments.js";
 export type AnthropicAdapterConfig = AdapterConfig;
@@ -135,6 +135,7 @@ export class AnthropicAdapter implements AIProvider {
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
+    let scanState: SseScanState | undefined;
     let inputTokens = 0;
     let finishReason: string | undefined;
     const toolCalls = new Map<number, { id: string; name: string; inputJson: string }>();
@@ -144,8 +145,14 @@ export class AnthropicAdapter implements AIProvider {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const decoded = splitSseFrames(buffer, decoder.decode(value, { stream: true }));
+        const decoded = splitSseFrames(
+          buffer,
+          decoder.decode(value, { stream: true }),
+          MAX_SSE_FRAME_BYTES,
+          scanState,
+        );
         buffer = decoded.buffer;
+        scanState = decoded.state;
 
         for (const frame of decoded.frames) {
           const eventType = frame.event;

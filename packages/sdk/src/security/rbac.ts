@@ -172,7 +172,12 @@ export function createRBACMiddleware(
     }
     if (roleName === null) roleName = config.defaultRole ?? "default";
 
-    const role = config.roles?.[roleName] ?? null;
+    // Own-property lookup only: Object.prototype member names (__proto__,
+    // constructor, toString) must not resolve as unrestricted roles.
+    const roles = config.roles ?? {};
+    const role = Object.prototype.hasOwnProperty.call(roles, roleName)
+      ? roles[roleName] ?? null
+      : null;
     if (role === null) {
       report({
         code: "RBAC_UNRESOLVED_ROLE",

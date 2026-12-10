@@ -7,6 +7,34 @@
 
 import { validateBaseUrl } from "../security/url-guard.js";
 
+/**
+ * Resolve-time SSRF check for a realtime endpoint.
+ *
+ * `validateBaseUrl` is string-level: a public-looking hostname can resolve to
+ * loopback or an RFC 1918 address. The HTTP transport performs the same
+ * preflight; the WebSocket path previously had none (audit lead N-8).
+ * `allowInsecure` is the documented local/opt-in mode and skips the check.
+ */
+async function assertRealtimeDnsAllowed(
+  hostname: string,
+  config: RealtimeSessionConfig,
+): Promise<void> {
+  if (config.allowInsecure === true) return;
+  try {
+    const { validateResolvedHostname } = await import("../security/dns-guard.js");
+    const result = await validateResolvedHostname(hostname);
+    if (!result.ok) {
+      throw new Error(`RealtimeSession URL rejected by DNS guard: ${result.reason}`);
+    }
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("rejected by DNS guard")) {
+      throw error;
+    }
+    // DNS is unavailable in this runtime (browser/edge); the string guard above
+    // remains in force and the WebSocket will perform its own resolution.
+  }
+}
+
 export interface RealtimeSessionConfig {
   provider: "openai" | "google" | "xai";
   model: string;
@@ -61,6 +89,7 @@ export class RealtimeSession {
       }
     }
     const target = new URL(baseUrl);
+    await assertRealtimeDnsAllowed(target.hostname.replace(/^\[|\]$/g, ""), this._config);
     target.searchParams.set("model", this._config.model);
     this._ws = new WebSocket(target.toString());
 

@@ -3,12 +3,12 @@ import { createChatAction, createCompletionAction } from "../src/frameworks/remi
 
 describe("createChatAction", () => {
   it("creates action function", () => {
-    const action = createChatAction({ provider: "openai", model: "gpt-4o" });
+    const action = createChatAction({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     expect(typeof action).toBe("function");
   });
 
   it("action returns streaming Response", async () => {
-    const action = createChatAction({ provider: "openai", model: "gpt-4o" });
+    const action = createChatAction({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const req = new Request("http://localhost/api/chat", {
       method: "POST",
       body: JSON.stringify({ messages: [{ role: "user", content: "Hello" }] }),
@@ -21,12 +21,12 @@ describe("createChatAction", () => {
 
 describe("createCompletionAction", () => {
   it("creates action function", () => {
-    const action = createCompletionAction({ provider: "openai", model: "gpt-4o" });
+    const action = createCompletionAction({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     expect(typeof action).toBe("function");
   });
 
   it("action returns JSON Response", async () => {
-    const action = createCompletionAction({ provider: "openai", model: "gpt-4o" });
+    const action = createCompletionAction({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const req = new Request("http://localhost/api/completion", {
       method: "POST",
       body: JSON.stringify({ prompt: "Hello" }),

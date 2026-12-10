@@ -48,11 +48,19 @@ export function createAiSdkProvider(
     async *stream(params: GenerateParams): AsyncGenerator<StreamChunk> {
       const result = await model.doStream(toCallOptions(params));
       const reader = result.stream.getReader();
+      const toolState: ToolCallState = {
+        indices: new Map(),
+        nextIndex: 0,
+        inputEnded: new Set(),
+        finalized: new Set(),
+        sawDelta: new Set(),
+        providerExecuted: new Set(),
+      };
       try {
         while (true) {
           const { done, value } = await reader.read();
           if (done) return;
-          for (const chunk of mapStreamPart(value)) yield chunk;
+          for (const chunk of mapStreamPart(value, toolState)) yield chunk;
         }
       } finally {
         reader.releaseLock();
@@ -187,7 +195,30 @@ function parseArguments(value: string): unknown {
   }
 }
 
-function mapStreamPart(part: LanguageModelV4StreamPart): StreamChunk[] {
+interface ToolCallState {
+  /** Stable engine accumulation index per tool-call id. */
+  indices: Map<string, number>;
+  nextIndex: number;
+  /** Provider input-end seen, authoritative tool-call not yet emitted. */
+  inputEnded: Set<string>;
+  /** A done chunk has been emitted for this id. */
+  finalized: Set<string>;
+  /** At least one input delta was forwarded; the engine already holds it. */
+  sawDelta: Set<string>;
+  /** Tool calls the provider executes itself; never dispatch these locally. */
+  providerExecuted: Set<string>;
+}
+
+function toolCallIndex(state: ToolCallState, id: string): number {
+  const existing = state.indices.get(id);
+  if (existing !== undefined) return existing;
+  const index = state.nextIndex;
+  state.nextIndex += 1;
+  state.indices.set(id, index);
+  return index;
+}
+
+function mapStreamPart(part: LanguageModelV4StreamPart, state: ToolCallState): StreamChunk[] {
   switch (part.type) {
     case "text-delta":
       return [{ type: "text", text: part.delta }];
@@ -196,19 +227,79 @@ function mapStreamPart(part: LanguageModelV4StreamPart): StreamChunk[] {
       return [{ type: "reasoning", text: part.delta }];
 
     case "tool-input-start":
-      return [{ type: "tool_call", id: part.id, name: part.toolName, done: false }];
+      if (part.providerExecuted) {
+        state.providerExecuted.add(part.id);
+        return [];
+      }
+      return [
+        {
+          type: "tool_call",
+          id: part.id,
+          name: part.toolName,
+          done: false,
+          index: toolCallIndex(state, part.id),
+        },
+      ];
 
     case "tool-input-delta":
-      return [{ type: "tool_call", id: part.id, argumentsDelta: part.delta, done: false }];
+      if (state.providerExecuted.has(part.id)) return [];
+      state.sawDelta.add(part.id);
+      return [
+        {
+          type: "tool_call",
+          id: part.id,
+          argumentsDelta: part.delta,
+          done: false,
+          index: toolCallIndex(state, part.id),
+        },
+      ];
 
     case "tool-input-end":
-      return [{ type: "tool_call", id: part.id, done: true }];
+      if (state.providerExecuted.has(part.id)) return [];
+      // Do not finalize here. The spec follows this with a tool-call part
+      // carrying the authoritative JSON input; finalizing both executed the
+      // tool twice, the second time with {} (audit finding F-3).
+      state.inputEnded.add(part.id);
+      return [];
 
-    case "tool-call":
-      return [{ type: "tool_call", id: part.toolCallId, name: part.toolName, done: true }];
+    case "tool-call": {
+      if (part.providerExecuted) {
+        state.providerExecuted.add(part.toolCallId);
+        return [];
+      }
+      if (state.providerExecuted.has(part.toolCallId)) return [];
+      if (state.finalized.has(part.toolCallId)) return [];
+      state.finalized.add(part.toolCallId);
+      state.inputEnded.delete(part.toolCallId);
+      // When deltas were forwarded the engine already holds the arguments;
+      // appending the final input again would double-encode them. Use the
+      // authoritative input only when no delta arrived.
+      const argumentsDelta =
+        state.sawDelta.has(part.toolCallId) ? undefined : part.input || "{}";
+      return [
+        {
+          type: "tool_call",
+          id: part.toolCallId,
+          name: part.toolName,
+          ...(argumentsDelta === undefined ? {} : { argumentsDelta }),
+          done: true,
+          index: toolCallIndex(state, part.toolCallId),
+        },
+      ];
+    }
 
-    case "finish":
-      return finishChunks(part.finishReason, part.usage);
+    case "finish": {
+      // A provider that ends the tool input without a trailing tool-call part:
+      // finalize once so the deltas the engine already accumulated execute.
+      const flushed: StreamChunk[] = [];
+      for (const id of state.inputEnded) {
+        if (state.finalized.has(id)) continue;
+        state.finalized.add(id);
+        flushed.push({ type: "tool_call", id, done: true, index: toolCallIndex(state, id) });
+      }
+      state.inputEnded.clear();
+      return [...flushed, ...finishChunks(part.finishReason, part.usage)];
+    }
 
     case "error":
       return [{ type: "error", message: errorMessage(part.error), retryable: false }];

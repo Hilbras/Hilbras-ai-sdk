@@ -1,5 +1,6 @@
 /** Fields owned by the SDK/adapters and not overrideable through provider extras. */
 const RESERVED_FIELDS = new Set([
+  "provider",
   "model",
   "messages",
   "stream",

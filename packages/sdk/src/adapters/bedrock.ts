@@ -25,7 +25,7 @@ import type { AIProvider, AdapterConfig } from "../types/adapter.js";
 import type { EmbeddingParams, EmbeddingResult } from "../types/multi-modal.js";
 import { ProviderRequestError } from "../errors/index.js";
 import { ReasoningNormalizer } from "../reasoning/normalizer.js";
-import { splitSseFrames } from "../utils/sse.js";
+import { MAX_SSE_FRAME_BYTES, splitSseFrames, type SseScanState } from "../utils/sse.js";
 import { parseToolArguments } from "./tool-arguments.js";
 import { safePathSegment } from "../utils/path-safety.js";
 
@@ -356,6 +356,7 @@ export class BedrockAdapter implements AIProvider {
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
+    let scanState: SseScanState | undefined;
     // Tool-use blocks, keyed by content block index. Only the start event
     // carries the real toolUseId and name; the delta and stop events must look
     // them up rather than synthesise `call_<index>` with an empty name.
@@ -366,8 +367,14 @@ export class BedrockAdapter implements AIProvider {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const decoded = splitSseFrames(buffer, decoder.decode(value, { stream: true }));
+        const decoded = splitSseFrames(
+          buffer,
+          decoder.decode(value, { stream: true }),
+          MAX_SSE_FRAME_BYTES,
+          scanState,
+        );
         buffer = decoded.buffer;
+        scanState = decoded.state;
 
         for (const frame of decoded.frames) {
           const rawData = frame.data.trim();

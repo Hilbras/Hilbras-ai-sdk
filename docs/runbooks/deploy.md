@@ -38,7 +38,9 @@ Environment:
 | `OPENAI_BASE_URL` | no | default `https://api.openai.com/v1` |
 | `HILBRAS_MODELS` | no | comma-separated model list |
 | `HILBRAS_RATE_LIMIT_PER_MINUTE` | no | default 60 |
-| `TURNSTILE_SECRET_KEY` | no | enables captcha on signup |
+| `HILBRAS_DEFAULT_MONTHLY_BUDGET_USD` | no | plan default for workspaces without a budget row (0 blocks spend; unset = unlimited) |
+| `TURNSTILE_SECRET_KEY` | prod: yes* | enables captcha on signup; omitted in production, signup verification fails closed unless `HILBRAS_DISABLE_TURNSTILE=true` |
+| `HILBRAS_DISABLE_TURNSTILE` | no | explicit production opt-out when the captcha is terminated at the edge |
 
 Migrations: run `pnpm --filter @hilbras/console exec drizzle-kit migrate` against
 the target database before promoting the deployment.

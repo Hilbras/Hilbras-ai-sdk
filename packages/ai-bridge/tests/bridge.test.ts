@@ -144,3 +144,144 @@ describe("createAiSdkProvider", () => {
     ]);
   });
 });
+
+/**
+ * Audit finding F-3: the spec sequence emits tool-input-* and then a
+ * tool-call part carrying the authoritative JSON input. The bridge must
+ * finalize exactly once, with that input, and keep parallel calls distinct.
+ */
+function toolModel(parts: unknown[]): LanguageModelV4 {
+  return fakeModel({
+    async doStream() {
+      return streamResult([
+        ...parts,
+        { type: "finish", finishReason: { unified: "tool-calls", raw: "tool_calls" }, usage },
+      ]);
+    },
+  });
+}
+
+async function collectToolChunks(model: LanguageModelV4): Promise<Array<Record<string, unknown>>> {
+  const chunks: Array<Record<string, unknown>> = [];
+  for await (const chunk of createAiSdkProvider(model).stream(params)) {
+    if (chunk.type === "tool_call") chunks.push(chunk as unknown as Record<string, unknown>);
+  }
+  return chunks;
+}
+
+describe("tool-call mapping", () => {
+  it("finalizes one tool call once with its authoritative input", async () => {
+    const chunks = await collectToolChunks(
+      toolModel([
+        { type: "tool-input-start", id: "call_1", toolName: "delete_file" },
+        { type: "tool-input-delta", id: "call_1", delta: '{"path":"/data/report.txt"}' },
+        { type: "tool-input-end", id: "call_1" },
+        {
+          type: "tool-call",
+          toolCallId: "call_1",
+          toolName: "delete_file",
+          input: '{"path":"/data/report.txt"}',
+        },
+      ]),
+    );
+
+    const done = chunks.filter((chunk) => chunk.done === true);
+    expect(done).toHaveLength(1);
+    expect(done[0]).toMatchObject({ id: "call_1", name: "delete_file", index: 0 });
+    // The deltas already carry the arguments; repeating them on the done
+    // chunk would double-encode the JSON in the engine accumulator.
+    expect(done[0].argumentsDelta).toBeUndefined();
+    expect(
+      chunks
+        .filter((chunk) => chunk.done !== true)
+        .map((chunk) => chunk.argumentsDelta ?? "")
+        .join(""),
+    ).toBe('{"path":"/data/report.txt"}');
+  });
+
+  it("keeps parallel tool calls at distinct indices", async () => {
+    const chunks = await collectToolChunks(
+      toolModel([
+        { type: "tool-input-start", id: "call_1", toolName: "delete_file" },
+        { type: "tool-input-start", id: "call_2", toolName: "get_weather" },
+        { type: "tool-input-delta", id: "call_1", delta: '{"path":"/data/a.txt"}' },
+        { type: "tool-input-delta", id: "call_2", delta: '{"city":"Paris"}' },
+        { type: "tool-input-end", id: "call_1" },
+        { type: "tool-input-end", id: "call_2" },
+        {
+          type: "tool-call",
+          toolCallId: "call_1",
+          toolName: "delete_file",
+          input: '{"path":"/data/a.txt"}',
+        },
+        {
+          type: "tool-call",
+          toolCallId: "call_2",
+          toolName: "get_weather",
+          input: '{"city":"Paris"}',
+        },
+      ]),
+    );
+
+    const done = chunks.filter((chunk) => chunk.done === true);
+    expect(done).toHaveLength(2);
+    expect(done.map((chunk) => chunk.index).sort()).toEqual([0, 1]);
+    const deltaFor = (id: string) =>
+      chunks
+        .filter((chunk) => chunk.id === id && chunk.done !== true)
+        .map((chunk) => chunk.argumentsDelta ?? "")
+        .join("");
+    expect(deltaFor("call_1")).toBe('{"path":"/data/a.txt"}');
+    expect(deltaFor("call_2")).toBe('{"city":"Paris"}');
+  });
+
+  it("finalizes a tool-call-only provider with its input", async () => {
+    const chunks = await collectToolChunks(
+      toolModel([
+        {
+          type: "tool-call",
+          toolCallId: "call_9",
+          toolName: "delete_file",
+          input: '{"path":"/data/b.txt"}',
+        },
+      ]),
+    );
+
+    expect(chunks.filter((chunk) => chunk.done === true)).toHaveLength(1);
+    expect(chunks.find((chunk) => chunk.done === true)).toMatchObject({
+      argumentsDelta: '{"path":"/data/b.txt"}',
+    });
+  });
+
+  it("finalizes an input without a tool-call part when the stream finishes", async () => {
+    const chunks = await collectToolChunks(
+      toolModel([
+        { type: "tool-input-start", id: "call_3", toolName: "delete_file" },
+        { type: "tool-input-delta", id: "call_3", delta: '{"path":"/data/c.txt"}' },
+        { type: "tool-input-end", id: "call_3" },
+      ]),
+    );
+
+    const done = chunks.filter((chunk) => chunk.done === true);
+    expect(done).toHaveLength(1);
+    expect(done[0]).toMatchObject({ id: "call_3" });
+  });
+
+  it("does not dispatch a provider-executed tool locally", async () => {
+    const chunks = await collectToolChunks(
+      toolModel([
+        { type: "tool-input-start", id: "call_4", toolName: "web_search", providerExecuted: true },
+        { type: "tool-input-end", id: "call_4" },
+        {
+          type: "tool-call",
+          toolCallId: "call_4",
+          toolName: "web_search",
+          input: "{}",
+          providerExecuted: true,
+        },
+      ]),
+    );
+
+    expect(chunks).toHaveLength(0);
+  });
+});

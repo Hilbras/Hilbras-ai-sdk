@@ -133,4 +133,92 @@ describe("createHilbrasMiddleware", () => {
     ).rejects.toBe(failure);
     expect(onError).toHaveBeenCalledWith(failure);
   });
+
+  function modelStreaming(parts: unknown[]): LanguageModelV4 {
+    return fakeModel({
+      async doStream() {
+        return {
+          stream: new ReadableStream({
+            start(controller) {
+              for (const part of parts) controller.enqueue(part);
+              controller.close();
+            },
+          }),
+        } as LanguageModelV4StreamResult;
+      },
+    });
+  }
+
+  async function drain(model: LanguageModelV4): Promise<void> {
+    const result = await model.doStream({ prompt: [] });
+    const reader = result.stream.getReader();
+    while (!(await reader.read()).done) {
+      // drain
+    }
+  }
+
+  it("reports end-of-stream usage for a normal finish", async () => {
+    const onStreamEnd = vi.fn();
+    await drain(withHilbrasPolicies(modelStreaming([
+      { type: "text-delta", id: "t1", delta: "hi" },
+      { type: "finish", finishReason: { unified: "stop", raw: "stop" }, usage },
+    ]), { onStreamEnd }));
+
+    expect(onStreamEnd).toHaveBeenCalledWith({
+      completed: true,
+      aborted: false,
+      usage: { inputTokens: 5, outputTokens: 7 },
+    });
+  });
+
+  it("reports a streamed error part and marks the stream incomplete", async () => {
+    const onError = vi.fn();
+    const onStreamEnd = vi.fn();
+    await drain(withHilbrasPolicies(modelStreaming([
+      { type: "text-delta", id: "t1", delta: "hi" },
+      { type: "error", error: new Error("boom") },
+    ]), { onError, onStreamEnd }));
+
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: "boom" }));
+    expect(onStreamEnd).toHaveBeenCalledWith({
+      completed: false,
+      aborted: false,
+      usage: undefined,
+    });
+  });
+
+  it("reports a stream that closes without a finish part", async () => {
+    const onError = vi.fn();
+    const onStreamEnd = vi.fn();
+    await drain(withHilbrasPolicies(modelStreaming([
+      { type: "text-delta", id: "t1", delta: "hi" },
+    ]), { onError, onStreamEnd }));
+
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining("without a finish part") }),
+    );
+    expect(onStreamEnd).toHaveBeenCalledWith({
+      completed: false,
+      aborted: false,
+      usage: undefined,
+    });
+  });
+
+  it("reports a consumer cancellation as an aborted stream", async () => {
+    const onStreamEnd = vi.fn();
+    const model = withHilbrasPolicies(modelStreaming([
+      { type: "text-delta", id: "t1", delta: "hi" },
+      { type: "text-delta", id: "t1", delta: "there" },
+    ]), { onStreamEnd });
+    const result = await model.doStream({ prompt: [] });
+    const reader = result.stream.getReader();
+    await reader.read();
+    await reader.cancel();
+
+    expect(onStreamEnd).toHaveBeenCalledWith({
+      completed: false,
+      aborted: true,
+      usage: undefined,
+    });
+  });
 });

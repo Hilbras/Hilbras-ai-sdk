@@ -26,5 +26,7 @@ describe("console security headers", () => {
     )?.value;
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("base-uri 'self'");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("frame-src 'none'");
   });
 });

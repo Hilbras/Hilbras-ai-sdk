@@ -8,6 +8,7 @@
 import { createSSEResponse } from "../../utils/sse-writer.js";
 import type { Tool } from "../../types/tools.js";
 import {
+  assertRouteAuthorization,
   createFrameworkClientPool,
   errorResponse,
   isRequestPhaseError,
@@ -64,10 +65,17 @@ export interface ChatResponse {
  * export const { POST } = createChatHandler({
  *   provider: "openai",
  *   model: "gpt-4o",
+ *   // Required: this route spends the operator's provider credential.
+ *   onRequest({ request }) {
+ *     if (request.headers.get("authorization") !== `Bearer ${process.env.CHAT_TOKEN}`) {
+ *       throw new RequestValidationError("Unauthorized", undefined, 401);
+ *     }
+ *   },
  * });
  * ```
  */
 export function createChatHandler(options: ChatHandlerOptions) {
+  assertRouteAuthorization(options, "createChatHandler");
   const pool = createFrameworkClientPool({
     provider: options.provider,
     model: options.model,
@@ -175,6 +183,7 @@ export interface CompletionHandlerOptions extends FrameworkHandlerBaseOptions {}
  * Create a non-streaming completion endpoint for Next.js.
  */
 export function createCompletionHandler(options: CompletionHandlerOptions) {
+  assertRouteAuthorization(options, "createCompletionHandler");
   const pool = createFrameworkClientPool({
     provider: options.provider,
     model: options.model,

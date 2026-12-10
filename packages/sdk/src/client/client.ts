@@ -617,10 +617,18 @@ export class HilbrasClient implements AsyncDisposable {
   /** Get fallback candidates for a failed request */
   private _getFallbacks(excludeModels: string[], requirements: { task?: string; needsVision?: boolean; needsTools?: boolean; needsReasoning?: boolean; needsStructuredOutput?: boolean; maxCost?: number; budget?: "low" | "medium" | "high"; excludeModels?: string[]; preferredProvider?: string }): Array<{ provider: string; model: string }> {
     const results = this._router.evaluate(requirements as TaskRequirement, false);
-    return results
-      .filter((r) => !excludeModels.includes(r.model))
-      .slice(0, 3)
-      .map((r) => ({ provider: r.provider, model: r.model }));
+    const candidates: Array<{ provider: string; model: string }> = [];
+    for (const result of results) {
+      if (excludeModels.includes(result.model)) continue;
+      // A fallback must be a model its provider actually declares, matching
+      // the primary path's ModelNotFoundError allowlist. Without this filter
+      // the router's global catalog can select an undeclared model.
+      const config = this._registry.get(result.provider);
+      if (!config || !config.models.some((model) => model.id === result.model)) continue;
+      candidates.push({ provider: result.provider, model: result.model });
+      if (candidates.length === 3) break;
+    }
+    return candidates;
   }
 
   // ─── Cost Tracking ──────────────────────────────────────────────────────
@@ -806,6 +814,13 @@ export class HilbrasClient implements AsyncDisposable {
     const providerConfig = this._registry.getOrThrow(providerName);
     const model = providerConfig.models.find((m) => m.id === modelId);
     if (!model) throw new ModelNotFoundError(modelId, providerName, providerConfig.models.map((m) => m.id));
+
+    // Tool admission must run on every entry point. complete() and streamText()
+    // already do this; stream() previously forwarded a denied schema to the
+    // provider (audit finding F-5).
+    if (params.tools) {
+      this._assertToolsAllowed(params.tools.map((tool) => tool.function.name));
+    }
 
     this._emit({ type: "routing.resolved", requestId, timestamp: performance.now(), provider: providerName, model: modelId, score, reasons });
 
@@ -1229,6 +1244,9 @@ export class HilbrasClient implements AsyncDisposable {
 
       // Accumulate tool call arguments across incremental deltas (keyed by index)
       const pendingToolCalls = new Map<number, { id: string; name: string; arguments: string }>();
+      // An adapter may emit more than one done chunk for the same tool call.
+      // Execute at most once per id so a duplicate cannot repeat a side effect.
+      const finalizedToolCallIds = new Set<string>();
 
       for await (const chunk of this.stream({
         ...params,
@@ -1254,6 +1272,11 @@ export class HilbrasClient implements AsyncDisposable {
 
           // Only finalize when done=true, or if done field is absent (backwards compat: treat as complete)
           if (chunk.done === true || chunk.done === undefined) {
+            if (finalizedToolCallIds.has(pending.id)) {
+              pendingToolCalls.delete(idx);
+              continue;
+            }
+            finalizedToolCallIds.add(pending.id);
             let parsedArgs: Record<string, unknown>;
             let argumentError: string | undefined;
             try {

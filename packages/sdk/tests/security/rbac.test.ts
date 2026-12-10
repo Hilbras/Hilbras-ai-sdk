@@ -29,8 +29,16 @@ describe("checkPermission", () => {
   });
 
   it("allows matching provider", () => {
-    const result = checkPermission(viewerRole, "openai", "gpt-4o");
+    // Token count is required because this role declares a token ceiling; the
+    // strict evaluator must not skip a declared limit (audit lead N-9).
+    const result = checkPermission(viewerRole, "openai", "gpt-4o", 2048);
     expect(result.allowed).toBe(true);
+  });
+
+  it("denies when a declared token limit has no token count", () => {
+    const result = checkPermission(viewerRole, "openai", "gpt-4o");
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toContain("token count");
   });
 
   it("denies non-matching provider", () => {

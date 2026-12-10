@@ -319,6 +319,15 @@ function embeddedIPv4FromIPv6(groups: number[]): string | null {
     return `${(a >> 8) & 0xff}.${a & 0xff}.${(b >> 8) & 0xff}.${b & 0xff}`;
   }
 
+  // ISATAP (RFC 5214): the interface identifier is 0:5efe and the IPv4 address
+  // occupies the low 32 bits, under any site prefix (for example
+  // 2001:db8::5efe:a9fe:a9fe). A host with an ISATAP interface routes the
+  // address over IPv4, so the embedded address must be checked like the other
+  // translation prefixes (audit lead N-5).
+  if (groups[4] === 0x0000 && groups[5] === 0x5efe) {
+    return `${(groups[6] >> 8) & 0xff}.${groups[6] & 0xff}.${(groups[7] >> 8) & 0xff}.${groups[7] & 0xff}`;
+  }
+
   // IPv4-compatible (deprecated but still parsed by some stacks): ::a.b.c.d,
   // excluding :: and ::1 which are handled as special cases above.
   if (high.every((group) => group === 0) && groups[5] === 0) {

@@ -8,6 +8,7 @@
 import { createSSEResponse } from "../../utils/sse-writer.js";
 import type { Tool } from "../../types/tools.js";
 import {
+  assertRouteAuthorization,
   createFrameworkClientPool,
   errorResponse,
   isRequestPhaseError,
@@ -44,6 +45,7 @@ export interface ActionOptions extends FrameworkHandlerBaseOptions {
  * ```
  */
 export function createChatAction(options: ActionOptions) {
+  assertRouteAuthorization(options, "createChatAction");
   const pool = createFrameworkClientPool({
     provider: options.provider,
     model: options.model,
@@ -131,6 +133,7 @@ export function createChatAction(options: ActionOptions) {
  * Create a non-streaming completion action for Remix.
  */
 export function createCompletionAction(options: ActionOptions) {
+  assertRouteAuthorization(options, "createCompletionAction");
   const pool = createFrameworkClientPool({
     provider: options.provider,
     model: options.model,

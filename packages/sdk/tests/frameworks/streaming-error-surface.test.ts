@@ -44,7 +44,7 @@ describe("streaming provider failure through the route", () => {
     );
     const onError = vi.fn();
 
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o", onError });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o", onError });
     const res = await POST(chatRequest({ messages: [{ role: "user", content: "hi" }] }));
 
     // The headers were already sent, so the status cannot change.

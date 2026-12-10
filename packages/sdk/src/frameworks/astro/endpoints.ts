@@ -8,6 +8,7 @@
 import { createSSEResponse } from "../../utils/sse-writer.js";
 import type { Tool } from "../../types/tools.js";
 import {
+  assertRouteAuthorization,
   createFrameworkClientPool,
   errorResponse,
   isRequestPhaseError,
@@ -44,6 +45,7 @@ export interface EndpointOptions extends FrameworkHandlerBaseOptions {
  * ```
  */
 export function createChatEndpoint(options: EndpointOptions) {
+  assertRouteAuthorization(options, "createChatEndpoint");
   const pool = createFrameworkClientPool({
     provider: options.provider,
     model: options.model,
@@ -131,6 +133,7 @@ export function createChatEndpoint(options: EndpointOptions) {
  * Create a non-streaming completion endpoint for Astro.
  */
 export function createCompletionEndpoint(options: EndpointOptions) {
+  assertRouteAuthorization(options, "createCompletionEndpoint");
   const pool = createFrameworkClientPool({
     provider: options.provider,
     model: options.model,

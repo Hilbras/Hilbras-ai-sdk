@@ -3,6 +3,7 @@ import {
   type HilbrasClientConfig,
 } from "../../../client/client.js";
 import type { Message } from "../../../types/messages.js";
+import { assertRouteAuthorization } from "../../shared/handler-core.js";
 import {
   createNextResponseShim,
   type NextRequestLike,
@@ -13,9 +14,33 @@ const NextResponse = createNextResponseShim();
 export type ChatMessage = Message;
 
 const ROLES = new Set(["system", "user", "assistant", "tool"]);
+const MAX_BODY_BYTES = 1 << 20;
+const MAX_MESSAGES = 200;
+
+/**
+ * Read a bounded JSON body. Next's real Request exposes `text()`; the minimal
+ * request shim exposes `json()` only, so both paths are supported.
+ */
+async function readBoundedBody(request: NextRequestLike): Promise<Record<string, unknown>> {
+  const maybeText = (request as unknown as { text?: () => Promise<string> }).text;
+  let body: unknown;
+  if (typeof maybeText === "function") {
+    const raw = await maybeText.call(request);
+    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
+      throw new Error(`Request body exceeds the ${MAX_BODY_BYTES} byte limit`);
+    }
+    body = JSON.parse(raw);
+  } else {
+    body = await request.json();
+  }
+  return typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
+}
 
 function parseMessages(value: unknown): ChatMessage[] {
   if (!Array.isArray(value)) throw new Error("Request body must include a messages array");
+  if (value.length > MAX_MESSAGES) {
+    throw new Error(`messages must not exceed ${MAX_MESSAGES} entries`);
+  }
   return value.map((message) => {
     if (typeof message !== "object" || message === null) {
       throw new Error("Each message must be an object");
@@ -63,7 +88,14 @@ export interface StreamChatOptions {
   systemPrompt?: string;
   /** Custom error handler */
   onError?: (error: Error) => Response | Promise<Response>;
-  /** Called before streaming starts */
+  /**
+   * Request-aware authentication hook. Unlike `onRequest`, this receives the
+   * Request so it can read Authorization or cookies.
+   */
+  authorize?: (request: NextRequestLike, messages: ChatMessage[]) => void | Promise<void>;
+  /** Explicit opt-in when authentication happens outside this helper. */
+  allowUnauthenticated?: boolean;
+  /** Called before streaming starts (message-only compatibility hook). */
   onRequest?: (messages: ChatMessage[]) => void | Promise<void>;
   /** Called after streaming completes */
   onComplete?: (messages: ChatMessage[], usage: { inputTokens: number; outputTokens: number }) => void | Promise<void>;
@@ -71,15 +103,16 @@ export interface StreamChatOptions {
 
 /** Create a streaming chat API route for Next.js App Router. */
 export function createStreamHandler(options: StreamChatOptions) {
-  const { config, client: existingClient, provider, model, systemPrompt, apiKey, onError, onRequest, onComplete } = options;
+  assertRouteAuthorization(options, "createStreamHandler");
+  const { config, client: existingClient, provider, model, systemPrompt, apiKey, onError, onRequest, onComplete, authorize } = options;
   const route = createRouteClient({ config, client: existingClient, apiKey, provider, model });
 
   async function POST(request: NextRequestLike) {
     try {
-      const body = await request.json() as unknown;
-      const record = typeof body === "object" && body !== null ? body as Record<string, unknown> : {};
+      const record = await readBoundedBody(request);
       const messages = parseMessages(record.messages);
 
+      await authorize?.(request, messages);
       await onRequest?.(messages);
 
       const apiMessages: ChatMessage[] = [];
@@ -147,20 +180,28 @@ export interface StreamCompletionOptions {
   apiKey?: string;
   systemPrompt?: string;
   onError?: (error: Error) => Response | Promise<Response>;
+  /** Request-aware authentication hook (the completion variant had none). */
+  authorize?: (request: NextRequestLike, prompt: string) => void | Promise<void>;
+  /** Explicit opt-in when authentication happens outside this helper. */
+  allowUnauthenticated?: boolean;
 }
 
 /** Create a streaming text-completion API route. */
 export function createStreamCompletionHandler(options: StreamCompletionOptions) {
-  const { config, client: existingClient, provider, model, systemPrompt, apiKey, onError } = options;
+  assertRouteAuthorization(options, "createStreamCompletionHandler");
+  const { config, client: existingClient, provider, model, systemPrompt, apiKey, onError, authorize } = options;
   const route = createRouteClient({ config, client: existingClient, apiKey, provider, model });
 
   async function POST(request: NextRequestLike) {
     try {
-      const body = await request.json() as unknown;
-      const record = typeof body === "object" && body !== null ? body as Record<string, unknown> : {};
+      const record = await readBoundedBody(request);
       if (typeof record.prompt !== "string" || !record.prompt.trim()) {
         throw new Error("Request body must include a non-empty prompt");
       }
+      if (record.prompt.length > MAX_BODY_BYTES) {
+        throw new Error("Prompt is too large");
+      }
+      await authorize?.(request, record.prompt);
       const apiMessages: ChatMessage[] = [];
       if (systemPrompt) apiMessages.push({ role: "system", content: systemPrompt });
       apiMessages.push({ role: "user", content: record.prompt });

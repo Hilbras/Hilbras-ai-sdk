@@ -19,7 +19,7 @@ Status: M0–M7 built; release and hosting are configured but not executed.
 - [x] `attw --pack --profile esm-only`
 - [x] Bundle budgets: root ≤120 KB, node entry ≤20 KB, dist ≤1600 KB
 - [x] SDK tarball packs `dist/` (405 files, ~334 KB)
-- [ ] First npm publish (needs `NPM_TOKEN`; provenance is configured)
+- [ ] First npm publish (register this repository + `release.yml` as a trusted publisher; OIDC and provenance are configured)
 
 ## 3. Security
 
@@ -58,8 +58,9 @@ Status: M0–M7 built; release and hosting are configured but not executed.
 - [ ] `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`
 - [ ] `HILBRAS_MASTER_KEY` (32 bytes, base64), stored in the platform secret manager
 - [ ] `OPENAI_API_KEY` and any additional provider keys
-- [ ] `TURNSTILE_SECRET_KEY` (optional)
-- [ ] `NPM_TOKEN` + `id-token: write` on the release workflow
+- [ ] `TURNSTILE_SECRET_KEY` (required in production unless signup captcha is terminated at the edge and `HILBRAS_DISABLE_TURNSTILE=true` is set)
+- [ ] `HILBRAS_DEFAULT_MONTHLY_BUDGET_USD` if new workspaces should start with a plan cap
+- [ ] `id-token: write` on the release workflow and npm trusted publishing registered (no `NPM_TOKEN`)
 - [ ] Migrations run with `drizzle-kit migrate` before promotion
 - [ ] DNS for `hilbras.dev` and `console.hilbras.dev`
 

@@ -562,6 +562,8 @@ import { useChat } from "@hilbras/sdk/qwik";
 import { createChatHandler } from "@hilbras/sdk/nextjs";
 import { createChatEndpoint } from "@hilbras/sdk/astro";
 import { createChatAction } from "@hilbras/sdk/remix";
+// Route helpers throw at construction unless they receive an `onRequest`
+// authorization hook or an explicit `allowUnauthenticated: true`.
 import { HilbrasChatService } from "@hilbras/sdk/angular";
 import { ToolLoopAgent } from "@hilbras/sdk/agent";
 import { evaluate } from "@hilbras/sdk/eval";

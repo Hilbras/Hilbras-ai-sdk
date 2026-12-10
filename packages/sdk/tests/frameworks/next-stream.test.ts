@@ -92,6 +92,7 @@ function clientWith(chunks: unknown[]) {
 describe("createStreamHandler — validation", () => {
   it("rejects a body with no messages array", async () => {
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: clientWith([]),
       provider: "openai",
       model: "gpt-4o",
@@ -105,6 +106,7 @@ describe("createStreamHandler — validation", () => {
 
   it("rejects a message with an unknown role", async () => {
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: clientWith([]),
       provider: "openai",
       model: "gpt-4o",
@@ -117,6 +119,7 @@ describe("createStreamHandler — validation", () => {
 
   it("rejects a non-object message", async () => {
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: clientWith([]),
       provider: "openai",
       model: "gpt-4o",
@@ -129,6 +132,7 @@ describe("createStreamHandler — validation", () => {
 
   it("rejects a message whose content is a number", async () => {
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: clientWith([]),
       provider: "openai",
       model: "gpt-4o",
@@ -142,7 +146,7 @@ describe("createStreamHandler — validation", () => {
   it("accepts the four documented roles", async () => {
     for (const role of ["system", "user", "assistant", "tool"]) {
       const stream = clientWith([{ type: "text", text: "ok" }]);
-      const { POST } = createStreamHandler({ client: stream, provider: "openai", model: "gpt-4o" });
+      const { POST } = createStreamHandler({ allowUnauthenticated: true, client: stream, provider: "openai", model: "gpt-4o" });
       const res = asResponse(await POST(makeRequest({ messages: [{ role, content: "x" }] })));
       expect(res.status).toBe(200);
     }
@@ -150,7 +154,7 @@ describe("createStreamHandler — validation", () => {
 
   it("accepts array content for a multimodal message", async () => {
     const stream = clientWith([{ type: "text", text: "ok" }]);
-    const { POST } = createStreamHandler({ client: stream, provider: "openai", model: "gpt-4o" });
+    const { POST } = createStreamHandler({ allowUnauthenticated: true, client: stream, provider: "openai", model: "gpt-4o" });
 
     const res = asResponse(
       await POST(
@@ -165,6 +169,7 @@ describe("createStreamHandler — validation", () => {
 
   it("routes a thrown onError response verbatim", async () => {
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: clientWith([]),
       provider: "openai",
       model: "gpt-4o",
@@ -186,7 +191,7 @@ describe("createStreamHandler — NDJSON protocol", () => {
       { type: "usage", inputTokens: 10, outputTokens: 5 },
       { type: "finish", reason: "stop" },
     ]);
-    const { POST } = createStreamHandler({ client: stream, provider: "openai", model: "gpt-4o" });
+    const { POST } = createStreamHandler({ allowUnauthenticated: true, client: stream, provider: "openai", model: "gpt-4o" });
 
     const res = asResponse(await POST(makeRequest({ messages: [{ role: "user", content: "hi" }] })));
     const parts = parseNdjson(await drain(res));
@@ -202,7 +207,7 @@ describe("createStreamHandler — NDJSON protocol", () => {
       { type: "usage", inputTokens: 3, outputTokens: 0 },
       { type: "text", text: "x" },
     ]);
-    const { POST } = createStreamHandler({ client: stream, provider: "openai", model: "gpt-4o" });
+    const { POST } = createStreamHandler({ allowUnauthenticated: true, client: stream, provider: "openai", model: "gpt-4o" });
 
     const res = await POST(makeRequest({ messages: [{ role: "user", content: "hi" }] }));
     const parts = parseNdjson(await drain(res));
@@ -216,7 +221,7 @@ describe("createStreamHandler — NDJSON protocol", () => {
       { type: "usage", inputTokens: 9, outputTokens: 9 },
       { type: "text", text: "x" },
     ]);
-    const { POST } = createStreamHandler({ client: stream, provider: "openai", model: "gpt-4o" });
+    const { POST } = createStreamHandler({ allowUnauthenticated: true, client: stream, provider: "openai", model: "gpt-4o" });
 
     const res = await POST(makeRequest({ messages: [{ role: "user", content: "hi" }] }));
 
@@ -230,7 +235,7 @@ describe("createStreamHandler — NDJSON protocol", () => {
       { type: "reasoning", text: "thinking" },
       { type: "text", text: "answer" },
     ]);
-    const { POST } = createStreamHandler({ client: stream, provider: "openai", model: "gpt-4o" });
+    const { POST } = createStreamHandler({ allowUnauthenticated: true, client: stream, provider: "openai", model: "gpt-4o" });
 
     const res = await POST(makeRequest({ messages: [{ role: "user", content: "hi" }] }));
     const parts = parseNdjson(await drain(res));
@@ -247,6 +252,7 @@ describe("createStreamHandler — NDJSON protocol", () => {
       },
     } as any;
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: stream,
       provider: "openai",
       model: "gpt-4o",
@@ -267,7 +273,7 @@ describe("createStreamHandler — NDJSON protocol", () => {
         yield { type: "text", text: "ok" };
       },
     } as any;
-    const { POST } = createStreamHandler({ client: stream, provider: "openai", model: "gpt-4o" });
+    const { POST } = createStreamHandler({ allowUnauthenticated: true, client: stream, provider: "openai", model: "gpt-4o" });
 
     const controller = new AbortController();
     await drain(await POST(makeRequest({ messages: [{ role: "user", content: "hi" }] }, controller.signal)));
@@ -283,7 +289,7 @@ describe("createStreamHandler — NDJSON protocol", () => {
         yield { type: "text", text: "ok" };
       },
     } as any;
-    const { POST } = createStreamHandler({ client: stream, provider: "OpenAI", model: "gpt-4o" });
+    const { POST } = createStreamHandler({ allowUnauthenticated: true, client: stream, provider: "OpenAI", model: "gpt-4o" });
 
     await drain(await POST(makeRequest({ messages: [{ role: "user", content: "hi" }] })));
 
@@ -339,6 +345,7 @@ describe("createStreamHandler — hooks", () => {
       { type: "text", text: "ok" },
     ]);
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: stream,
       provider: "openai",
       model: "gpt-4o",
@@ -355,6 +362,7 @@ describe("createStreamHandler — hooks", () => {
   it("calls onComplete even when the provider sent no usage", async () => {
     let called = 0;
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: clientWith([{ type: "text", text: "ok" }]),
       provider: "openai",
       model: "gpt-4o",
@@ -377,7 +385,7 @@ describe("createStreamHandler — failure path", () => {
         throw new Error("upstream died");
       },
     } as any;
-    const { POST } = createStreamHandler({ client: stream, provider: "openai", model: "gpt-4o" });
+    const { POST } = createStreamHandler({ allowUnauthenticated: true, client: stream, provider: "openai", model: "gpt-4o" });
 
     const res = await POST(makeRequest({ messages: [{ role: "user", content: "hi" }] }));
     const parts = parseNdjson(await drain(res));
@@ -395,6 +403,7 @@ describe("createStreamHandler — failure path", () => {
       },
     } as any;
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: stream,
       provider: "openai",
       model: "gpt-4o",
@@ -417,6 +426,7 @@ describe("createStreamHandler — failure path", () => {
       },
     } as any;
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: stream,
       provider: "openai",
       model: "gpt-4o",
@@ -436,6 +446,7 @@ describe("createStreamHandler — failure path", () => {
     // unhandled rejection that silently truncates the stream.
     const stream = clientWith([{ type: "text", text: "ok" }]);
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: stream,
       provider: "openai",
       model: "gpt-4o",
@@ -455,6 +466,7 @@ describe("createStreamHandler — failure path", () => {
     const seen: string[] = [];
     const stream = clientWith([{ type: "text", text: "ok" }]);
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: stream,
       provider: "openai",
       model: "gpt-4o",
@@ -480,6 +492,7 @@ describe("createStreamHandler — failure path", () => {
       },
     } as any;
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: stream,
       provider: "openai",
       model: "gpt-4o",
@@ -503,6 +516,7 @@ describe("createStreamCompletionHandler", () => {
       { type: "text", text: " there" },
     ]);
     const { POST } = createStreamCompletionHandler({
+      allowUnauthenticated: true,
       client: stream,
       provider: "openai",
       model: "gpt-4o",
@@ -516,6 +530,7 @@ describe("createStreamCompletionHandler", () => {
 
   it("rejects a missing prompt", async () => {
     const { POST } = createStreamCompletionHandler({
+      allowUnauthenticated: true,
       client: clientWith([]),
       provider: "openai",
       model: "gpt-4o",
@@ -528,6 +543,7 @@ describe("createStreamCompletionHandler", () => {
 
   it("rejects a whitespace-only prompt", async () => {
     const { POST } = createStreamCompletionHandler({
+      allowUnauthenticated: true,
       client: clientWith([]),
       provider: "openai",
       model: "gpt-4o",
@@ -547,6 +563,7 @@ describe("createStreamCompletionHandler", () => {
       },
     } as any;
     const { POST } = createStreamCompletionHandler({
+      allowUnauthenticated: true,
       client: stream,
       provider: "openai",
       model: "gpt-4o",
@@ -566,6 +583,7 @@ describe("createStreamCompletionHandler", () => {
       },
     } as any;
     const { POST } = createStreamCompletionHandler({
+      allowUnauthenticated: true,
       client: stream,
       provider: "openai",
       model: "gpt-4o",
@@ -579,6 +597,7 @@ describe("createStreamCompletionHandler", () => {
   it("routes a validation failure through onError", async () => {
     const seen: string[] = [];
     const { POST } = createStreamCompletionHandler({
+      allowUnauthenticated: true,
       client: clientWith([]),
       provider: "openai",
       model: "gpt-4o",
@@ -603,6 +622,7 @@ describe("createStreamHandler — client construction", () => {
     fetchMock.mockImplementation(async () => sse(["data: {}"]));
 
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       apiKey: "test-key",
@@ -625,6 +645,7 @@ describe("createStreamHandler — client construction", () => {
       },
     } as any;
     const { POST } = createStreamHandler({
+      allowUnauthenticated: true,
       client: stream,
       provider: "my-custom-provider",
       model: "my-model",

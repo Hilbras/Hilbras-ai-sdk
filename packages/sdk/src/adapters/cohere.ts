@@ -13,7 +13,7 @@ import type { Transport } from "../transport/transport.js";
 import type { ProviderConfig } from "../types/providers.js";
 import type { Message } from "../types/messages.js";
 import { extractText } from "../types/messages.js";
-import { splitSseFrames } from "../utils/sse.js";
+import { MAX_SSE_FRAME_BYTES, splitSseFrames, type SseScanState } from "../utils/sse.js";
 import type { Tool } from "../types/tools.js";
 import type { StreamChunk } from "../types/streams.js";
 import type { AIProvider, AdapterConfig } from "../types/adapter.js";
@@ -138,14 +138,21 @@ export class CohereAdapter implements AIProvider {
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
+    let scanState: SseScanState | undefined;
 
     try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const decoded = splitSseFrames(buffer, decoder.decode(value, { stream: true }));
+        const decoded = splitSseFrames(
+          buffer,
+          decoder.decode(value, { stream: true }),
+          MAX_SSE_FRAME_BYTES,
+          scanState,
+        );
         buffer = decoded.buffer;
+        scanState = decoded.state;
 
         for (const frame of decoded.frames) {
           const eventType = frame.event;

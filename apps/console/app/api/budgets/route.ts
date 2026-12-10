@@ -1,8 +1,8 @@
 import { SetBudgetRequest } from "@hilbras/protocol";
 import { NextResponse } from "next/server";
-import { getBudget, setBudget } from "@/budgets/service";
+import { ensureBudget, setBudget } from "@/budgets/service";
 import { toWireBudget } from "@/budgets/wire";
-import { currentUser, problem } from "@/http";
+import { crossOriginRejection, currentUser, problem } from "@/http";
 import { workspaceFor } from "@/workspaces";
 
 export async function GET(request: Request) {
@@ -10,11 +10,14 @@ export async function GET(request: Request) {
   if (!user) return problem(401, "unauthorized", "Authentication required");
 
   const workspace = await workspaceFor(user);
-  const budget = await getBudget(workspace.id);
+  const budget = await ensureBudget(workspace.id);
   return NextResponse.json({ budget: budget ? toWireBudget(budget) : null });
 }
 
 export async function POST(request: Request) {
+  const crossOrigin = crossOriginRejection(request);
+  if (crossOrigin) return crossOrigin;
+
   const user = await currentUser(request);
   if (!user) return problem(401, "unauthorized", "Authentication required");
 

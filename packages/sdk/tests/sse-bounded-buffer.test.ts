@@ -17,6 +17,7 @@ import {
   SseFrameTooLargeError,
   splitSseFrames,
   parseSSEStream,
+  type SseScanState,
 } from "../src/utils/sse.js";
 
 /** Stream `bytes` of `data: AAAA...` with no frame terminator. */
@@ -98,6 +99,39 @@ describe("SSE parser bounded buffer (DoS regression)", () => {
     expect(() => splitSseFrames("", "data: " + "B".repeat(2 * 1024 * 1024))).toThrow(
       SseFrameTooLargeError,
     );
+  });
+
+  it("does not rescan an unterminated frame on every chunk", () => {
+    // Pre-fix this was Theta(n^2) (and 1 MiB took tens of minutes with
+    // one-byte chunks). With the threaded scan state the work is linear.
+    const size = 256 * 1024;
+    let buffer = "";
+    let state: SseScanState | undefined;
+    const started = performance.now();
+    for (let i = 0; i < size; i += 1) {
+      const decoded = splitSseFrames(buffer, "A", MAX_SSE_FRAME_BYTES, state);
+      buffer = decoded.buffer;
+      state = decoded.state;
+    }
+    const elapsed = performance.now() - started;
+
+    expect(buffer).toHaveLength(size);
+    expect(state?.length).toBe(size);
+    expect(elapsed).toBeLessThan(3_000);
+  }, 15_000);
+
+  it("parses frames that straddle the boundary while threading state", () => {
+    let buffer = "";
+    let state: SseScanState | undefined;
+    const blocks: string[] = [];
+    for (const chunk of ["data: hel", "lo\r", "\n", "\r\n", "data: wor", "ld\n\n"]) {
+      const decoded = splitSseFrames(buffer, chunk, MAX_SSE_FRAME_BYTES, state);
+      buffer = decoded.buffer;
+      state = decoded.state;
+      for (const frame of decoded.frames) blocks.push(frame.data);
+    }
+    expect(blocks).toEqual(["hello", "world"]);
+    expect(buffer).toBe("");
   });
 
   it("scales linearly rather than re-splitting the retained buffer", async () => {

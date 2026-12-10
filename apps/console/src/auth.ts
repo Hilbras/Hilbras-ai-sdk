@@ -15,6 +15,17 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      // The development fallbacks below are not safe in production. Fail
+      // closed at request time (not module load) so `next build` without
+      // deployment secrets still succeeds while a misconfigured runtime
+      // rejects every auth operation.
+      if (process.env.NODE_ENV === "production") {
+        if (!process.env.BETTER_AUTH_SECRET || !process.env.BETTER_AUTH_URL) {
+          throw new APIError("INTERNAL_SERVER_ERROR", {
+            message: "Authentication is not configured",
+          });
+        }
+      }
       if (ctx.path !== "/sign-up/email") return;
       const body = ctx.body as { turnstileToken?: string } | undefined;
       if (!(await verifyTurnstile(body?.turnstileToken))) {

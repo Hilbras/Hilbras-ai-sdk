@@ -65,6 +65,18 @@ describe("Enhanced SSRF Validation", () => {
       expect(result.ok).toBe(false);
     });
 
+    it("blocks ISATAP-embedded IPv4 addresses", () => {
+      for (const address of [
+        "2001:db8::5efe:a9fe:a9fe", // 169.254.169.254 under a site prefix
+        "2001:db8:1:2:0:5efe:a9fe:a9fe",
+        "::5efe:c0a8:1", // 192.168.0.1
+      ]) {
+        expect(validateResolvedAddress(address).ok, address).toBe(false);
+      }
+      // A public embedded address stays allowed.
+      expect(validateResolvedAddress("2001:db8::5efe:0808:0808").ok).toBe(true);
+    });
+
     it("blocks IPv6 link-local", () => {
       const result = validateResolvedAddress("fe80::1");
       expect(result.ok).toBe(false);

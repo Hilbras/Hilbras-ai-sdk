@@ -160,10 +160,18 @@ describe("resolveRequestFromContext", () => {
     expect(resolved).toEqual({ provider: "openai", model: "gpt-4o", tokenCount: 128, toolName: undefined });
   });
 
-  it("lets an explicit provider in the body win over the URL", () => {
+  it("keeps the URL-derived provider over an explicit body provider", () => {
     const resolved = resolveRequestFromContext(
       ctx("https://api.openai.com/v1/chat/completions", { provider: "custom", model: "m" }),
       () => "openai",
+    );
+    expect(resolved?.provider).toBe("openai");
+  });
+
+  it("falls back to the body provider when the URL resolver finds none", () => {
+    const resolved = resolveRequestFromContext(
+      ctx("https://gateway.test/v1/chat/completions", { provider: "custom", model: "m" }),
+      () => null,
     );
     expect(resolved?.provider).toBe("custom");
   });

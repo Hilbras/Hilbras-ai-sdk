@@ -15,6 +15,13 @@
       "when": 1796508295893,
       "tag": "0001_curly_stepford_cuckoos",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796898503909,
+      "tag": "0002_hard_lady_bullseye",
+      "breakpoints": true
     }
   ]
 }

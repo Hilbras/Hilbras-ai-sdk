@@ -219,6 +219,7 @@ describe("onError hook", () => {
     fetchMock.mockImplementation(async () => new Response("upstream exploded", { status: 400 }));
     const seen: Array<{ phase: string; message: string }> = [];
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       onError: (error, ctx) => {
@@ -238,6 +239,7 @@ describe("onError hook", () => {
   it("classifies a validation failure as the request phase", async () => {
     const seen: string[] = [];
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       onError: (_error, ctx) => {
@@ -273,6 +275,7 @@ describe("onError hook", () => {
   it("does not fire on a successful request", async () => {
     let calls = 0;
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       onError: () => {
@@ -291,6 +294,7 @@ describe("onError hook", () => {
 describe("trustClientFields", () => {
   it("ignores body.model when false", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: false,
@@ -304,6 +308,7 @@ describe("trustClientFields", () => {
 
   it("ignores body.tools when false", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: false,
@@ -317,6 +322,7 @@ describe("trustClientFields", () => {
 
   it("keeps using the factory's own tools when false", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: false,
@@ -337,6 +343,7 @@ describe("trustClientFields", () => {
 
   it("ignores body.maxTokens when false", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: false,
@@ -351,6 +358,7 @@ describe("trustClientFields", () => {
 
   it("ignores body.temperature when false, leaving the adapter's own default", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: false,
@@ -365,7 +373,7 @@ describe("trustClientFields", () => {
   });
 
   it("v4 default: the configured model wins unless trustClientFields is true", async () => {
-    const handler = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const handler = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
 
     // v4.0.0 flips the secure default: an untrusted client body cannot
     // override the configured model any more.
@@ -375,6 +383,7 @@ describe("trustClientFields", () => {
 
     // Explicit opt-in preserves the legacy behaviour.
     const permissive = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: true,
@@ -386,6 +395,7 @@ describe("trustClientFields", () => {
 
   it("applies to the completion handler's body.model", async () => {
     const handler = createCompletionHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: false,
@@ -399,11 +409,13 @@ describe("trustClientFields", () => {
 
   it("applies to the Astro and Remix chat adapters", async () => {
     const endpoint = createChatEndpoint({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: false,
     });
     const action = createChatAction({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: false,
@@ -423,6 +435,7 @@ describe("trustClientFields", () => {
 describe("bounded request limits", () => {
   it("rejects a body over maxBodyBytes with 413", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       limits: { maxBodyBytes: 200 },
@@ -439,6 +452,7 @@ describe("bounded request limits", () => {
 
   it("rejects an oversized body on the content-length hint alone, before reading it", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       limits: { maxBodyBytes: 200 },
@@ -459,6 +473,7 @@ describe("bounded request limits", () => {
 
   it("ignores a content-length that understates the body", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       limits: { maxBodyBytes: 200 },
@@ -479,6 +494,7 @@ describe("bounded request limits", () => {
     // "é" is 2 bytes. A 100-char body is 200 bytes, so a 150-byte limit must
     // reject it even though `.length` is only 100.
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       limits: { maxBodyBytes: 150 },
@@ -492,6 +508,7 @@ describe("bounded request limits", () => {
 
   it("accepts a body at exactly maxBodyBytes", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       limits: { maxBodyBytes: 4096 },
@@ -505,6 +522,7 @@ describe("bounded request limits", () => {
 
   it("honours a lowered limit on the completion handler", async () => {
     const handler = createCompletionHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       limits: { maxBodyBytes: 20 },
@@ -518,6 +536,7 @@ describe("bounded request limits", () => {
 
   it("rejects more messages than maxMessages allows", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       limits: { maxMessages: 2 },
@@ -541,6 +560,7 @@ describe("bounded request limits", () => {
 
   it("rejects more tools than maxTools allows", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: true,
@@ -558,6 +578,7 @@ describe("bounded request limits", () => {
 
   it("clamps body.maxSteps to maxStepsClamp", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: true,
@@ -585,6 +606,7 @@ describe("bounded request limits", () => {
 
   it("clamps the factory's own maxSteps too, not just the caller's", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       maxSteps: 500,
@@ -610,6 +632,7 @@ describe("bounded request limits", () => {
 
   it("clamps body.maxTokens to maxTokensClamp", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: true,
@@ -624,6 +647,7 @@ describe("bounded request limits", () => {
 
   it("clamps temperature into the configured range", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: true,
@@ -641,6 +665,7 @@ describe("bounded request limits", () => {
 
   it("leaves a value inside the clamp range untouched", async () => {
     const handler = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: true,
@@ -656,11 +681,13 @@ describe("bounded request limits", () => {
 
   it("applies limits to the Astro and Remix adapters", async () => {
     const endpoint = createChatEndpoint({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       limits: { maxBodyBytes: 60 },
     });
     const action = createChatAction({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       limits: { maxMessages: 1 },
@@ -683,7 +710,7 @@ describe("bounded request limits", () => {
   });
 
   it("defaults are generous enough that an ordinary request is unaffected", async () => {
-    const handler = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const handler = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
 
     const res = await handler.POST(
       post({
@@ -701,7 +728,7 @@ describe("bounded request limits", () => {
 
 describe("compatibility", () => {
   it("still rejects a missing prompt with 400", async () => {
-    const handler = createCompletionHandler({ provider: "openai", model: "gpt-4o" });
+    const handler = createCompletionHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await handler.POST(post({}));
     expect(res.status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -709,21 +736,21 @@ describe("compatibility", () => {
   });
 
   it("still rejects malformed JSON with 400", async () => {
-    const handler = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const handler = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await handler.POST(post("{not json"));
     expect(res.status).toBe(400);
     await handler.dispose();
   });
 
   it("still rejects an empty body with 400", async () => {
-    const handler = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const handler = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await handler.POST(post("   "));
     expect(res.status).toBe(400);
     await handler.dispose();
   });
 
   it("still resolves the canonical provider name for a lowercase id", async () => {
-    const handler = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const handler = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await handler.POST(post({ ...userMessage, stream: false }));
     expect(res.status).toBe(200);
     expect((await res.json()).choices[0].message.content).toBe("hello from provider");
@@ -731,7 +758,7 @@ describe("compatibility", () => {
   });
 
   it("still honours the factory model on the Astro adapter, which never read body.model", async () => {
-    const endpoint = createChatEndpoint({ provider: "openai", model: "gpt-4o" });
+    const endpoint = createChatEndpoint({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     // `gpt-4o-mini` is a real catalog model, so had the adapter honoured
     // `body.model` (as Next.js does) the payload would carry it.
     const res = await endpoint.POST({ request: post({ ...userMessage, model: "gpt-4o-mini", stream: false }) });

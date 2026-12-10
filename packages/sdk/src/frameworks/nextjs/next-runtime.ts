@@ -35,6 +35,10 @@ export interface HilbrasNextRequest {
 
 /** The subset of `NextResponse` the helpers produce. */
 export interface HilbrasNextResponse {
+  /** HTTP status. Present on a real `NextResponse` and on the Web `Response` fallback. */
+  readonly status: number;
+  /** Response headers. */
+  readonly headers: Headers;
   json(body: unknown, init?: { status?: number; headers?: Record<string, string> }): HilbrasNextResponse;
   next(init?: unknown): HilbrasNextResponse;
 }

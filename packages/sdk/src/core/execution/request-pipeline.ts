@@ -259,6 +259,13 @@ export class RequestPipeline {
           const fallbacks = input.fallbackCandidates(attemptedModels);
           for (const fallback of fallbacks) {
             if (attemptedModels.includes(fallback.model)) continue;
+            // Fail closed on a candidate the configured budget cannot price,
+            // matching the primary request's assertBudgetPricing contract.
+            try {
+              this.assertBudgetPricing(fallback);
+            } catch {
+              continue;
+            }
             const fallbackCost = input.estimateFallbackCost(fallback);
             if (prepared.context.policy.maxFallbackCost !== null && fallbackCost > prepared.context.policy.maxFallbackCost) continue;
             attemptedModels.push(fallback.model);
@@ -455,7 +462,21 @@ export class RequestPipeline {
           const callerAborted = input.callerSignal?.aborted === true;
           const internalTimeout = prepared.signal?.aborted === true;
           if (callerAborted || firstChunkEmitted || internalTimeout) {
-            releaseMainBudget();
+            if (firstChunkEmitted && reservationActive) {
+              // The provider was invoked and at least one chunk was delivered.
+              // A cancellation cannot be assumed to be free, so settle at the
+              // pre-flight estimate instead of refunding the reservation
+              // (audit lead N-6). A pre-dispatch failure still releases.
+              this.ports.budget.settle(input.requestId, input.estimatedCost, {
+                provider: input.provider,
+                model: input.model,
+                phase: "execute",
+              });
+              reservationActive = false;
+              budgetReleased = true;
+            } else {
+              releaseMainBudget();
+            }
             const terminalError = error instanceof Error ? error : new Error(String(error));
             this.recordTerminalFailure(prepared, terminalError);
             this.ports.emit({
@@ -494,6 +515,13 @@ export class RequestPipeline {
               const fallbacks = input.fallbackCandidates(attemptedModels);
               for (const fallback of fallbacks) {
                 if (attemptedModels.includes(fallback.model)) continue;
+                // Fail closed on a candidate the configured budget cannot
+                // price, matching the primary request's guard.
+                try {
+                  this.assertBudgetPricing(fallback);
+                } catch {
+                  continue;
+                }
                 const fallbackCost = input.estimateFallbackCost(fallback);
                 if (prepared.context.policy.maxFallbackCost !== null && fallbackCost > prepared.context.policy.maxFallbackCost) continue;
                 attemptedModels.push(fallback.model);
@@ -846,6 +874,13 @@ export class RequestPipeline {
           const fallbacks = input.fallbackCandidates(attemptedModels);
           for (const fallback of fallbacks) {
             if (attemptedModels.includes(fallback.model)) continue;
+            // Fail closed on a candidate the configured budget cannot price,
+            // matching the primary request's assertBudgetPricing contract.
+            try {
+              this.assertBudgetPricing(fallback);
+            } catch {
+              continue;
+            }
             const fallbackCost = input.estimateFallbackCost(fallback);
             if (prepared.context.policy.maxFallbackCost !== null && fallbackCost > prepared.context.policy.maxFallbackCost) continue;
             attemptedModels.push(fallback.model);

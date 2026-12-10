@@ -9,7 +9,18 @@ export async function verifyTurnstile(
   options: TurnstileOptions = {},
 ): Promise<boolean> {
   const secret = options.secret ?? process.env.TURNSTILE_SECRET_KEY;
-  if (!secret) return true;
+  if (!secret) {
+    // Missing configuration disables the gate in development, but a
+    // production deployment must opt out explicitly rather than silently
+    // losing captcha protection (audit hardening).
+    if (
+      process.env.NODE_ENV === "production" &&
+      process.env.HILBRAS_DISABLE_TURNSTILE !== "true"
+    ) {
+      return false;
+    }
+    return true;
+  }
   if (!token) return false;
 
   const body = new URLSearchParams({ secret, response: token });

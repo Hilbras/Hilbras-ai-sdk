@@ -88,6 +88,17 @@ export const budgets = pgTable(
   (table) => [uniqueIndex("budgets_workspace_period_idx").on(table.workspaceId, table.period)],
 );
 
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    count: integer("count").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("rate_limits_window_idx").on(table.windowStart)],
+);
+
 export const providerCredentials = pgTable(
   "provider_credentials",
   {

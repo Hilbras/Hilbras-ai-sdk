@@ -30,4 +30,26 @@ describe("verifyTurnstile", () => {
       }),
     ).toBe(false);
   });
+
+  it("fails closed in production when no secret is configured", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "");
+    vi.stubEnv("HILBRAS_DISABLE_TURNSTILE", "");
+    try {
+      expect(await verifyTurnstile("token")).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("honours an explicit production opt-out", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "");
+    vi.stubEnv("HILBRAS_DISABLE_TURNSTILE", "true");
+    try {
+      expect(await verifyTurnstile("token")).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

@@ -19,5 +19,14 @@ export function safePathSegment(value: string, label = "identifier"): string {
       `${label} contains characters that are unsafe in a URL path`,
     );
   }
+  // `/` is legitimate inside a provider id (Fireworks uses path-like ids), but
+  // a leading slash or a `.`/`..` segment escapes the intended URL prefix:
+  // `../admin` normalizes to `/admin/...` on the same host (audit hardening).
+  if (value.startsWith("/")) {
+    throw new RequestValidationError(`${label} must not start with "/"`);
+  }
+  if (value.split("/").some((segment) => segment === "." || segment === "..")) {
+    throw new RequestValidationError(`${label} must not contain "." or ".." path segments`);
+  }
   return value;
 }

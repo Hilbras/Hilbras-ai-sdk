@@ -34,13 +34,13 @@ describe("createServerClient", () => {
 
 describe("createChatHandler", () => {
   it("creates handler with POST method", () => {
-    const handler = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const handler = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     expect(handler.POST).toBeDefined();
     expect(typeof handler.POST).toBe("function");
   });
 
   it("POST returns streaming Response", async () => {
-    const handler = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const handler = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const req = new Request("http://localhost/api/chat", {
       method: "POST",
       body: JSON.stringify({
@@ -55,12 +55,12 @@ describe("createChatHandler", () => {
 
 describe("createCompletionHandler", () => {
   it("creates handler with POST method", () => {
-    const handler = createCompletionHandler({ provider: "openai", model: "gpt-4o" });
+    const handler = createCompletionHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     expect(handler.POST).toBeDefined();
   });
 
   it("POST returns JSON response", async () => {
-    const handler = createCompletionHandler({ provider: "openai", model: "gpt-4o" });
+    const handler = createCompletionHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const req = new Request("http://localhost/api/completion", {
       method: "POST",
       body: JSON.stringify({ prompt: "Hello" }),

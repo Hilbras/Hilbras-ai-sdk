@@ -2,7 +2,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { apiKeys } from "@/db/schema";
-import { currentUser, problem } from "@/http";
+import { crossOriginRejection, currentUser, problem } from "@/http";
 import { toWireApiKey } from "@/keys/wire";
 import { workspaceFor } from "@/workspaces";
 
@@ -12,6 +12,9 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const crossOrigin = crossOriginRejection(request);
+  if (crossOrigin) return crossOrigin;
+
   const user = await currentUser(request);
   if (!user) return problem(401, "unauthorized", "Authentication required");
 

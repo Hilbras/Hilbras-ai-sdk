@@ -69,6 +69,13 @@ export interface FrameworkHandlerBaseOptions {
    */
   onRequest?: (context: FrameworkRequestContext) => void | Promise<void>;
   /**
+   * Explicit opt-in for a route whose authentication happens outside this
+   * helper (for example a middleware.ts or a gateway). Without `onRequest` and
+   * without this flag the factory throws, so copying the documented example
+   * cannot silently produce an unauthenticated operator-funded endpoint.
+   */
+  allowUnauthenticated?: boolean;
+  /**
    * Called for every request that fails, including one rejected by `onRequest`.
    * This is where the server-side log belongs: `errorResponse` deliberately
    * withholds detail from the response body, so without this hook a provider
@@ -143,6 +150,23 @@ export const DEFAULT_HANDLER_LIMITS: Readonly<FrameworkHandlerLimits> = Object.f
 });
 
 /** Resolve a provider spelling to its canonical catalog id. */
+/**
+ * Fail closed at factory creation when a route has no authentication decision.
+ *
+ * The factories spend an operator-funded provider credential, so a public route
+ * must either pass `onRequest` (or the stream helper's `authorize`) or state
+ * explicitly that authentication happens elsewhere.
+ */
+export function assertRouteAuthorization(
+  options: { onRequest?: unknown; authorize?: unknown; allowUnauthenticated?: boolean },
+  factory: string,
+): void {
+  if (options.onRequest || options.authorize || options.allowUnauthenticated === true) return;
+  throw new ConfigurationError(
+    `${factory} requires an authentication hook; pass onRequest/authorize, or allowUnauthenticated: true if the route is protected elsewhere`,
+  );
+}
+
 export function resolveCatalogProviderId(provider: string): string {
   return (
     listProviders().find((id) => id.toLowerCase() === provider.toLowerCase()) ?? provider

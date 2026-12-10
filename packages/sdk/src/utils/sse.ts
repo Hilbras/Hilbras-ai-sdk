@@ -60,31 +60,28 @@ export async function* parseSSEStream(
   const reader = stream.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let scanState: SseScanState | undefined;
 
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
 
-      buffer += decoder.decode(value, { stream: true });
+      // CRLF, LF and CR-only boundaries are all recognised. The scan state
+      // keeps an unterminated frame from being rescanned or flattened on
+      // every chunk (quadratic work; audit finding F-4).
+      const decoded = takeFrames(
+        buffer,
+        decoder.decode(value, { stream: true }),
+        maxFrameBytes,
+        scanState,
+      );
+      buffer = decoded.buffer;
+      scanState = decoded.state;
 
-      // Scan incrementally for frame boundaries instead of re-splitting the
-      // whole retained buffer on every chunk (which cost O(n^2) over a
-      // response). CRLF, LF and CR-only boundaries are all recognised.
-      let start = 0;
-      for (;;) {
-        const sep = findFrameSeparator(buffer, start);
-        if (sep === -1) break;
-        const block = buffer.slice(start, sep.start);
-        start = sep.end;
-        if (!block.trim()) continue;
+      for (const block of decoded.blocks) {
         const event = parseSSEBlock(block);
         if (event) yield event;
-      }
-
-      buffer = start === 0 ? buffer : buffer.slice(start);
-      if (buffer.length > maxFrameBytes) {
-        throw new SseFrameTooLargeError(buffer.length, maxFrameBytes);
       }
     }
 
@@ -191,35 +188,91 @@ export class SseFrameTooLargeError extends Error {
  *
  * Scanning is incremental: only the region after the last emitted frame is
  * examined, so feeding N bytes of well-framed events costs O(N) rather than
- * re-splitting the retained buffer for every chunk. Unterminated data is
- * bounded by {@link MAX_SSE_FRAME_BYTES} and fails closed beyond it.
+ * re-splitting the retained buffer for every chunk. The search restarts three
+ * characters before the end of the retained buffer (the longest separator is
+ * four characters), so an unterminated frame is not rescanned from the start
+ * on every chunk. Unterminated data is bounded by {@link MAX_SSE_FRAME_BYTES}
+ * and fails closed beyond it.
  */
-export function splitSseFrames(
+/** Scan state carried across chunks so retained data is never rescanned. */
+export interface SseScanState {
+  /** Last up-to-three characters of the retained buffer. */
+  tail: string;
+  /** Length of the retained buffer. */
+  length: number;
+}
+
+/**
+ * Split complete frames out of the retained buffer plus a new chunk.
+ *
+ * Fast path: a separator can only be new when it touches the newly appended
+ * chunk or the three-character boundary (the longest separator is four
+ * characters). Searching only `tail = previousTail + chunk` avoids scanning
+ * or flattening an unterminated frame on every read.
+ */
+function takeFrames(
   buffer: string,
   chunk: string,
-  maxFrameBytes: number = MAX_SSE_FRAME_BYTES,
-): { buffer: string; frames: SseFrame[] } {
+  maxFrameBytes: number,
+  prior?: SseScanState,
+): { buffer: string; blocks: string[]; state: SseScanState } {
   const combined = buffer + chunk;
-  const frames: SseFrame[] = [];
+  const total = combined.length;
+  const previousTail = prior?.tail ?? (buffer.length > 3 ? buffer.slice(buffer.length - 3) : buffer);
+  const tail = previousTail + chunk;
 
-  // Walk separators forwards with indexOf instead of split(), which would
-  // allocate a substring for every part of the retained buffer on each chunk.
+  if (findFrameSeparator(tail, 0) === -1) {
+    if (total > maxFrameBytes) {
+      throw new SseFrameTooLargeError(total, maxFrameBytes);
+    }
+    return {
+      buffer: combined,
+      blocks: [],
+      state: { tail: tail.length > 3 ? tail.slice(tail.length - 3) : tail, length: total },
+    };
+  }
+
+  const blocks: string[] = [];
+  let search = Math.max(0, (prior?.length ?? buffer.length) - 3);
   let start = 0;
   for (;;) {
-    const sep = findFrameSeparator(combined, start);
+    const sep = findFrameSeparator(combined, search);
     if (sep === -1) break;
-    const part = combined.slice(start, sep.start);
+    const block = combined.slice(start, sep.start);
     start = sep.end;
-    if (!part.trim()) continue;
-    frames.push(splitFrame(part));
+    search = sep.end;
+    if (!block.trim()) continue;
+    blocks.push(block);
   }
 
   const rest = start === 0 ? combined : combined.slice(start);
   if (rest.length > maxFrameBytes) {
     throw new SseFrameTooLargeError(rest.length, maxFrameBytes);
   }
+  return {
+    buffer: rest,
+    blocks,
+    state: { tail: rest.length > 3 ? rest.slice(rest.length - 3) : rest, length: rest.length },
+  };
+}
 
-  return { buffer: rest, frames };
+/**
+ * Adapter-facing frame splitter. Pass the returned `state` back on the next
+ * call (with the returned `buffer`) so an unterminated frame is scanned and
+ * flattened at most once per chunk.
+ */
+export function splitSseFrames(
+  buffer: string,
+  chunk: string,
+  maxFrameBytes: number = MAX_SSE_FRAME_BYTES,
+  prior?: SseScanState,
+): { buffer: string; frames: SseFrame[]; state: SseScanState } {
+  const scanned = takeFrames(buffer, chunk, maxFrameBytes, prior);
+  return {
+    buffer: scanned.buffer,
+    frames: scanned.blocks.map(splitFrame),
+    state: scanned.state,
+  };
 }
 
 /**

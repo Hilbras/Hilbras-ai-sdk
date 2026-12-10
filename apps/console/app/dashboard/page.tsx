@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
-import { getBudget } from "@/budgets/service";
+import { ensureBudget } from "@/budgets/service";
 import { listCredentials } from "@/credentials/service";
 import { listApiKeys } from "@/keys/service";
 import { listUsage } from "@/usage/service";
@@ -17,7 +17,7 @@ export default async function Dashboard() {
 
   const workspace = await workspaceFor(session.user);
   const [budget, usage, keys, credentials] = await Promise.all([
-    getBudget(workspace.id),
+    ensureBudget(workspace.id),
     listUsage(workspace.id, 10),
     listApiKeys(workspace.id),
     listCredentials(workspace.id),

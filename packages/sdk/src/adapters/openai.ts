@@ -28,7 +28,7 @@ import type {
 import { readJsonCapped, readTextCapped } from "../utils/http.js";
 import { ProviderRequestError } from "../errors/index.js";
 import { ReasoningNormalizer } from "../reasoning/normalizer.js";
-import { splitSseFrames } from "../utils/sse.js";
+import { MAX_SSE_FRAME_BYTES, splitSseFrames, type SseScanState } from "../utils/sse.js";
 import { TextToolCallParser } from "./text-tool-call-parser.js";
 import { messageToDict } from "../types/messages.js";
 import { assertExtraFieldAllowed } from "./extra.js";
@@ -191,14 +191,21 @@ export class OpenAIAdapter implements AIProvider {
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
+    let scanState: SseScanState | undefined;
 
     try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const decoded = splitSseFrames(buffer, decoder.decode(value, { stream: true }));
+        const decoded = splitSseFrames(
+          buffer,
+          decoder.decode(value, { stream: true }),
+          MAX_SSE_FRAME_BYTES,
+          scanState,
+        );
         buffer = decoded.buffer;
+        scanState = decoded.state;
 
         for (const frame of decoded.frames) {
           const rawData = frame.data.trim();

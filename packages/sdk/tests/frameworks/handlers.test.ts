@@ -58,7 +58,7 @@ const userMessage = { messages: [{ role: "user", content: "hi" }] };
 
 describe("createChatHandler", () => {
   it("serves a request for the documented lowercase provider id", async () => {
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST(chatRequest({ ...userMessage, stream: false }));
     const body = await res.json();
     expect(res.status).toBe(200);
@@ -66,14 +66,14 @@ describe("createChatHandler", () => {
   });
 
   it("serves a request for the display-name spelling too", async () => {
-    const { POST } = createChatHandler({ provider: "OpenAI", model: "gpt-4o" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "OpenAI", model: "gpt-4o" });
     const res = await POST(chatRequest({ ...userMessage, stream: false }));
     expect(res.status).toBe(200);
     expect((await res.json()).choices[0].message.content).toBe("hello from provider");
   });
 
   it("returns a stream whose body has no error chunk", async () => {
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST(chatRequest(userMessage));
     expect(res.headers.get("content-type")).toContain("text/event-stream");
     const text = await res.text();
@@ -85,6 +85,7 @@ describe("createChatHandler", () => {
     // v4: trustClientFields defaults to false, so opt in explicitly to test
     // that a client-supplied (invalid) model is rejected by the provider.
     const { POST } = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai",
       model: "gpt-4o",
       trustClientFields: true,
@@ -96,33 +97,33 @@ describe("createChatHandler", () => {
   });
 
   it("reports an unknown provider as a real error status", async () => {
-    const { POST } = createChatHandler({ provider: "not-a-provider", model: "gpt-4o" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "not-a-provider", model: "gpt-4o" });
     const res = await POST(chatRequest({ ...userMessage, stream: false }));
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect((await res.json()).error).toContain("not-a-provider");
   });
 
   it("returns 400 for malformed JSON", async () => {
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST(chatRequest("{not json"));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("not valid JSON");
   });
 
   it("returns 400 for an empty body", async () => {
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST(chatRequest(""));
     expect(res.status).toBe(400);
   });
 
   it("returns 400 for a non-object body", async () => {
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST(chatRequest("[1,2,3]"));
     expect(res.status).toBe(400);
   });
 
   it("returns 400 when messages is missing", async () => {
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST(chatRequest({ stream: false }));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("messages");
@@ -130,6 +131,7 @@ describe("createChatHandler", () => {
 
   it("prepends the operator system prompt", async () => {
     const { POST } = createChatHandler({
+      allowUnauthenticated: true,
       provider: "openai", model: "gpt-4o", systemPrompt: "be terse",
     });
     await POST(chatRequest({ ...userMessage, stream: false }));
@@ -139,7 +141,7 @@ describe("createChatHandler", () => {
   });
 
   it("reuses one client across requests", async () => {
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     await POST(chatRequest({ ...userMessage, stream: false }));
     await POST(chatRequest({ ...userMessage, stream: false }));
     await POST(chatRequest({ ...userMessage, stream: false }));
@@ -156,7 +158,7 @@ describe("createChatHandler", () => {
       body: JSON.stringify({ ...userMessage, stream: false }),
       signal: controller.signal,
     });
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST(req);
     expect(res.status).toBe(200);
     const sentSignal = fetchMock.mock.calls[0][1]?.signal;
@@ -164,7 +166,7 @@ describe("createChatHandler", () => {
   });
 
   it("exposes dispose for the cached clients", async () => {
-    const handler = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const handler = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     await handler.POST(chatRequest({ ...userMessage, stream: false }));
     await expect(handler.dispose()).resolves.toBeUndefined();
   });
@@ -172,20 +174,20 @@ describe("createChatHandler", () => {
 
 describe("createCompletionHandler", () => {
   it("serves a request for the documented lowercase provider id", async () => {
-    const { POST } = createCompletionHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createCompletionHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST(chatRequest({ prompt: "hi" }, "https://app.test/api/complete"));
     expect(res.status).toBe(200);
     expect((await res.json()).choices[0].message.content).toBe("hello from provider");
   });
 
   it("uses the same model for registration and for the call", async () => {
-    const { POST } = createCompletionHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createCompletionHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST(chatRequest({ prompt: "hi", model: "gpt-4o" }, "https://app.test/api/complete"));
     expect(res.status).toBe(200);
   });
 
   it("returns 400 when prompt is missing instead of sending an empty completion", async () => {
-    const { POST } = createCompletionHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createCompletionHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST(chatRequest({}, "https://app.test/api/complete"));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("prompt");
@@ -195,26 +197,26 @@ describe("createCompletionHandler", () => {
 
 describe("astro endpoints", () => {
   it("serves a request for the documented lowercase provider id", async () => {
-    const { POST } = createChatEndpoint({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createChatEndpoint({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST({ request: chatRequest({ ...userMessage, stream: false }) });
     expect(res.status).toBe(200);
     expect((await res.json()).choices[0].message.content).toBe("hello from provider");
   });
 
   it("streams without an error chunk", async () => {
-    const { POST } = createChatEndpoint({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createChatEndpoint({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST({ request: chatRequest(userMessage) });
     expect(await res.text()).not.toContain('"type":"error"');
   });
 
   it("returns 400 for a missing prompt", async () => {
-    const { POST } = createCompletionEndpoint({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createCompletionEndpoint({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST({ request: chatRequest({}, "https://app.test/api/complete") });
     expect(res.status).toBe(400);
   });
 
   it("exposes dispose", async () => {
-    const endpoint = createChatEndpoint({ provider: "openai", model: "gpt-4o" });
+    const endpoint = createChatEndpoint({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     await endpoint.POST({ request: chatRequest({ ...userMessage, stream: false }) });
     await expect(endpoint.dispose()).resolves.toBeUndefined();
   });
@@ -222,26 +224,26 @@ describe("astro endpoints", () => {
 
 describe("remix actions", () => {
   it("serves a request for the documented lowercase provider id", async () => {
-    const action = createChatAction({ provider: "openai", model: "gpt-4o" });
+    const action = createChatAction({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await action({ request: chatRequest({ ...userMessage, stream: false }) });
     expect(res.status).toBe(200);
     expect((await res.json()).choices[0].message.content).toBe("hello from provider");
   });
 
   it("streams without an error chunk", async () => {
-    const action = createChatAction({ provider: "openai", model: "gpt-4o" });
+    const action = createChatAction({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await action({ request: chatRequest(userMessage) });
     expect(await res.text()).not.toContain('"type":"error"');
   });
 
   it("returns 400 for a missing prompt", async () => {
-    const action = createCompletionAction({ provider: "openai", model: "gpt-4o" });
+    const action = createCompletionAction({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await action({ request: chatRequest({}, "https://app.test/api/complete") });
     expect(res.status).toBe(400);
   });
 
   it("exposes dispose on the action itself", async () => {
-    const action = createChatAction({ provider: "openai", model: "gpt-4o" });
+    const action = createChatAction({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     expect(typeof action).toBe("function");
     await expect(action.dispose()).resolves.toBeUndefined();
   });
@@ -249,13 +251,13 @@ describe("remix actions", () => {
 
 describe("api key resolution", () => {
   it("prefers an explicit apiKey", async () => {
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o", apiKey: "sk-explicit" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o", apiKey: "sk-explicit" });
     await POST(chatRequest({ ...userMessage, stream: false }));
     expect(String(fetchMock.mock.calls[0][1]?.headers?.Authorization ?? "")).toContain("sk-explicit");
   });
 
   it("falls back to AI_API_KEY", async () => {
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     await POST(chatRequest({ ...userMessage, stream: false }));
     expect(String(fetchMock.mock.calls[0][1]?.headers?.Authorization ?? "")).toContain("sk-test-key");
   });
@@ -263,7 +265,7 @@ describe("api key resolution", () => {
   it("falls back to the provider's catalog envKey", async () => {
     delete process.env.AI_API_KEY;
     process.env.OPENAI_API_KEY = "sk-from-openai-env";
-    const { POST } = createChatHandler({ provider: "openai", model: "gpt-4o" });
+    const { POST } = createChatHandler({ allowUnauthenticated: true, provider: "openai", model: "gpt-4o" });
     const res = await POST(chatRequest({ ...userMessage, stream: false }));
     expect(res.status).toBe(200);
     expect(String(fetchMock.mock.calls[0][1]?.headers?.Authorization ?? "")).toContain("sk-from-openai-env");

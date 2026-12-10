@@ -278,7 +278,7 @@ export function validateRbacConfig(value: unknown, basePath = "rbac"): Authoriza
   if (defaultRole !== undefined) {
     if (typeof defaultRole !== "string" || defaultRole.length === 0) {
       add("RBAC_UNKNOWN_DEFAULT_ROLE", `${basePath}.defaultRole`, "defaultRole must be a non-empty string");
-    } else if (!(defaultRole in roles)) {
+    } else if (!Object.prototype.hasOwnProperty.call(roles, defaultRole)) {
       add(
         "RBAC_UNKNOWN_DEFAULT_ROLE",
         `${basePath}.defaultRole`,
@@ -321,7 +321,15 @@ export function resolveRequestFromContext(
   if (typeof body === "string") {
     try {
       const parsed = JSON.parse(body) as Record<string, unknown>;
-      if (typeof parsed.provider === "string" && parsed.provider.length > 0) {
+      // The URL is the authoritative provider identity. A body field is only a
+      // fallback for adapters that do not expose it in the URL; letting it
+      // override a resolvable URL lets a caller assert an allowed provider
+      // while the transport posts to a different one (audit lead N-11).
+      if (
+        provider.length === 0 &&
+        typeof parsed.provider === "string" &&
+        parsed.provider.length > 0
+      ) {
         provider = parsed.provider;
       }
       if (typeof parsed.model === "string") model = parsed.model;
@@ -476,7 +484,12 @@ export function evaluateRoleRequest(input: {
       });
       return deny(`policy for role "${roleName}" is invalid`, roleName);
     }
-    if (request.tokenCount !== undefined && request.tokenCount > role.maxTokensPerRequest) {
+    if (request.tokenCount === undefined) {
+      // A declared token ceiling whose subject is missing must not silently
+      // pass: strict mode denies, permissive mode reports and continues.
+      const unresolved = handleUnresolved("maxTokensPerRequest", "token count");
+      if (unresolved) return unresolved;
+    } else if (request.tokenCount > role.maxTokensPerRequest) {
       return deny(
         `Token count ${request.tokenCount} exceeds limit of ${role.maxTokensPerRequest} for role "${roleName}"`,
         roleName,
