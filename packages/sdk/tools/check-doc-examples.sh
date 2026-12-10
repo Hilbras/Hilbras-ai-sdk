@@ -24,7 +24,7 @@ cd "$PKG"
 # The documentation that actually ships: the published package README and the
 # site content. The old packages/sdk/docs/ tree was removed, so guard what
 # readers and the docs site actually contain.
-DOCS=("$PKG/README.md" "$ROOT/apps/web/src/content/docs/docs/quickstart.md" \
+DOCS=("$ROOT/README.md" "$PKG/README.md" "$ROOT/apps/web/src/content/docs/docs/quickstart.md" \
       "$ROOT/apps/web/src/content/docs/docs/guides/providers.md" \
       "$ROOT/apps/web/src/content/docs/docs/guides/migration.md")
 WORK="$(mktemp -d)"
