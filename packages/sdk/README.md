@@ -1,17 +1,13 @@
-<p align="center">
-  <img src="./brand/logo.svg" alt="@hilbras/sdk" width="96" height="96">
-</p>
+<h1 align="center">@hilbras/sdk</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-5.2.2-blue" alt="version">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license">
   <img src="https://img.shields.io/badge/node-%3E%3D22.13-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/types-strict-blueviolet" alt="types">
-  <img src="https://img.shields.io/badge/tests-2214%20passing-brightgreen" alt="tests">
+  <img src="https://img.shields.io/badge/tests-2267%20passing-brightgreen" alt="tests">
   <img src="https://img.shields.io/badge/runtime%20deps-zero-brightgreen" alt="zero deps">
 </p>
-
-<h1 align="center">@hilbras/sdk</h1>
 
 <p align="center">
   <strong>Provider-agnostic AI execution engine for TypeScript.</strong><br>
