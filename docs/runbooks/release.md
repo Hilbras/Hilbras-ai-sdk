@@ -2,12 +2,30 @@
 
 ## Flow
 
+Versioning is done locally and publishing is done by CI.
+
 1. Add a changeset with `pnpm changeset` and merge it with the change.
-2. `.github/workflows/release.yml` opens or updates the version PR
-   (`pnpm changeset version`, commit `chore: release`).
-3. Merging that PR runs `pnpm release` (`changeset publish`), which publishes the
-   bumped packages with provenance.
+2. When it is time to release, on a branch from `main`:
+
+   ```bash
+   git checkout -b release/x.y.z origin/main
+   pnpm changeset version      # bumps versions and CHANGELOG.md, deletes the changeset
+   # move the CHANGELOG intro block back above the new section
+   git commit -am "chore: release x.y.z"
+   ```
+
+   Open a PR and merge it once `verify`, `test (node 22)`, and `test (node 24)`
+   pass.
+3. The push to `main` runs `.github/workflows/release.yml`, which runs the gates
+   and then `pnpm release` (`tools/publish.mjs` → `changeset publish`) with OIDC
+   provenance. It also creates the GitHub release for the new tag.
 4. The registry can lag a publish; confirm with `npm view <package> version`.
+
+Why not the Changesets version PR: the `Hilbras` organization forbids GitHub
+Actions from creating or approving pull requests, and only an org admin can
+change that policy. `release.yml` therefore only publishes and tags; it never
+opens a PR. A push with no version bump is a no-op because `tools/publish.mjs`
+checks the registry first.
 
 The workflow runs `pnpm check`, `pnpm build`, and `pnpm test` before publishing.
 It is the last line of defence: a change that fails any gate is not published.

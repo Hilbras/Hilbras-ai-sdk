@@ -38,12 +38,15 @@ jobs:
       # npm >= 11.5.1 is required for OIDC trusted publishing. The package must
       # configure this repository + release.yml as a trusted publisher on npm.
       - run: npm install -g npm@latest
+      # `changesets/action` tries to open a "Version Packages" PR when pending
+      # changesets exist. The organization forbids Actions from creating pull
+      # requests, so versioning is done locally (see docs/runbooks/release.md)
+      # and this step only has to publish. `createGithubReleases` still tags the
+      # published version.
       - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1
         with:
           publish: pnpm release
-          version: pnpm changeset version
-          commit: "chore: release"
-          title: "chore: release"
+          createGithubReleases: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
