@@ -8,11 +8,12 @@ Routing, budgets, retries, circuit breaking, RBAC, and an SSRF guard — in a
 single request path, with zero runtime dependencies.
 
 [![npm](https://img.shields.io/npm/v/@hilbras/sdk?label=%40hilbras%2Fsdk)](https://www.npmjs.com/package/@hilbras/sdk)
-[![provenance](https://img.shields.io/badge/provenance-SLSA%20v1-blue)](https://registry.npmjs.org/-/npm/v1/attestations/@hilbras%2Fsdk@5.2.3)
+[![provenance](https://img.shields.io/badge/provenance-SLSA%20v1-blue)](https://www.npmjs.com/package/@hilbras/sdk)
+[![stars](https://img.shields.io/github/stars/Hilbras/Hilbras-ai-sdk?style=flat)](https://github.com/Hilbras/Hilbras-ai-sdk/stargazers)
 [![license](https://img.shields.io/badge/license-MIT-green)](packages/sdk/LICENSE)
 [![node](https://img.shields.io/badge/node-%E2%89%A522.13-brightgreen)](packages/sdk/package.json)
 [![runtime%20deps](https://img.shields.io/badge/runtime%20deps-0-brightgreen)](packages/sdk/package.json)
-[![tests](https://img.shields.io/badge/tests-2%2C267%20passing-brightgreen)](packages/sdk/tests)
+[![tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fsdk.hilbras.com%2Fbadges%2Ftests.json)](https://github.com/Hilbras/Hilbras-ai-sdk/actions/workflows/ci.yml)
 [![edge](https://img.shields.io/badge/root%20entry-edge--safe-blueviolet)](docs/adr/0005-edge-entries.md)
 
 </div>
@@ -157,15 +158,19 @@ Anything else — a proxy, a dedicated endpoint, a bespoke adapter — is a plai
 
 ## Measured, not asserted
 
-Numbers from CI on the current release:
+Numbers from CI on the current release. Budgets are enforced gates, not targets:
 
-| Metric | Value | Budget |
-|---|---|---|
-| Engine overhead (p50) | **0.05 ms** | 5 ms |
-| Root entry (gzip) | **107 KB** | 120 KB |
-| Node entry (gzip) | **12.5 KB** | 20 KB |
-| Runtime dependencies | **0** | 0 |
-| SDK tests | **2,267** | — |
+| Metric | Budget |
+|---|---|
+| Engine overhead (p50) | 5 ms |
+| Root entry (gzip) | 120 KB |
+| Node entry (gzip) | 20 KB |
+| Runtime dependencies | 0 |
+| SDK test count | live in the badge above |
+
+The live test count is the badge at the top of this file: it reads
+`/badges/tests.json` from the deployed site, which regenerates the number on
+every production build. Nothing to update after adding a test.
 
 ## Repository
 
@@ -183,7 +188,7 @@ A monorepo with two products and one contract:
 ```bash
 pnpm install
 pnpm build
-pnpm test                                   # 2,267 SDK tests + console and companion suites
+pnpm test                                   # SDK + console + companion suites
 pnpm check                                  # lint, typecheck, dependency boundaries, secret scan
 pnpm --filter @hilbras/sdk check:docs       # typechecks every documented example
 pnpm bench:overhead

@@ -89,7 +89,15 @@ const marquee = [...providers, ...providers];
           <span><Tick size={12} />Zero runtime deps</span>
           <span><Tick size={12} />Edge-safe root entry</span>
           <span><Tick size={12} />MIT licensed</span>
-          <span><Tick size={12} />{site.testCount.toLocaleString("en-US")} tests</span>
+          {/*
+            Both counts are null until they have been measured (a suite run and
+            an API call). An unverified "0 tests" is worse than no claim, so a
+            missing value renders nothing at all.
+          */}
+          {site.testCount !== null && (
+            <span><Tick size={12} />{site.testCount.toLocaleString("en-US")} tests</span>
+          )}
+          {site.stars !== null && <span><Tick size={12} />{site.stars.toLocaleString("en-US")} stars on GitHub</span>}
         </div>
 
         <div class="hero-window">
