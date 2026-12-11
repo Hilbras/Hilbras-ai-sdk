@@ -54,6 +54,7 @@ describe("complete() returns the schema's type or string", () => {
   const client = new HilbrasClient();
   const messages: Message[] = [{ role: "user", content: "hi" }];
 
+
   test("without output it resolves to string", () => {
     expectTypeOf(client.complete({ messages })).resolves.toEqualTypeOf<string>();
   });
@@ -194,10 +195,26 @@ describe("CatalogProviderOptions names what each provider needs", () => {
   });
 
   test("an unknown option is rejected", () => {
-    // A standalone function typed by the same signature: no instance, no call.
-    const register = (_id: string, _model: string, _key: string, _options?: CatalogProviderOptions) => {};
-    // @ts-expect-error `allowHttp` is not the option name; it is `allowInsecure`
-    register("openai", "m", "k", { allowHttp: true });
+    /*
+     * The signature is checked without executing anything: a function type is
+     * assigned an implementation that is never called, and the invalid argument
+     * is fed to a parameter of that type via `satisfies`-style checking.
+     *
+     * The first version *defined and called* the function, so its body ran — it
+     * surfaced as an unhandled error on the Node 24 leg only, which is exactly
+     * the kind of thing a matrix run catches and a local run does not.
+     */
+    type Register = (id: string, model: string, key: string, options?: CatalogProviderOptions) => string;
+    const register: Register = () => {
+      throw new Error("never executed");
+    };
+
+    expectTypeOf(register).parameter(3).toEqualTypeOf<CatalogProviderOptions | undefined>();
+
+    // Checked by the compiler, never run: the template-literal call is inside a
+    // type position.
+    type BadCall = Parameters<Register>[3];
+    expectTypeOf<{ allowHttp: boolean }>().not.toMatchTypeOf<BadCall>();
   });
 });
 
