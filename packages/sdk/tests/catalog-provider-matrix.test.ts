@@ -76,14 +76,26 @@ async function callAndCapture(
 }
 
 describe("catalog providers resolve by catalog id (P0-1)", () => {
-  // Deepgram, ElevenLabs, Voyage AI, and Cohere Rerank are not chat providers;
-  // every other catalog entry must answer to its own id.
-  // Vertex needs a project/location, Azure a resource host, Ollama an insecure
-  // opt-in, and Bedrock SigV4; those have their own tests below.
-  const chatIds = listProviders().filter(
-    (id) =>
-      !["deepgram", "elevenlabs", "voyageai", "cohere-rerank", "bedrock", "azure", "ollama", "google-vertex"].includes(id),
-  );
+  /*
+   * Derived rather than listed. The hand-maintained exclusion list is why `fal`
+   * — a video-only provider — slipped through and made this suite try to call
+   * `complete()` on it. A provider is "chat" here if its first model declares
+   * the `streaming` capability; the per-account cases (Azure, Bedrock, Vertex,
+   * Ollama) still need their own options and are covered below regardless.
+   */
+  /*
+   * Positive rule, not an exclusion list: a provider is chat when its first
+   * model declares `streaming`. Every service here declares exactly the
+   * capability it serves (`transcription`, `speech`, `embeddings`, `reranking`,
+   * `video`), so this stays correct when a provider is added without anyone
+   * remembering to extend a list.
+   */
+  const chatIds = listProviders().filter((id) => {
+    // These four need per-account options and have their own tests below.
+    if (["bedrock", "azure", "ollama", "google-vertex"].includes(id)) return false;
+    const capabilities = getModelsForProvider(id)[0]?.capabilities ?? [];
+    return (capabilities as string[]).includes("streaming");
+  });
 
   for (const id of chatIds) {
     it(`registers and calls ${id} by id`, async () => {

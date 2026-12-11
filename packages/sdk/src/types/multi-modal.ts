@@ -41,6 +41,41 @@ export interface ImageResult {
   usage?: { inputTokens: number; outputTokens: number; totalTokens: number };
 }
 
+// ─── Video Generation ───────────────────────────────────────────────────────
+
+/** Common aspect ratios; providers differ in which they accept. */
+export type VideoAspectRatio = "16:9" | "9:16" | "1:1" | "4:3" | "3:4";
+
+export interface VideoParams {
+  model: string;
+  prompt: string;
+  /** Requested clip length in seconds. Providers round or cap this. */
+  durationSeconds?: number;
+  aspectRatio?: VideoAspectRatio;
+  /** Seed for reproducible generation, where the provider supports it. */
+  seed?: number;
+  /** Total wait for the job, in milliseconds. Default: 10 minutes. */
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}
+
+export interface VideoResult {
+  /**
+   * Videos follow ImageResult: a URL when the provider hosts the artefact, raw
+   * bytes when it returns them inline. Neither is guaranteed.
+   */
+  url?: string;
+  bytes?: Uint8Array;
+  mimeType?: string;
+  /** Actual duration when the provider reports it, which can differ from the request. */
+  durationSeconds?: number;
+  width?: number;
+  height?: number;
+  fps?: number;
+  /** The provider's job id, so a caller can log or correlate it. */
+  jobId?: string;
+}
+
 // ─── Speech Synthesis ───────────────────────────────────────────────────────
 
 export type SpeechVoice = "alloy" | "ash" | "ballad" | "coral" | "echo" | "fable" | "nova" | "onyx" | "sage" | "shimmer";

@@ -104,6 +104,14 @@ they assemble, plus the ordinary stream chunks.
 
 `provider`, `model`, `query`, `documents`; optional `topN`.
 
+### `generateVideo(params)`
+
+`provider`, `model`, `prompt`; optional `durationSeconds`, `aspectRatio`,
+`seed`, `timeoutMs`. Asynchronous: the adapter submits a job and polls until the
+clip exists, so `timeoutMs` covers the whole job (default ten minutes). Resolves
+to `VideoResult` — a `url` or raw `bytes`, plus `durationSeconds`, `width`,
+`height`, `fps` and the provider's `jobId`.
+
 ## Cost and lifecycle
 
 - `costReport()` — totals, per-provider and per-phase splits, reserved amount,

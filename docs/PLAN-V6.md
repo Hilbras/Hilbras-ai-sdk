@@ -179,47 +179,33 @@ URL-or-bytes shape.
 `fal`, `replicate`, `black-forest-labs`. The rest are catalog entries where the API is a
 job-poll.
 
-**Status: not started — and deliberately deprioritised, because starting it found a
-worse bug.** Reading the upstream video models showed the shape is a job poll
-(`POST` → `status` → `get`), not the single request/response all five current
-multi-modal adapters use. Building it on `_runMultiModal` first required checking that
-wrapper — and it did not touch the budget at all:
+**Delivered (v5.3).** `generateVideo` with a fal adapter, built on a new
+`src/utils/job-poll.ts` primitive:
 
-```
-embed under sessionBudget: 10  ->  requestCount: 0, totalActual: 0
-```
+- `pollJob` owns the asynchronous lifecycle once: immediate first check, backoff from
+  1 s to a 15 s ceiling, a deadline covering the whole job, and cancellation.
+- `FalVideoAdapter` implements submit → status → result against
+  `queue.fal.run/<model>`, with the model's slash preserved (encoding it as `%2F`
+  404s) and the `video` envelope read from the upstream provider source.
+- Three failure modes are explicit: a terminal status becomes `JobFailedError` with the
+  provider's message, the deadline becomes `JobTimeoutError`, and **an unknown status is
+  neither** — the loop keeps polling, so a status fal adds later delays a call rather
+  than returning an empty result. A `COMPLETED` job with no URL is an error.
+- Reserves one clip before submitting, via the `clip` price unit added alongside
+  `image`/`second`/`character`.
 
-Every one of the five non-chat operations was invisible to the ledger. A budget
-could not price, refuse, or even count an `embed`; `allowUnpricedModels: false` was
-silently `true` for all of them. Two docs pages claimed the opposite, which is how the
-gap survived three releases.
+Taught the suite two things it had been getting away with: two hand-maintained adapter
+counts, and a chat-provider exclusion list that let a video-only provider be called with
+`complete()`. The list is now derived from the catalog's declared capabilities.
 
-**Fixed instead (v5.3, `tests/multimodal-budget.test.ts`):** `_runMultiModal` now
-reserves before the call, settles at the provider's reported tokens for `embed`/`rerank`,
-and releases on failure and on the unpriced-model path. Five regression tests, all of
-which would have passed trivially against the old code by asserting the return value
-rather than the ledger.
+**Root entry grew 109.0 → 111.0 KB gzip** against a 120 KB budget. The job-poll
+primitive and the adapter are reachable from the root; if the next addition pushes it
+over, the adapter should move behind `@hilbras/sdk/adapters/fal-video` like the others.
 
-**Per-unit pricing, closed in the same release.** The limitation above — a per-token
-table cannot express a per-image price — is now fixed rather than documented:
-
-- `ModelPrice` carries an optional `unit: { kind: "image" | "second" | "character"; price }`
-  alongside the token rates.
-- `estimateCost(..., unitAmount?)` multiplies by that price, and **falls back to one
-  unit** when the count is unknown, so an unmeasured transcription reserves something
-  rather than zero.
-- `priceUnitFor(provider, model)` reports the unit; `hasPricing` sees unit rows.
-- Rows added: `dall-e-3`, `gpt-image-1`, `tts-1`, `tts-1-hd`, `whisper-1`, `nova-2`,
-  `nova-2-medical`, `eleven_flash_v2_5`, `eleven_multilingual_v2`.
-
-Wiring it found a double-charge: `BudgetTracker.estimate` called `estimateCost` with no
-unit, got the one-unit floor back, and the caller added the real count on top — a
-3-image request reserved $0.16 instead of $0.12. The tracker now prices tokens only and
-the caller owns the unit count. Nine tests in `tests/pricing-units.test.ts` plus two
-end-to-end `generateImage` cases pin both behaviours.
-
-**Revised order:** the job-poll lifecycle is still a real adapter addition, so video
-becomes its own track. It is now unblocked — the pricing shape it needed exists.
+**Earlier note, kept for the record:** starting B2 is what found the multi-modal budget
+bug — `_runMultiModal` had to be read before building on it, and it turned out not to
+touch the ledger at all. That fix, and the per-unit pricing it needed, are recorded under
+A2 above.
 
 ### B3. Schema-library parity
 

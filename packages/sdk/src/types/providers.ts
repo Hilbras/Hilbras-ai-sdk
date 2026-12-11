@@ -23,7 +23,8 @@ export type AdapterName =
   | "cohere" | "perplexity" | "cerebras" | "deepinfra"
   | "bedrock" | "google-vertex" | "huggingface"
   | "deepgram" | "elevenlabs" | "voyageai" | "cohere-rerank"
-  | "openai-compatible";
+  | "openai-compatible"
+  | "fal-video";
 
 // Re-export the canonical ProviderConfig so existing imports work.
 export type { ProviderConfig } from "../config/provider-config.js";
