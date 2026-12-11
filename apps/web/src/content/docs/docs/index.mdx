@@ -1,19 +1,63 @@
 ---
 title: Hilbras documentation
-description: Install the SDK, connect a provider, and enforce routing and budgets.
+description: A zero-dependency TypeScript engine for 22 LLM providers — routing, budgets, retries, circuit breaking, RBAC and an SSRF guard in one execution path.
 ---
 
-Hilbras is a provider-agnostic AI engine. It adds routing, budgets, circuit
-breaking, RBAC, and request signing on top of the providers you already use.
+Hilbras is a provider-agnostic execution engine for LLM APIs. You keep calling
+`complete()` and `stream()`; the engine decides which provider serves the call,
+what it is allowed to cost, and what happens when it fails.
 
-## Start here
+It has **zero runtime dependencies**, and the root entry point has no static
+`node:` imports, so the same code runs on Node, Bun, Deno and edge runtimes.
 
-- [Quickstart](/docs/quickstart/) — install and make a first call.
-- [Providers](/docs/guides/providers/) — native adapters and the Vercel AI SDK bridge.
+## Install
 
-## Packages
+```bash
+npm install @hilbras/sdk
+```
 
-- `@hilbras/sdk` — engine, adapters, policies, edge-safe root.
-- `@hilbras/ai-bridge` — use Vercel AI SDK providers with the engine.
-- `@hilbras/ai-middleware` — Hilbras policies inside `ai`.
-- `@hilbras/protocol` — shared API schemas and OpenAPI.
+```ts
+import { HilbrasClient } from "@hilbras/sdk";
+
+const client = new HilbrasClient({ budget: { sessionBudget: 5 } });
+client.addProviderFromCatalog("openai", "gpt-6-astra", process.env.OPENAI_API_KEY!);
+
+const answer = await client.complete({
+  provider: "openai",
+  model: "gpt-6-astra",
+  messages: [{ role: "user", content: "Summarise this ticket in one line." }],
+});
+```
+
+## What the engine actually does
+
+| Concern | What it means in practice |
+|---|---|
+| **Provider registry** | 22 catalog providers, registered by id. The catalog supplies the endpoint, auth scheme, model ids, context windows and pricing. |
+| **Execution policy** | Retries with capped exponential backoff, per-request timeouts, and a per-provider circuit breaker. Five presets: `production`, `fast`, `cheap`, `maximum`, `balanced`. |
+| **Budgets** | A request reserves its worst-case cost *before* the provider is called. An unpriced model cannot run under a budget — it fails closed rather than running free. |
+| **Fallbacks** | A fallback runs only if the model is declared by its provider and priced by the tracker. |
+| **Security** | SSRF guard on by default (private ranges, cloud metadata, IPv4-embedded IPv6), RBAC with deny-by-default, tool allow/deny policy, PII redaction, an audit log. |
+| **Observability** | Typed stream chunks, cost reports, a structured logger, OpenTelemetry export, SLA monitoring. |
+
+## The pieces
+
+- **`@hilbras/sdk`** — the engine, adapters and policies. The root entry is edge-safe; Node-only helpers (`loadConfig`, file config sources, `node:crypto` signing) live in `@hilbras/sdk/node`.
+- **`@hilbras/ai-bridge`** — turns any Vercel AI SDK `LanguageModelV4` into an engine provider.
+- **`@hilbras/ai-middleware`** — the other direction: Hilbras policies inside `ai`'s `wrapLanguageModel`.
+- **`@hilbras/protocol`** — shared zod schemas and the OpenAPI document the console serves.
+
+## Where to go next
+
+- **[Quickstart](/docs/quickstart/)** — install, first completion, first stream.
+- **[Providers](/docs/guides/providers/)** — every adapter, its endpoint and auth, and the pro-account cases (Azure, Bedrock, Vertex, Ollama).
+- **[Core concepts](/docs/guides/concepts/)** — policies, budgets, routing and the stream chunk model.
+- **[Multi-modal](/docs/guides/multi-modal/)** — embeddings, images, speech, transcription, reranking.
+- **[Security](/docs/guides/security/)** — the SSRF guard, RBAC, tool policy and redaction.
+- **[Migration](/docs/guides/migration/)** — from the Vercel AI SDK, or from Hilbras 4.x.
+
+## Honest limits
+
+- Provider support is verified by **request shape, not live traffic**. The test matrix asserts the URL, headers and body each adapter builds; it does not prove a provider accepts them. No release has made a live call to every provider.
+- The catalog is generated data. A model id can lag a provider's own list, and a stale id fails at your first call rather than at registration.
+- Streaming fixtures exist for OpenAI and Anthropic only.

@@ -25,7 +25,11 @@ cd "$PKG"
 # site content. The old packages/sdk/docs/ tree was removed, so guard what
 # readers and the docs site actually contain.
 DOCS=("$ROOT/README.md" "$PKG/README.md" "$ROOT/apps/web/src/content/docs/docs/quickstart.md" \
+      "$ROOT/apps/web/src/content/docs/docs/api.md" \
       "$ROOT/apps/web/src/content/docs/docs/guides/providers.md" \
+      "$ROOT/apps/web/src/content/docs/docs/guides/concepts.md" \
+      "$ROOT/apps/web/src/content/docs/docs/guides/multi-modal.md" \
+      "$ROOT/apps/web/src/content/docs/docs/guides/security.md" \
       "$ROOT/apps/web/src/content/docs/docs/guides/migration.md")
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT INT TERM
