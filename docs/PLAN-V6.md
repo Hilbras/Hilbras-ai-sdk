@@ -1,0 +1,283 @@
+# Hilbras SDK — v6 plan
+
+Status: **draft, for review** (2026-12-11)
+Baseline: `@hilbras/sdk@5.2.3` — 202 source files, 34,849 LOC, 150 test files, 2,267 tests, 0 runtime deps
+
+This is a response to a measured comparison with the Vercel AI SDK (`projects.old/ai`,
+`ai@7.1.1`), not a wishlist. Each item names the gap it closes and the number that
+justifies it.
+
+## 1. Where we stand
+
+| | Hilbras 5.2.3 | Vercel AI SDK 7.1.1 |
+|---|---|---|
+| Source | 34.8k LOC, 202 files | 1.09M LOC, 4,116 files (core: 239k LOC) |
+| Packages | 8 | 89 (48 model providers) |
+| Tests | 2,267 | 1,215 test files + **146 type-level** |
+| Type-level tests | 1 | 146 |
+| Runtime deps | 0 | 3 (workspace) |
+| Providers | 22 | 48 (language, image, video, speech) |
+| Weekly downloads | 1,491 | 50,004,696 |
+| Modalities | chat, embed, image, speech, transcribe, rerank | + video, OCR, realtime |
+| Agent layer | `streamText` multi-step | `ToolLoopAgent`, steering, 12 harnesses, sandboxes, workflows |
+| Spend control | reservations, fail-closed | none |
+| SSRF on configured endpoint | yes, 661 LOC | download-path only |
+
+**Our four real advantages** — spend control, endpoint SSRF, RBAC/tool-policy/audit,
+zero-dependency edge-safe root — are designed and unit-tested, not proven. That
+distinction drives the first track below.
+
+## 2. Strategy
+
+We cannot win on breadth. 48 providers is not reachable, and 50M weekly downloads is
+a gravity effect that no amount of code buys. We win by being the SDK that **tells the
+truth about spend and safety**, and by making breadth cheap to acquire.
+
+Three tracks, in priority order:
+
+1. **Prove what we already claim** (weeks 1–3). Nothing else matters if the four
+   differentiators are unverified.
+2. **Close the breadth gap cheaply** (weeks 3–8). OpenAI-compatible providers are
+   configuration, not code.
+3. **Match the engineering discipline** (weeks 6–12). Type tests, packaging gates,
+   recorded fixtures — the things that keep a library from breaking its users.
+
+## 3. Track A — prove the claims
+
+### A1. Live provider conformance suite
+
+**Gap:** no release has made a live call to any provider. Every claim rests on mocked
+fetch. This is the single biggest credibility risk in the repository.
+
+**Work:**
+
+- `tests/live/` — one spec per provider, gated on `<PROVIDER>_API_KEY` being present,
+  skipped otherwise so the default suite stays hermetic.
+- Each spec makes the cheapest possible real call: `complete` with `maxTokens: 16`,
+  and for chat providers one `stream` asserting a `text` chunk arrives.
+- Nightly workflow with a `provider-live` label: runs only the specs whose keys exist,
+  reports a matrix (provider × call × pass) as the job summary.
+- Record every successful response into `tests/fixtures/<provider>/` so the hermetic
+  suite gains real fixtures instead of hand-written ones (see C4).
+
+**Acceptance:** a matrix in the README showing, per provider, `request shape only` or
+`live verified <date>`. No provider moves to "live" without a recorded fixture.
+
+**Cost:** ~$0.01/provider/run. 22 providers nightly is trivial.
+
+### A2. Spend-control proof
+
+**Gap:** "budgets fail closed" is our headline claim and has never been exercised
+against a real bill.
+
+**Work:**
+
+- An integration test that runs against a local fake provider which *reports usage*
+  and charges a fake price table, asserting: reservation is held before the call,
+  released on error, settled at measured usage, and that an unpriced model is refused.
+  (Partly exists — extend to the streaming and fallback paths.)
+- A nightly live test at `$0.01` cap that deliberately exceeds the budget and asserts
+  the second call is refused with zero provider calls made.
+
+**Acceptance:** a documented table of "what happens when the budget is exceeded" per
+path (complete, stream, fallback, structured, multi-modal).
+
+### A3. Console under real traffic
+
+**Gap:** the control plane is not deployed; its rate limiting, RBAC and budget rows are
+tested only locally.
+
+**Work:** deploy `apps/console` to Vercel (project exists in the runbook but not in
+Vercel), point it at a Neon branch, run a k6 script at 50 rps against `/v1/chat/completions`
+with a stub provider, and record p50/p95 plus the rate-limiter's behaviour.
+
+**Acceptance:** `/api/health` live, one published load-test result, and the SSRF guard
+exercised from a deployed context.
+
+## 4. Track B — close the breadth gap
+
+### B1. OpenAI-compatible providers as data, not code
+
+**Finding:** 7 upstream providers use the OpenAI `/chat/completions` protocol in their
+own source — `alibaba`, `baseten`, `gmicloud`, `moonshotai`, `scaledown`, `subquadratic`,
+`tencent`, `zai` (8 counting `open-responses`, which is a different protocol family).
+We already have a 431-line `GenericOpenAIAdapter` and a catalog that is JSON.
+
+`bytedance`, `liquid`, `minimax` and `quiverai` are **not** OpenAI-compatible — they
+need real adapters and are out of scope for this phase.
+
+**Work:**
+
+- Add catalog entries only — endpoint, auth scheme, env var, model list — for every
+  OpenAI-compatible provider. No new adapter code.
+- Extend `catalog-provider-matrix.test.ts` with one table-driven case per entry,
+  generated from the catalog so it cannot lag.
+- Add a `supportsOpenAIProtocol` flag to the catalog so the matrix test knows which
+  adapter to expect.
+
+**Acceptance:** 30 providers with 8 new ones added by data alone. Matrix test count
+grows automatically.
+
+### B2. Video as a modality
+
+**Gap:** upstream has 7 video providers (`fal`, `replicate`, `klingai`, `heygen`,
+`topaz`, `prodia`, `black-forest-labs` — verified by a `*-video-model-options.ts` file in
+each; `luma` is image-only). We have none, despite `ImageResult` already being a
+URL-or-bytes shape.
+
+**Work:** `generateVideo({ provider, model, prompt, duration, aspectRatio })` returning
+`VideoResult { url?, bytes?, mimeType, durationSeconds }`. Three adapters to start:
+`fal`, `replicate`, `black-forest-labs`. The rest are catalog entries where the API is a
+job-poll.
+
+**Acceptance:** same reservation/retry/settlement path as the other multi-modal calls,
+one live call in Track A.
+
+### B3. Schema-library parity
+
+**Gap:** we take zod and raw JSON Schema. Upstream accepts zod, valibot and typesafe-ai
+through one abstraction.
+
+**Finding:** our `SchemaValidator` is already `{ safeParse }` — the abstraction exists.
+The gap is documentation and a converter, not architecture.
+
+**Work:** `valibotSchema()` and a `standardSchema()` adapter that accepts anything
+implementing Standard Schema v1. Document all three. One type test proving `complete`
+infers `T` from each.
+
+**Acceptance:** three schema libraries, one `output:` option, no new dependency.
+
+## 5. Track C — engineering discipline
+
+### C1. Type-level tests (1 → 40+)
+
+**Gap:** upstream has 146 `*.test-d.ts` files; we have one. This is how a library
+promises its API will not silently change shape.
+
+**Work:** `expect-type` assertions (already available through Vitest's `expectTypeOf`,
+no new dependency) for:
+
+- `complete` returns `string` without `output`, and `T` with it (10 cases)
+- tool definitions infer their input/output types (8)
+- catalog ids are a literal union, and an unknown id is a type error (6)
+- `stream` chunk narrowing is exhaustive (6)
+- policy and budget options reject unknown keys (6)
+- adapter configs per provider (10)
+
+**Blocker found while writing this plan:** `vitest --typecheck` spawns bare `tsc`, and
+this repo installs TypeScript under the alias `typescript6`, which exposes only the
+`tsc6` binary. The typechecker therefore fails with `spawn tsc ENOENT`. Fix first:
+either add a `typescript` alias that provides `tsc`, or point Vitest at the binary via
+`typecheck.checker` / a wrapper script. One-line fix, but it must land before C1.
+
+**Acceptance:** `vitest --typecheck` in CI; 40+ assertions.
+
+### C2. Bundler and packaging tests
+
+**Gap:** upstream runs `bundler-tests` (esbuild, rollup, webpack, vite fixtures) and
+`load-time/check.mjs`. We run size and edge checks but never verify the package *works*
+after being bundled by a real bundler.
+
+**Work:** `tools/bundler-tests/` with four fixtures, each importing `@hilbras/sdk`,
+`@hilbras/sdk/node` and one adapter subpath, asserting the bundle builds and the entry
+runs under Node and under `wrangler dev`. Plus a load-time budget (< 50 ms).
+
+**Acceptance:** both pass in CI; a regression in subpath exports fails the build.
+
+### C3. Separate edge and node test projects
+
+**Gap:** upstream runs `vitest.edge.config.js` and `vitest.node.config.js` as distinct
+suites. We assert edge-safety by static analysis (`check:edge`) but never *run* the
+suite in an edge runtime.
+
+**Work:** split the Vitest projects; run the edge subset under `@edge-runtime/vm`.
+Anything that imports `node:` fails there, catching what the static check misses.
+
+**Acceptance:** the edge project passes and its failures name the offending import.
+
+### C4. Recorded fixtures instead of hand-written ones
+
+**Gap:** streaming fixtures exist for OpenAI and Anthropic, hand-written. Upstream has
+golden traces for many providers.
+
+**Work:** a `record` mode on the live suite (Track A) that writes real SSE bodies into
+`tests/fixtures/`, plus a `--check` mode that fails when an adapter's parsing output
+changes for an unchanged fixture. This is the same record/replay discipline as
+`tools/model-capabilities-docs --check`.
+
+**Acceptance:** every provider in the live matrix has at least one recorded stream;
+a parser change that alters output fails CI.
+
+### C5. Generated docs tables, verified
+
+**Gap:** I hand-wrote the 22-row provider table in the docs today by dumping JSON.
+Upstream *generates* its capability tables and verifies them in CI.
+
+**Work:** move the provider table, the API reference tables and the multi-modal support
+matrix into MDX partials generated from the catalog and the adapter registry;
+`check:docs` regenerates and diffs.
+
+**Acceptance:** editing a catalog entry without regenerating fails CI.
+
+## 6. Track D — the agent layer (deliberately last)
+
+**Gap:** upstream ships `ToolLoopAgent`, 12 harnesses (Claude Code, Codex, Cursor,
+OpenCode, …), sandboxes, MCP, workflows. We have a multi-step loop.
+
+**Recommendation: do not build a harness family.** That is a different product with a
+different maintenance burden, and it is where upstream's 50M downloads live. Instead:
+
+- Keep `streamText` as the supported agent primitive.
+- Add `@hilbras/mcp` as a thin bridge: MCP tool servers become Hilbras tools with the
+  same policy envelope. This is ~400 LOC and makes our tool policy apply to the MCP
+  ecosystem, which is the part we are actually good at.
+- Defer harnesses indefinitely. Revisit only if a user asks.
+
+**Acceptance:** an MCP server's tools run through the same allow/deny policy as native
+tools, with one live test against a public MCP server.
+
+## 7. Sequencing
+
+| Weeks | Track | Deliverable |
+|---|---|---|
+| 1 | A1 | Live suite for the 5 providers we can get keys for; README matrix published |
+| 2 | A2, C1 | Spend-control proof; 20 type tests |
+| 3 | A1, C2 | All 22 providers live or explicitly marked unverified; bundler tests |
+| 4–5 | B1 | 8 OpenAI-compatible providers by data only |
+| 6 | C3, C4 | Edge test project; record/replay fixtures |
+| 7–8 | B2 | `generateVideo` with three adapters |
+| 9 | B3 | Valibot + Standard Schema |
+| 10 | C5 | Generated docs tables |
+| 11 | A3 | Console deployed and load-tested |
+| 12 | D | MCP bridge |
+
+## 8. What we will not do
+
+- **Chase provider count as a number.** 30 providers we can actually verify beats 48
+  we cannot.
+- **Build an agent harness family.** Different product; upstream has it.
+- **Vendor more of `ai`.** The bridge already covers both directions; a bigger vendored
+  subtree is maintenance we would own forever.
+- **Add runtime dependencies.** Zero deps is a real differentiator on edge runtimes and
+  the only claim that needs no live call to be true.
+
+## 9. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Live suite finds providers broken | That is the point; publish the matrix either way |
+| API keys unavailable for 22 providers | Mark unverified explicitly; no silent "supported" |
+| Broadening the catalog dilutes the spend story | Every new entry is priced or marked unpriced-and-refused |
+| Type tests slow CI | Run type tests in one Node matrix leg only |
+| MCP bridge scope creep | One server, one transport, tools only |
+
+## 10. Definition of done for v6
+
+1. Every advertised provider is either live-verified or labelled unverified, in the
+   README and on the site, from one generated source.
+2. 30+ providers, ≥8 added by catalog data alone.
+3. Spend control documented per code path and exercised against a real bill.
+4. 40+ type-level tests and a bundler test in CI.
+5. One recorded stream fixture per live provider.
+6. `generateVideo` with three adapters.
+7. The console deployed, with one published load-test result.

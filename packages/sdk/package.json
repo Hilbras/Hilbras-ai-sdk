@@ -258,7 +258,9 @@
     "check:types": "attw --pack . --profile esm-only",
     "check:size": "pnpm size",
     "bench:overhead": "node tools/bench-overhead.mjs",
-    "check:docs": "bash tools/check-doc-examples.sh"
+    "check:docs": "bash tools/check-doc-examples.sh",
+    "test:live": "HILBRAS_LIVE=1 vitest run tests/live --reporter=verbose",
+    "gen:matrix": "node tools/gen-provider-matrix.mjs"
   },
   "engines": {
     "node": ">=22.13.0"

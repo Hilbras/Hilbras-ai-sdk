@@ -59,7 +59,10 @@ export default defineConfig({
         },
         {
           label: "Reference",
-          items: [{ label: "API reference", link: "/docs/api/" }],
+          items: [
+            { label: "API reference", link: "/docs/api/" },
+            { label: "Provider verification", link: "/docs/providers-verified/" },
+          ],
         },
       ],
       customCss: ["./src/styles/custom.css"],

@@ -22,7 +22,16 @@ export default defineConfig({
     // exhausted CI runner memory. Four workers keeps the run stable.
     maxWorkers: process.env.CI ? 4 : undefined,
     include: ["tests/**/*.test.ts", "tests/**/*.test-d.ts"],
-    exclude: ["tests/benchmarks/**"],
+    exclude: [
+      "tests/benchmarks/**",
+      /*
+       * Live provider calls. They need real credentials and network access, so
+       * they must never be collected by `pnpm test` — a keyless run would skip
+       * every case and report "pass", which is the false all-clear this suite
+       * exists to prevent. `test:live` sets HILBRAS_LIVE=1 and runs only these.
+       */
+      ...(process.env.HILBRAS_LIVE === "1" ? [] : ["tests/live/**/*.live.test.ts"]),
+    ],
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov", "json-summary"],

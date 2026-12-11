@@ -44,6 +44,11 @@ jobs:
       # of them stops matching the repository, so the public page cannot
       # advertise a stale number.
       - run: pnpm --filter @hilbras/web check:facts
+      # The provider verification matrix is generated from the live suite's
+      # results. This fails if a committed matrix no longer matches
+      # verified.json, so the site cannot advertise a verification that has
+      # been superseded — or, worse, one that never happened.
+      - run: node packages/sdk/tools/gen-provider-matrix.mjs --check
       - name: Engine overhead
         run: pnpm bench:overhead
         env:

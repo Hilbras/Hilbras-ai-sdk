@@ -58,6 +58,11 @@ const answer = await client.complete({
 
 ## Honest limits
 
-- Provider support is verified by **request shape, not live traffic**. The test matrix asserts the URL, headers and body each adapter builds; it does not prove a provider accepts them. No release has made a live call to every provider.
-- The catalog is generated data. A model id can lag a provider's own list, and a stale id fails at your first call rather than at registration.
-- Streaming fixtures exist for OpenAI and Anthropic only.
+- Provider support is verified by **request shape, not live traffic** — except
+  where the [verification matrix](/docs/providers-verified/) says otherwise. That
+  page is generated from real calls: a provider is marked `verified` only because
+  a live call passed, with the date. Everything else is explicitly `unverified`.
+- The catalog is generated data. A model id can lag a provider's own list, and a
+  stale id fails at your first call rather than at registration.
+- Streaming fixtures are hand-written for OpenAI and Anthropic; the live suite
+  records real ones when run with a key.

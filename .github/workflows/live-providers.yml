@@ -1,0 +1,101 @@
+name: live providers
+
+# The hermetic suite proves the request *shape* each adapter builds. This job is
+# the other half: it makes one real call per provider, with real credentials, and
+# publishes which providers actually answered.
+#
+# It is scheduled rather than per-PR because it spends money and needs network
+# access to a dozen third parties, neither of which belongs on every push. The
+# results are committed back to `tests/live/verified.json`, which is what the
+# README matrix and the docs site read — so a provider shows as "verified" only
+# because a real call passed, with a date.
+
+on:
+  schedule:
+    # 04:23 UTC daily. Off the hour so it does not queue behind the rest of the
+    # world's cron jobs, which is what makes scheduled jobs start late.
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      record:
+        description: "Also record fixtures for the hermetic suite"
+        type: boolean
+        default: false
+
+concurrency:
+  group: live-providers
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 12.14.0
+          run_install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @hilbras/sdk build
+
+      # A provider whose secret is not configured simply does not run; the
+      # harness records it as `unverified` rather than failing. That is why this
+      # job can be green with 3 of 22 providers verified.
+      - name: Live calls
+        run: pnpm --filter @hilbras/sdk test:live --reporter=json --outputFile=../../.vitest-live.json
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          TOGETHER_API_KEY: ${{ secrets.TOGETHER_API_KEY }}
+          COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+          VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
+          DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          # Opt-in fixture recording, only when asked for from the UI.
+          HILBRAS_LIVE_RECORD: ${{ inputs.record && '1' || '0' }}
+
+      # Runs even when a call failed, so the failure is recorded and the matrix
+      # shows it as FAILED rather than the job silently dying.
+      - name: Collect results
+        if: always()
+        run: node tools/collect-live-results.mjs ../../.vitest-live.json
+        working-directory: packages/sdk
+
+      - name: Regenerate the matrix
+        if: always()
+        run: pnpm --filter @hilbras/sdk gen:matrix
+
+      - name: Summarise
+        if: always()
+        run: |
+          {
+            echo "## Provider verification"
+            echo
+            sed -n '/^| Provider/,/^$/p' docs/provider-matrix.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Committing is the only way the site and README learn the result, and the
+      # default GITHUB_TOKEN cannot push to protected `main`. Upload the changed
+      # files as an artifact instead, and open a PR only if the repository ever
+      # allows it; otherwise the artifact is the record.
+      - name: Upload the refreshed matrix
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: provider-verification
+          path: |
+            docs/provider-matrix.md
+            packages/sdk/tests/live/verified.json
+            packages/sdk/tests/fixtures
+          if-no-files-found: warn
