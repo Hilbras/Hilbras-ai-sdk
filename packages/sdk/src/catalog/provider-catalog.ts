@@ -1599,6 +1599,157 @@ export default {
           ]
         }
       ]
+    },
+    "alibaba": {
+      "name": "Alibaba (Qwen)",
+      "baseUrl": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+      "adapters": [
+        "openai-compatible"
+      ],
+      "envKey": "ALIBABA_API_KEY",
+      "models": [
+        {
+          "id": "qwen4-max",
+          "name": "Qwen4 Max",
+          "contextWindow": 262144,
+          "maxOutput": 16384,
+          "capabilities": [
+            "streaming",
+            "tools",
+            "reasoning",
+            "structuredOutput"
+          ]
+        },
+        {
+          "id": "qwen3.7-max",
+          "name": "Qwen3.7 Max",
+          "contextWindow": 131072,
+          "maxOutput": 8192,
+          "capabilities": [
+            "streaming",
+            "tools",
+            "reasoning",
+            "structuredOutput"
+          ]
+        }
+      ]
+    },
+    "baseten": {
+      "name": "Baseten",
+      "baseUrl": "https://inference.baseten.co/v1",
+      "adapters": [
+        "openai-compatible"
+      ],
+      "envKey": "BASETEN_API_KEY",
+      "models": [
+        {
+          "id": "deepseek-ai/DeepSeek-V3.1",
+          "name": "DeepSeek V3.1 (Baseten)",
+          "contextWindow": 131072,
+          "maxOutput": 8192,
+          "capabilities": [
+            "streaming",
+            "tools",
+            "structuredOutput"
+          ]
+        }
+      ]
+    },
+    "gmicloud": {
+      "name": "GMI Cloud",
+      "baseUrl": "https://api.gmi-serving.com/v1",
+      "adapters": [
+        "openai-compatible"
+      ],
+      "envKey": "GMI_API_KEY",
+      "models": [
+        {
+          "id": "deepseek-ai/DeepSeek-V4-Flash-0731",
+          "name": "DeepSeek V4 Flash (GMI)",
+          "contextWindow": 131072,
+          "maxOutput": 8192,
+          "capabilities": [
+            "streaming",
+            "tools",
+            "structuredOutput"
+          ]
+        },
+        {
+          "id": "Qwen/Qwen3.8-Max",
+          "name": "Qwen3.8 Max (GMI)",
+          "contextWindow": 131072,
+          "maxOutput": 8192,
+          "capabilities": [
+            "streaming",
+            "tools",
+            "structuredOutput"
+          ]
+        }
+      ]
+    },
+    "moonshotai": {
+      "name": "Moonshot AI (Kimi)",
+      "baseUrl": "https://api.moonshot.ai/v1",
+      "adapters": [
+        "openai-compatible"
+      ],
+      "envKey": "MOONSHOT_API_KEY",
+      "models": [
+        {
+          "id": "moonshot-v1-auto",
+          "name": "Moonshot v1 Auto",
+          "contextWindow": 131072,
+          "maxOutput": 8192,
+          "capabilities": [
+            "streaming",
+            "tools",
+            "structuredOutput"
+          ]
+        },
+        {
+          "id": "moonshot-v1-128k",
+          "name": "Moonshot v1 128K",
+          "contextWindow": 131072,
+          "maxOutput": 8192,
+          "capabilities": [
+            "streaming",
+            "structuredOutput"
+          ]
+        }
+      ]
+    },
+    "zai": {
+      "name": "Z.ai (GLM)",
+      "baseUrl": "https://api.z.ai/api/paas/v4",
+      "adapters": [
+        "openai-compatible"
+      ],
+      "envKey": "ZAI_API_KEY",
+      "models": [
+        {
+          "id": "glm-5.2",
+          "name": "GLM-5.2",
+          "contextWindow": 131072,
+          "maxOutput": 8192,
+          "capabilities": [
+            "streaming",
+            "tools",
+            "reasoning",
+            "structuredOutput"
+          ]
+        },
+        {
+          "id": "glm-4.5-air",
+          "name": "GLM-4.5 Air",
+          "contextWindow": 131072,
+          "maxOutput": 8192,
+          "capabilities": [
+            "streaming",
+            "tools",
+            "structuredOutput"
+          ]
+        }
+      ]
     }
   }
 };

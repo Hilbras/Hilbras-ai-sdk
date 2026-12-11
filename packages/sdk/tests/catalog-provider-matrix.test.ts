@@ -123,6 +123,14 @@ describe("provider URLs carry the version exactly once (P0-2)", () => {
     { id: "xai", path: "https://api.x.ai/v1/chat/completions" },
     { id: "together", path: "https://api.together.xyz/v1/chat/completions" },
     { id: "fireworks", path: "https://api.fireworks.ai/inference/v1/chat/completions" },
+    // Added in v5.3 from the upstream provider source, not from a guess:
+    // each of these is OpenAI-compatible, so the URL is the catalog base plus
+    // the one version segment the helper refuses to duplicate.
+    { id: "alibaba", path: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions" },
+    { id: "baseten", path: "https://inference.baseten.co/v1/chat/completions" },
+    { id: "gmicloud", path: "https://api.gmi-serving.com/v1/chat/completions" },
+    { id: "moonshotai", path: "https://api.moonshot.ai/v1/chat/completions" },
+    { id: "zai", path: "https://api.z.ai/api/paas/v4/chat/completions" },
   ];
 
   for (const { id, path } of expected) {

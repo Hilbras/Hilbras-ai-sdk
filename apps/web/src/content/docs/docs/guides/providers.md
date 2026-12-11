@@ -18,25 +18,30 @@ client.addProviderFromCatalog(providerId, modelId, apiKey);
 | `openai` | OpenAI | `https://api.openai.com/v1` | `OPENAI_API_KEY` | 18 |
 | `anthropic` | Anthropic | `https://api.anthropic.com/v1` | `ANTHROPIC_API_KEY` | 6 |
 | `google-genai` | Google Gemini | `https://generativelanguage.googleapis.com/v1beta` | `GOOGLE_API_KEY` | 8 |
-| `azure` | Azure OpenAI | `https://<resource>.openai.azure.com` | `AZURE_OPENAI_API_KEY` | 5 |
+| `azure` | Azure OpenAI | `https://your-resource.openai.azure.com` | `AZURE_OPENAI_API_KEY` | 5 |
 | `groq` | Groq | `https://api.groq.com/openai/v1` | `GROQ_API_KEY` | 6 |
-| `bedrock` | AWS Bedrock | `https://bedrock-runtime.<region>.amazonaws.com` | `AWS_BEARER_TOKEN_BEDROCK` | 9 |
-| `google-vertex` | Google Vertex AI | `https://<region>-aiplatform.googleapis.com` | `GOOGLE_APPLICATION_CREDENTIALS` | 6 |
-| `huggingface` | Hugging Face | `https://router.huggingface.co/v1` | `HF_TOKEN` | 7 |
+| `bedrock` | AWS Bedrock | `https://bedrock-runtime.{region}.amazonaws.com` | `AWS_BEARER_TOKEN_BEDROCK` | 9 |
+| `google-vertex` | Google Vertex AI | `https://{region}-aiplatform.googleapis.com` | `GOOGLE_APPLICATION_CREDENTIALS` | 6 |
+| `huggingface` | Hugging Face Inference | `https://router.huggingface.co/v1` | `HF_TOKEN` | 7 |
 | `deepseek` | DeepSeek | `https://api.deepseek.com/v1` | `DEEPSEEK_API_KEY` | 3 |
 | `xai` | xAI (Grok) | `https://api.x.ai/v1` | `XAI_API_KEY` | 4 |
 | `together` | Together AI | `https://api.together.xyz/v1` | `TOGETHER_API_KEY` | 5 |
 | `fireworks` | Fireworks | `https://api.fireworks.ai/inference/v1` | `FIREWORKS_API_KEY` | 3 |
-| `cohere` | Cohere | `https://api.cohere.com/v2` | `COHERE_API_KEY` | 7 |
-| `ollama` | Ollama (local) | `http://localhost:11434/v1` | — | 6 |
+| `cohere` | Cohere | `https://api.cohere.com` | `COHERE_API_KEY` | 7 |
+| `ollama` | Ollama (Local) | `http://localhost:11434/v1` | — | 6 |
 | `mistral` | Mistral AI | `https://api.mistral.ai/v1` | `MISTRAL_API_KEY` | 2 |
 | `cerebras` | Cerebras | `https://api.cerebras.ai/v1` | `CEREBRAS_API_KEY` | 1 |
 | `deepinfra` | DeepInfra | `https://api.deepinfra.com/v1/openai` | `DEEPINFRA_API_KEY` | 1 |
 | `perplexity` | Perplexity | `https://api.perplexity.ai` | `PERPLEXITY_API_KEY` | 1 |
-| `cohere-rerank` | Cohere Rerank | `https://api.cohere.com/v2` | `COHERE_API_KEY` | 1 |
+| `cohere-rerank` | Cohere Rerank | `https://api.cohere.com` | `COHERE_API_KEY` | 1 |
 | `voyageai` | Voyage AI | `https://api.voyageai.com/v1` | `VOYAGE_API_KEY` | 4 |
 | `deepgram` | Deepgram | `https://api.deepgram.com/v1` | `DEEPGRAM_API_KEY` | 3 |
 | `elevenlabs` | ElevenLabs | `https://api.elevenlabs.io/v1` | `ELEVENLABS_API_KEY` | 4 |
+| `alibaba` | Alibaba (Qwen) | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1` | `ALIBABA_API_KEY` | 2 |
+| `baseten` | Baseten | `https://inference.baseten.co/v1` | `BASETEN_API_KEY` | 1 |
+| `gmicloud` | GMI Cloud | `https://api.gmi-serving.com/v1` | `GMI_API_KEY` | 2 |
+| `moonshotai` | Moonshot AI (Kimi) | `https://api.moonshot.ai/v1` | `MOONSHOT_API_KEY` | 2 |
+| `zai` | Z.ai (GLM) | `https://api.z.ai/api/paas/v4` | `ZAI_API_KEY` | 2 |
 
 Four of those are not chat providers. `cohere-rerank` and `voyageai` serve
 `rerank()` and `embed()`; `deepgram` and `elevenlabs` serve `transcribe()` and
