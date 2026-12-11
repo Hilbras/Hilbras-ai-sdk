@@ -199,5 +199,31 @@ void fromValidator;
 Writing `output: { schema: jsonSchema(...) }` is a type error — the helper
 already returns the config.
 
+### Any schema library
+
+`standardSchema()` takes anything implementing
+[Standard Schema v1](https://github.com/standard-schema/standard-schema), which
+Zod, Valibot and ArkType all ship. The same call site then works with each:
+
+```ts fragment
+// `valibot` is not a dependency of @hilbras/sdk, so this is a fragment: the
+// guard typechecks standalone blocks against the package's own deps alone.
+import * as v from "valibot";
+import { standardSchema } from "@hilbras/sdk";
+
+const fromValibot = await client.complete({
+  provider: "openai",
+  model: "gpt-6-astra",
+  messages,
+  output: standardSchema(v.object({ name: v.string() })),
+});
+```
+
+`zodSchema` exists because Zod is the common case; `standardSchema` is the
+library-agnostic path. The difference is not cosmetic — Valibot validates through
+`~run` and has no `safeParse`, so it could not be passed to `output` at all
+before this adapter. Validation errors are the library's own wording, joined with
+`;` when several fields fail.
+
 `streamObject()` is the streaming counterpart: it yields partial objects as
 they are assembled, plus the usual stream chunks.

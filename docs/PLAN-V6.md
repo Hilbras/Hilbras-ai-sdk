@@ -219,7 +219,28 @@ The gap is documentation and a converter, not architecture.
 implementing Standard Schema v1. Document all three. One type test proving `complete`
 infers `T` from each.
 
-**Acceptance:** three schema libraries, one `output:` option, no new dependency.
+**Delivered (v5.3): `standardSchema()` for any Standard Schema v1 implementation.**
+Zod, Valibot and ArkType all ship `~standard`, so one adapter covers them; `zodSchema`
+stays as the common-case shorthand.
+
+The gap was real: `zodSchema` accepts anything with `safeParse`, and **Valibot has no
+`safeParse`** — it validates through `~run`. So a Valibot schema could not be passed to
+`output` at all. Typing the adapter structurally (no import of the spec package) keeps
+the runtime dependency count at zero; `dependencies` is still `{}` and only framework
+peer deps remain.
+
+Tested against the **real** libraries rather than a mock, since the adapter's entire value
+is working with someone else's implementation: 11 cases covering Zod, Valibot, each
+library's own error wording, joined multi-field issues, transformed output, and one
+end-to-end run through the repair loop.
+
+One mistake worth recording: a test asserted the guidance text with `String(error)`,
+which renders only the message — the guidance lives in `context.hint`. That is the second
+time in this project a hint was written where no caller reads it; asserting the field is
+what catches it.
+
+**Acceptance:** met — three paths (`zodSchema`, `jsonSchema`, `standardSchema`), no new
+runtime dependency.
 
 ## 5. Track C — engineering discipline
 
