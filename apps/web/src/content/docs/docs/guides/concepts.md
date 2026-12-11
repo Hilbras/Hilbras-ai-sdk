@@ -69,8 +69,27 @@ unpriced model under a budget is rejected rather than allowed to spend
 untracked. Fallbacks go through the same check, so a budget cannot be bypassed
 by failing over to a provider the tracker does not know.
 
-`client.getCostReport()` returns totals, the split by provider and phase, the
+`client.costReport()` returns totals, the split by provider and phase, the
 currently reserved amount, and whether the budget was exceeded.
+
+### What the budget does and does not bound
+
+A call **reserves its estimate, then settles at the measured cost**, and it is
+the settlement that consumes the budget. Two consequences worth knowing before
+you rely on a number:
+
+- A single call can overshoot. The estimate comes from the prompt plus either
+  `maxTokens` or `estimatedOutputTokens`; a provider that reports more usage
+  than that settles above it. The overshoot is recorded honestly — the report
+  shows the real cost — and the *next* call is refused. If you need a hard
+  per-call ceiling rather than a fast refusal, set `maxTokens` to the bound you
+  actually want, because that is the figure the estimate uses.
+- `maxTokens` does not itself bound spend. It bounds the estimate, which bounds
+  the decision; the ledger follows what the provider reports.
+
+Every path settles the same way — `complete`, `stream`, `streamText`,
+structured output, and the multi-modal calls. A failed request releases its
+reservation without recording a cost, so a retry does not consume budget twice.
 
 ## Fallbacks and routing
 

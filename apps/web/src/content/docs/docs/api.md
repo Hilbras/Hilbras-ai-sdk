@@ -106,8 +106,8 @@ they assemble, plus the ordinary stream chunks.
 
 ## Cost and lifecycle
 
-- `getCostReport()` — totals, per-provider and per-phase splits, reserved
-  amount, `budgetExceeded`.
+- `costReport()` — totals, per-provider and per-phase splits, reserved amount,
+  `budgetExceeded`, `remainingBudget`.
 - `use(...plugins)` — register plugins.
 - `close()` and `[Symbol.asyncDispose]` — release transport resources; the
   client works with `await using`.
