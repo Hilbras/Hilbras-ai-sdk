@@ -2,16 +2,21 @@
 
 ## Web (`apps/web`)
 
-Host: Cloudflare Pages, project `hilbras-web`.
+Host: Vercel, project `hilbras-sdk`. Production domain `sdk.hilbras.com`
+(attached to the project and verified); `hilbras-sdk.vercel.app` also resolves
+but is not canonical.
 
 - Root directory: `apps/web`
-- Build command: `pnpm build` (from the repo root: `pnpm --filter @hilbras/web build`)
+- Build command: `pnpm --filter @hilbras/web build`
+- Install command: `pnpm install --frozen-lockfile`
 - Output directory: `dist`
-- Node: 22.13 (`.node-version`)
-- Config: `apps/web/wrangler.toml`
+- Node: 22.x
+- Config: `apps/web/vercel.json`
 
-Headers ship from `apps/web/public/_headers` (HSTS, CSP, COOP/CORP, Referrer and
-Permissions policies). Verify after deploy:
+Headers ship from `apps/web/vercel.json` (HSTS, CSP, COOP/CORP, Referrer and
+Permissions policies, plus immutable caching for `/_astro/*`). The
+`public/_headers` file is Cloudflare Pages syntax and Vercel ignores it; it was
+removed when the site moved. Verify after deploy:
 
 ```bash
 curl -sI https://sdk.hilbras.com/ | grep -iE 'content-security-policy|strict-transport|permissions-policy'
@@ -47,7 +52,7 @@ the target database before promoting the deployment.
 
 ## Rollback
 
-- Web: Cloudflare Pages → Deployments → previous deployment → Rollback.
+- Web: Vercel → project `hilbras-sdk` → Deployments → previous → Promote.
 - Console: Vercel → Deployments → previous → Promote.
 - Migrations are forward-only; keep a database branch/snapshot before promoting.
 
