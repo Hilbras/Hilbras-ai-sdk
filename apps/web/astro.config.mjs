@@ -19,6 +19,26 @@ export default defineConfig({
       title: "Hilbras",
       description:
         "A provider-agnostic AI engine with routing, budgets, and security policies.",
+      /*
+       * A way back to the source, and to the landing page, from every docs
+       * page. The social links render as icons in the top bar.
+       */
+      social: [
+        {
+          icon: "github",
+          label: "GitHub",
+          href: "https://github.com/Hilbras/Hilbras-ai-sdk",
+        },
+      ],
+      /*
+       * Starlight appends the entry's full path from the content root, i.e.
+       * `src/content/docs/docs/guides/providers.md`, so the base is
+       * `apps/web/` — not the content directory, which would duplicate the
+       * `src/content/docs` segment.
+       */
+      editLink: {
+        baseUrl: "https://github.com/Hilbras/Hilbras-ai-sdk/edit/main/apps/web/",
+      },
       sidebar: [
         {
           label: "Start here",
