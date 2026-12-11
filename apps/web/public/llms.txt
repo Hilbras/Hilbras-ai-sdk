@@ -4,10 +4,10 @@
 
 ## Docs
 
-- [Documentation](https://hilbras-sdk.vercel.app/docs/): overview and package map.
-- [Quickstart](https://hilbras-sdk.vercel.app/docs/quickstart/): install and first completion.
-- [Providers](https://hilbras-sdk.vercel.app/docs/guides/providers/): native adapters and the Vercel AI SDK bridge.
-- [Migration](https://hilbras-sdk.vercel.app/docs/guides/migration/): moving from v4 to v5.
+- [Documentation](https://sdk.hilbras.com/docs/): overview and package map.
+- [Quickstart](https://sdk.hilbras.com/docs/quickstart/): install and first completion.
+- [Providers](https://sdk.hilbras.com/docs/guides/providers/): native adapters and the Vercel AI SDK bridge.
+- [Migration](https://sdk.hilbras.com/docs/guides/migration/): moving from v4 to v5.
 
 ## Packages
 

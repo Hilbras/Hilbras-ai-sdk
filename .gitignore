@@ -11,6 +11,10 @@ coverage/
 .vercel/
 .omnicode/
 
+# `next dev` writes agent instructions and upgrade notes into the app directory
+# on every start; they are generated, not authored.
+apps/console/AGENTS.md
+
 # Lighthouse CI reports
 .lighthouseci/
 

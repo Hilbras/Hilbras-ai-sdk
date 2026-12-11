@@ -70,7 +70,7 @@ describe("protocol schemas", () => {
 
   it("enforces RFC 9457 status ranges", () => {
     const base = {
-      type: "https://hilbras.dev/errors/rate-limited",
+      type: "https://sdk.hilbras.com/errors/rate-limited",
       title: "Rate limited",
     };
     expect(ProblemDetailsSchema.parse({ ...base, status: 429 }).status).toBe(429);

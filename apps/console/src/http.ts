@@ -9,7 +9,7 @@ export function problem(
 ) {
   return NextResponse.json(
     {
-      type: `https://hilbras.dev/errors/${code}`,
+      type: `https://sdk.hilbras.com/errors/${code}`,
       title: code,
       status,
       detail,

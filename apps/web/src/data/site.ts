@@ -33,10 +33,13 @@ export const site = {
   frameworkCount: 10,
 
   /*
-   * The deployed origin. `hilbras.dev` is not delegated in DNS, so it cannot be
-   * the canonical host: every URL below derives from this single value.
+   * The public origin: every URL on the page and in the sitemap derives from
+   * this one value. `sdk.hilbras.com` is the production host; the
+   * `hilbras-sdk.vercel.app` deployment URL is an implementation detail and
+   * must not appear in a canonical, because two hosts serving the same page
+   * splits ranking.
    */
-  url: "https://hilbras-sdk.vercel.app",
+  url: "https://sdk.hilbras.com",
   repository: "https://github.com/Hilbras/Hilbras-ai-sdk",
   npm: "https://www.npmjs.com/package/@hilbras/sdk",
   changelog: "https://github.com/Hilbras/Hilbras-ai-sdk/blob/main/packages/sdk/CHANGELOG.md",

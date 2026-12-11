@@ -234,7 +234,7 @@ Known gaps, tracked but not closed:
 
 ## Documentation
 
-- **[hilbras.dev/docs](https://hilbras.dev/docs/)** — quickstart, providers, and the v5 migration guide
+- **[sdk.hilbras.com/docs](https://sdk.hilbras.com/docs/)** — quickstart, providers, and the v5 migration guide
 - [`packages/sdk/README.md`](packages/sdk/README.md) — the published package README
 - [`packages/sdk/CHANGELOG.md`](packages/sdk/CHANGELOG.md) — full version history
 - [`docs/adr/`](docs/adr/) — the decisions behind the layout

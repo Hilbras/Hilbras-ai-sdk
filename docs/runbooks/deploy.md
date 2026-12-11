@@ -14,7 +14,7 @@ Headers ship from `apps/web/public/_headers` (HSTS, CSP, COOP/CORP, Referrer and
 Permissions policies). Verify after deploy:
 
 ```bash
-curl -sI https://hilbras.dev/ | grep -iE 'content-security-policy|strict-transport|permissions-policy'
+curl -sI https://sdk.hilbras.com/ | grep -iE 'content-security-policy|strict-transport|permissions-policy'
 ```
 
 ## Console (`apps/console`)
@@ -54,8 +54,8 @@ the target database before promoting the deployment.
 ## Post-deploy checks
 
 ```bash
-curl -sf https://console.hilbras.dev/api/health
-curl -sf https://hilbras.dev/
-curl -sf https://hilbras.dev/sitemap-index.xml
-curl -sf https://hilbras.dev/llms.txt
+curl -sf https://console.hilbras.com/api/health
+curl -sf https://sdk.hilbras.com/
+curl -sf https://sdk.hilbras.com/sitemap-index.xml
+curl -sf https://sdk.hilbras.com/llms.txt
 ```

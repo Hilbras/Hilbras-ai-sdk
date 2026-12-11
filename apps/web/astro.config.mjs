@@ -6,13 +6,14 @@ import { defineConfig } from "astro/config";
  * `site` is the one place the public origin is written: the canonical URL, the
  * og:url, the og:image and every sitemap entry derive from it.
  *
- * It is `hilbras-sdk.vercel.app` because that is the host that actually serves
- * this site. `hilbras.dev` was the original value and has no NS records — it is
- * not delegated — so keeping it would have pointed every canonical at a dead
- * host and cost the page its indexing.
+ * `sdk.hilbras.com` is the production host. The `hilbras-sdk.vercel.app`
+ * deployment URL is an implementation detail: naming it here would put it in
+ * every canonical and sitemap entry, and two hosts serving identical pages
+ * split ranking. `hilbras.dev` was the original value and has no NS records —
+ * it is not delegated — so it could never have worked.
  */
 export default defineConfig({
-  site: "https://hilbras-sdk.vercel.app",
+  site: "https://sdk.hilbras.com",
   integrations: [
     starlight({
       title: "Hilbras",
