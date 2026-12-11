@@ -22,6 +22,41 @@ removed when the site moved. Verify after deploy:
 curl -sI https://sdk.hilbras.com/ | grep -iE 'content-security-policy|strict-transport|permissions-policy'
 ```
 
+### Continuous deployment
+
+The project is Git-connected to `Hilbras/Hilbras-ai-sdk`, and **a push to `main`
+is the deploy**. No manual step, no CLI:
+
+| Event | What Vercel does |
+|---|---|
+| Push to `main` | Production build → promoted → aliases `sdk.hilbras.com` |
+| Pull request | Preview build, reported as the `Vercel` check on the PR |
+
+The chain is: PR merged → GitHub push webhook → Vercel builds `apps/web` from
+that commit → on success the production alias moves. The last production
+deployment's metadata carries `githubCommitSha`, which is how you confirm a
+given commit is the one serving traffic.
+
+Nothing else has to run. CI (`ci.yml`) is separate and gates the merge through
+the branch protection rules; Vercel deploys whatever lands on `main`.
+
+Two ways this silently breaks, both seen here already:
+
+- **Root Directory** must be `apps/web`. It was `landing` (a path from the
+  pre-v5 tree), and every deployment failed while the project kept serving an
+  old build. If deployments go red with a missing-directory error, check this
+  first.
+- A build that fails leaves the **previous** deployment serving production.
+  That is deliberate — a bad push does not take the site down — but it means a
+  green site is not proof the latest commit shipped. Confirm with the commit
+  SHA in the deployment metadata.
+
+Verify a specific commit is live:
+
+```bash
+vercel ls hilbras-sdk | head -3   # newest first, one row per deployment
+```
+
 ## Console (`apps/console`)
 
 Host: Vercel, project `hilbras-console`.
