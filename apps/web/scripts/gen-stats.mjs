@@ -89,8 +89,17 @@ function measureTests() {
   try {
     const result = JSON.parse(readFileSync(report, "utf8"));
     if (typeof result.numTotalTests !== "number") throw new Error("vitest JSON has no numTotalTests");
-    if (run.status !== 0) {
-      console.warn(`stats: the suite exited ${run.status}; using its count anyway (${result.numTotalTests})`);
+
+    /*
+     * Trust the report, not the exit code. `vitest --reporter=json` exits 1 when
+     * the typechecker plugin is active even though `success: true` and every
+     * test passed — so keying off `status` logged a false failure on every
+     * build. `success` and `numFailedTests` are the report's own verdict.
+     */
+    if (result.success === false || (result.numFailedTests ?? 0) > 0) {
+      console.warn(
+        `stats: the suite reported ${result.numFailedTests ?? "?"} failure(s); using its count (${result.numTotalTests})`,
+      );
     }
     return result.numTotalTests;
   } catch (error) {
