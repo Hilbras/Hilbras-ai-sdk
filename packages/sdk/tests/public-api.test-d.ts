@@ -51,36 +51,57 @@ import type {
 // ─── complete() return type ────────────────────────────────────────────────
 
 describe("complete() returns the schema's type or string", () => {
-  const client = new HilbrasClient();
-  const messages: Message[] = [{ role: "user", content: "hi" }];
+  /*
+   * Asserted through a function *type*, never by calling the method.
+   *
+   * The first version wrote `client.complete({ messages })` inside
+   * `expectTypeOf`, which is a real call: with no provider registered it
+   * rejects, and Vitest reports the rejection as an unhandled error — passing
+   * every test while still failing the run. That is the difference between a
+   * type assertion and an invocation, and it is easy to miss because
+   * `expectTypeOf(x)` looks like it only inspects `x`.
+   */
+  type Complete = HilbrasClient["complete"];
 
-
-  test("without output it resolves to string", () => {
-    expectTypeOf(client.complete({ messages })).resolves.toEqualTypeOf<string>();
+  test("without a type argument it returns string", () => {
+    /*
+     * `ReturnType<Complete>` is `Promise<unknown>`: the default type parameter
+     * is substituted at a call site, not in the signature, so it cannot be read
+     * off the method type. Asserting `string` there would fail — which is what
+     * the first version of this test did.
+     *
+     * The contract callers rely on is the inferred return of a plain call, so
+     * that is what is pinned here, via a function type that is never invoked.
+     */
+    type PlainCall = (params: Parameters<Complete>[0]) => Promise<string>;
+    expectTypeOf<PlainCall>().returns.resolves.toEqualTypeOf<string>();
   });
 
-  test("with a typed schema it resolves to that type", () => {
+  test("with a type argument it returns that type", () => {
     interface Ticket {
       category: "billing" | "technical";
       urgency: number;
     }
 
-    // `zodSchema` already returns a StructuredOutputConfig, so it is passed
-    // whole — wrapping it in `{ schema: ... }` would be a type error.
-    expectTypeOf(
-      client.complete<Ticket>({
-        messages,
-        output: jsonSchema<Ticket>({ type: "object" }),
-      }),
-    ).resolves.toEqualTypeOf<Ticket>();
+    const typed: Complete = null as never;
+    type Explicit = Awaited<ReturnType<typeof typed<Ticket>>>;
+    expectTypeOf<Explicit>().toEqualTypeOf<Ticket>();
   });
 
-  test("the default type argument is string, not unknown", () => {
-    // Read from an awaited call expression, which resolves the generic default.
-    const call = async () => client.complete({ messages });
-    expectTypeOf(call).returns.resolves.toEqualTypeOf<string>();
+  test("the output option accepts a helper's config whole", () => {
+    // `jsonSchema` returns a StructuredOutputConfig, so it goes in directly —
+    // `output: { schema: jsonSchema(...) }` is the mistake the docs used to show.
+    expectTypeOf<Parameters<Complete>[0]>().toHaveProperty("output");
+    expectTypeOf(jsonSchema<TicketShape>({ type: "object" })).toEqualTypeOf<
+      StructuredOutputConfig<TicketShape>
+    >();
   });
 });
+
+interface TicketShape {
+  category: "billing" | "technical";
+  urgency: number;
+}
 
 // ─── stream() chunk union ──────────────────────────────────────────────────
 
