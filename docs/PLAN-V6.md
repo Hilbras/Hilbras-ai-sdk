@@ -82,6 +82,33 @@ against a real bill.
 **Acceptance:** a documented table of "what happens when the budget is exceeded" per
 path (complete, stream, fallback, structured, multi-modal).
 
+**Done in v5.3 (tests/spend-paths.test.ts, 17 cases).** Writing it corrected two of
+the plan's own assumptions, which is why the table below says what the code does
+rather than what the roadmap guessed:
+
+| Path | Reserve | Settle | Prove it |
+|---|---|---|---|
+| `complete` | before the provider call | on response, from `usage` | ledger is `totalReserved: 0`, `totalActual` = measured |
+| `complete` over budget | refused, transport never called | — | `calls.length === 0` |
+| `complete` provider error | released | — | `totalReserved: 0`, `totalActual: 0` |
+| `stream` | before the first chunk | when the stream ends | drain then assert; `return()` releases |
+| `stream` provider error | released | — | `totalReserved: 0` |
+| `streamText` | per call | per step | nothing leaks after drain or failure |
+| structured output | before the call | after validation, including repair | settles on success *and* on a never-valid schema |
+
+**Two corrections the tests forced:**
+
+1. **`getCostReport()` does not exist.** The accessor is `client.costReport()`. The
+   plan named an API from memory; the test found it immediately.
+2. **The budget is consumed by settlement, not by the reservation.** A call reserves
+   its estimate and then settles to the measured cost, so a large `maxTokens` does
+   *not* bound spend — three calls at a tiny real cost never approach the ceiling
+   however large the estimate was. The ceiling refuses what the *ledger can see*,
+   including after a provider reports more usage than predicted. That is a real
+   limitation of pre-flight estimation, documented in `BudgetConfig.estimatedOutputTokens`,
+   and it means the answer to "can a single call overshoot?" is **yes** — the next
+   call is refused, not the overshooting one. Worth stating plainly on the docs page.
+
 ### A3. Console under real traffic
 
 **Gap:** the control plane is not deployed; its rate limiting, RBAC and budget rows are
