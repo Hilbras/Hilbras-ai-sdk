@@ -219,11 +219,13 @@ OIDC trusted publishing with no long-lived token — see
 
 Honest caveats, because they matter before you adopt it:
 
-- **Provider support is verified by request shape, not live traffic.** The
-  catalog matrix is tested with a mocked fetch: it proves the URL, auth scheme,
-  and body each adapter builds, not that a provider accepts them. No release has
-  made a live call to every provider, and streaming fixtures exist only for
-  OpenAI and Anthropic.
+- **Provider support is verified per provider, and the matrix says which.**
+  [`docs/provider-matrix.md`](docs/provider-matrix.md) is generated from a live
+  conformance suite: a provider is marked `verified` only because a real call
+  passed, with the date. Everything else is explicitly `unverified` — the request
+  *shape* is tested with a mocked fetch, but no real call is recorded. The matrix
+  regenerates nightly and CI fails if it goes stale, so it cannot quietly
+  overstate support.
 - **The catalog is generated data.** Model ids can lag a provider's own list; a
   stale id fails at your first call, not at registration.
 - **The console is not deployed.** Its controls are tested locally; behaviour
