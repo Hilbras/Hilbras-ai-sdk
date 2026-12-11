@@ -19,6 +19,7 @@ import { AzureAdapter } from "../adapters/azure.js";
 import { GroqAdapter } from "../adapters/groq.js";
 import { OllamaAdapter } from "../adapters/ollama.js";
 import { GenericOpenAIAdapter } from "../adapters/openai-compatible.js";
+import { FalVideoAdapter } from "../adapters/fal-video.js";
 import { MistralAdapter } from "../adapters/mistral.js";
 import { DeepSeekAdapter } from "../adapters/deepseek.js";
 import { XAIAdapter } from "../adapters/xai.js";
@@ -113,6 +114,7 @@ export function getDefaultAdapterRegistry(): AdapterRegistry {
 
   // v0.10.0: OpenAI-compatible adapters
   registry.register("openai-compatible", (config) => new GenericOpenAIAdapter(config));
+  registry.register("fal-video", (config) => new FalVideoAdapter(config) as never);
   registry.register("mistral", (config) => new MistralAdapter(config));
   registry.register("deepseek", (config) => new DeepSeekAdapter(config));
   registry.register("xai", (config) => new XAIAdapter(config));

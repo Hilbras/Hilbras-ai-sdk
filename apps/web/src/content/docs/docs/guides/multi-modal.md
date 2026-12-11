@@ -1,9 +1,9 @@
 ---
 title: Multi-modal
-description: Embeddings, image generation, speech synthesis, transcription and reranking through the same client and the same policy pipeline.
+description: Embeddings, image generation, video generation, speech synthesis, transcription and reranking through the same client and the same policy pipeline.
 ---
 
-Five methods cover the non-chat paths. All of them take an explicit `provider`
+Six methods cover the non-chat paths. All of them take an explicit `provider`
 and `model` — there is no routing for them — and all go through the same
 retry, timeout and cost pipeline as `complete()`.
 
@@ -43,6 +43,43 @@ const image = await client.generateImage({
 ```
 
 Providers with `generateImage`: `openai`, `google-genai`.
+
+## Video generation
+
+Video is the one asynchronous method: every provider that offers it returns a
+job id and the clip arrives later, so `timeoutMs` covers the **whole job**, not
+one request.
+
+```ts fragment
+const clip = await client.generateVideo({
+  provider: "fal",
+  model: "fal-ai/luma-dream-machine",
+  prompt: "a gold hexagon rotating slowly on ink",
+  durationSeconds: 5,
+  aspectRatio: "16:9",
+  timeoutMs: 300_000,
+});
+
+console.log(clip.url, clip.durationSeconds, clip.jobId);
+```
+
+The poll loop backs off from one second to a fifteen-second ceiling, so a long
+clip does not become hundreds of status requests. It ends in one of three ways:
+
+| Outcome | What happens |
+|---|---|
+| `COMPLETED` | the result URL is fetched and returned |
+| a terminal failure status | `JobFailedError` carrying the provider's own message |
+| the deadline passes | `JobTimeoutError` |
+
+An **unknown** status is neither success nor failure: the loop keeps polling, so
+a status the provider adds later delays the call rather than returning an empty
+result. A `COMPLETED` job with no video URL is an error, not an empty result.
+
+`clip.jobId` is the provider's id, so it can be logged or reconciled against the
+provider's dashboard.
+
+Providers with `generateVideo`: `fal`.
 
 ## Speech synthesis
 

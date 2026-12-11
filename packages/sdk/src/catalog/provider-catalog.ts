@@ -1750,6 +1750,34 @@ export default {
           ]
         }
       ]
+    },
+    "fal": {
+      "name": "fal.ai (video)",
+      "baseUrl": "https://queue.fal.run",
+      "adapters": [
+        "fal-video"
+      ],
+      "envKey": "FAL_KEY",
+      "models": [
+        {
+          "id": "fal-ai/luma-dream-machine",
+          "name": "Luma Dream Machine (fal)",
+          "contextWindow": 1,
+          "maxOutput": 0,
+          "capabilities": [
+            "video"
+          ]
+        },
+        {
+          "id": "ray-2",
+          "name": "Ray 2 (fal)",
+          "contextWindow": 1,
+          "maxOutput": 0,
+          "capabilities": [
+            "video"
+          ]
+        }
+      ]
     }
   }
 };

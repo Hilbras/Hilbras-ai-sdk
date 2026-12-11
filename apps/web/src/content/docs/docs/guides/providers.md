@@ -42,6 +42,7 @@ client.addProviderFromCatalog(providerId, modelId, apiKey);
 | `gmicloud` | GMI Cloud | `https://api.gmi-serving.com/v1` | `GMI_API_KEY` | 2 |
 | `moonshotai` | Moonshot AI (Kimi) | `https://api.moonshot.ai/v1` | `MOONSHOT_API_KEY` | 2 |
 | `zai` | Z.ai (GLM) | `https://api.z.ai/api/paas/v4` | `ZAI_API_KEY` | 2 |
+| `fal` | fal.ai (video) | `https://queue.fal.run` | `FAL_KEY` | 2 |
 
 Four of those are not chat providers. `cohere-rerank` and `voyageai` serve
 `rerank()` and `embed()`; `deepgram` and `elevenlabs` serve `transcribe()` and

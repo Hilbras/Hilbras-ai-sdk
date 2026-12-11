@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { HilbrasClient } from "../src/client/client.js";
-import { getModelsForProvider, listProviders } from "../src/catalog/index.js";
+import { getModelsForProvider, getProviderCatalog, listProviders } from "../src/catalog/index.js";
 import { getDefaultAdapterRegistry } from "../src/providers/adapter-registry.js";
 import type { Transport } from "../src/transport/transport.js";
 import { RequestValidationError, ConfigurationError } from "../src/errors/index.js";
@@ -179,10 +179,16 @@ describe("catalog coverage of shipped adapters (item 6)", () => {
     // Adapters that are building blocks rather than services, or that share
     // another provider's endpoint, are registered manually.
     const manualOnly = new Set(["extra", "openai-compatible", "cohere", "text-tool-call-parser"]);
+    /*
+     * Compare against the adapters each catalog entry *declares*, not the
+     * provider ids. `fal` is the provider id and `fal-video` its adapter, so
+     * comparing ids made a correctly-backed adapter look orphaned — the test
+     * was encoding the assumption that provider id equals adapter id.
+     */
     const catalogAdapters = new Set<string>();
     for (const id of listProviders()) {
-      // A catalog entry's adapter id is the first adapter it declares; the
-      // provider id is what a caller uses.
+      const entry = getProviderCatalog(id);
+      for (const adapter of entry?.adapters ?? []) catalogAdapters.add(adapter);
       catalogAdapters.add(id);
     }
 

@@ -26,6 +26,8 @@ import type {
   TranscriptionResult,
   RerankParams,
   RerankResult,
+  VideoParams,
+  VideoResult,
 } from "./multi-modal.js";
 
 /** Shared config passed to all adapter constructors */
@@ -78,6 +80,9 @@ export interface AIProvider {
 
   /** Generate images from text prompt */
   generateImage?(params: ImageParams): Promise<ImageResult>;
+
+  /** Generate a video from a text prompt. Async: providers return a job id. */
+  generateVideo?(params: VideoParams): Promise<VideoResult>;
 
   /** Synthesize speech from text */
   generateSpeech?(params: SpeechParams): Promise<SpeechResult>;

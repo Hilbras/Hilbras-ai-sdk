@@ -103,6 +103,7 @@ token and two per unit, and the price table carries both shapes:
 | `generateImage` | per image | `n` × the per-image price |
 | `generateSpeech` | per character | the character count × the per-character price |
 | `transcribe` | per second of audio | one second — the duration is unknown until the file is read |
+| `generateVideo` | per clip | one clip; the poll runs inside the same reservation |
 
 The transcription floor is deliberate: an unknown duration reserves **one unit**
 rather than zero, so the call is never mistaken for free. If you know the

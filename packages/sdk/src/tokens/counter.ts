@@ -190,7 +190,7 @@ export function estimateToolTokens(
  * limitation where a per-image model had to be priced at $0 and therefore
  * looked free to the budget.
  */
-export type PriceUnit = "image" | "second" | "character";
+export type PriceUnit = "image" | "second" | "character" | "clip";
 
 export interface ModelPrice {
   /** USD per 1M input tokens. */
@@ -363,6 +363,11 @@ const PRICING: Record<string, ModelPrice> = {
   // Deepgram — per audio minute, same order of magnitude
   "nova-2": { unit: { kind: "second", price: 0.0000717 } },
   "nova-2-medical": { unit: { kind: "second", price: 0.000117 } },
+
+  // Video — billed per clip by duration tier; the row is the common 5-second
+  // length. A longer clip costs more, so this is a floor rather than exact.
+  "fal-ai/luma-dream-machine": { unit: { kind: "clip", price: 0.24 } },
+  "ray-2": { unit: { kind: "clip", price: 0.30 } },
 
   // ElevenLabs — credit-based; this is the Flash tier list rate per character
   "eleven_flash_v2_5": { unit: { kind: "character", price: 0.000015 } },

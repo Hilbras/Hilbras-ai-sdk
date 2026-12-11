@@ -1444,6 +1444,55 @@ export class HilbrasClient implements AsyncDisposable {
     params.signal, { input: this._estimateTokens(params.prompt ?? ""), output: 0 });
   }
 
+  // ─── Multi-Modal: Video Generation ────────────────────────────────────
+
+  /**
+   * Generate a video from a prompt.
+   *
+   * Video is asynchronous at every provider that offers it: the call returns a
+   * job id and the adapter polls until the clip exists. `timeoutMs` therefore
+   * covers the whole job, not one HTTP request — the default in the adapter is
+   * ten minutes, which a chat-tuned timeout would long since have beaten.
+   *
+   * Billed per clip by most providers, so the reservation is one unit when the
+   * caller gives no duration.
+   */
+  async generateVideo(params: {
+    provider: string;
+    model: string;
+    prompt: string;
+    durationSeconds?: number;
+    aspectRatio?: import("../types/multi-modal.js").VideoAspectRatio;
+    seed?: number;
+    timeoutMs?: number;
+    signal?: AbortSignal;
+  }): Promise<import("../types/multi-modal.js").VideoResult> {
+    this._requireFields("generateVideo", params as unknown as Record<string, unknown>, {
+      provider: "string",
+      model: "string",
+      prompt: "string",
+    });
+    const adapter = this._getAdapter(params.provider);
+    if (!adapter.generateVideo) {
+      throw new ConfigurationError(
+        `Provider "${params.provider}" does not support video generation`,
+        `Providers supporting video generation: fal`,
+      );
+    }
+    const requestId = this._nextRequestId();
+    return this._runMultiModal(requestId, params.provider, params.model, "generateVideo", (signal) =>
+      adapter.generateVideo!({
+        model: params.model,
+        prompt: params.prompt,
+        durationSeconds: params.durationSeconds,
+        aspectRatio: params.aspectRatio,
+        seed: params.seed,
+        timeoutMs: params.timeoutMs,
+        signal,
+      }),
+    params.signal, { input: this._estimateTokens(params.prompt), output: 0, unitAmount: 1 });
+  }
+
   // ─── Multi-Modal: Reranking ───────────────────────────────────────────
 
   async rerank(params: {

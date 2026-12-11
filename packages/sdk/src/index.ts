@@ -40,6 +40,9 @@ export type {
   TranscriptionResult,
   RerankParams,
   RerankResult,
+  VideoParams,
+  VideoResult,
+  VideoAspectRatio,
   ImageSize,
   ImageQuality,
   ImageStyle,
@@ -142,6 +145,9 @@ export { createTimeoutSignal } from "./reliability/timeout.js";
 export type { TimeoutConfig } from "./reliability/timeout.js";
 
 export { calculateBackoff, sleep } from "./reliability/backoff.js";
+export { pollJob, JobTimeoutError, JobFailedError } from "./utils/job-poll.js";
+export type { PollOptions } from "./utils/job-poll.js";
+export { FalVideoAdapter } from "./adapters/fal-video.js";
 export { resolvePolicy, getPreset } from "./reliability/presets.js";
 export type { ExecutionPolicy, ResolvedPolicy, PolicyPreset } from "./types/policy.js";
 export type { ExecutionPlan, ExecutionCandidate, ScoreBreakdown } from "./types/execution.js";
