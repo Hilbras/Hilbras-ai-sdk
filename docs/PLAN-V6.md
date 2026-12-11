@@ -200,14 +200,26 @@ and releases on failure and on the unpriced-model path. Five regression tests, a
 which would have passed trivially against the old code by asserting the return value
 rather than the ledger.
 
-**One limitation now documented rather than hidden:** the pricing table is per token,
-while image, speech and transcription are billed per image/second/character. Those three
-reserve the input token cost only, so the reservation is a lower bound. Fixing it properly
-needs a per-unit price shape in `BudgetConfig`.
+**Per-unit pricing, closed in the same release.** The limitation above — a per-token
+table cannot express a per-image price — is now fixed rather than documented:
 
-**Revised order:** the job-poll lifecycle is a real adapter addition, so it becomes its
-own track after the per-unit pricing shape exists. Shipping `generateVideo` on the
-current single-shot wrapper would repeat the original mistake in a new place.
+- `ModelPrice` carries an optional `unit: { kind: "image" | "second" | "character"; price }`
+  alongside the token rates.
+- `estimateCost(..., unitAmount?)` multiplies by that price, and **falls back to one
+  unit** when the count is unknown, so an unmeasured transcription reserves something
+  rather than zero.
+- `priceUnitFor(provider, model)` reports the unit; `hasPricing` sees unit rows.
+- Rows added: `dall-e-3`, `gpt-image-1`, `tts-1`, `tts-1-hd`, `whisper-1`, `nova-2`,
+  `nova-2-medical`, `eleven_flash_v2_5`, `eleven_multilingual_v2`.
+
+Wiring it found a double-charge: `BudgetTracker.estimate` called `estimateCost` with no
+unit, got the one-unit floor back, and the caller added the real count on top — a
+3-image request reserved $0.16 instead of $0.12. The tracker now prices tokens only and
+the caller owns the unit count. Nine tests in `tests/pricing-units.test.ts` plus two
+end-to-end `generateImage` cases pin both behaviours.
+
+**Revised order:** the job-poll lifecycle is still a real adapter addition, so video
+becomes its own track. It is now unblocked — the pricing shape it needed exists.
 
 ### B3. Schema-library parity
 

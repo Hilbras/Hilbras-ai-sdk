@@ -150,3 +150,33 @@ describe("multi-modal: the ledger sees the call", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("multi-modal: per-unit models reserve their unit cost", () => {
+  it("an image call reserves the per-image price, not zero", async () => {
+    /*
+     * `dall-e-3` has no token price — it is $0.04 per image. Before per-unit
+     * pricing it was either absent (refused as unpriced) or $0 (free). With the
+     * extended shape, `generateImage` reserves 3 × $0.04 = $0.12.
+     */
+    const { transport } = transportFor("image");
+    const c = client(transport, { sessionBudget: 1 });
+    c.addProvider(providerWith("dall-e-3"));
+
+    await c.generateImage({ provider: "mm", model: "dall-e-3", prompt: "a hexagon", n: 3 });
+
+    const report = c.costReport();
+    expect(report.requestCount).toBe(1);
+    expect(report.totalActual).toBeCloseTo(0.12, 6);
+    expect(report.totalReserved).toBe(0);
+  });
+
+  it("refuses an image call whose per-image cost exceeds the budget", async () => {
+    const { transport, calls } = transportFor("image");
+    // One image is $0.04, so a $0.01 per-request ceiling refuses it.
+    const c = client(transport, { sessionBudget: 10, perRequestBudget: 0.01 });
+    c.addProvider(providerWith("dall-e-3"));
+
+    await expect(c.generateImage({ provider: "mm", model: "dall-e-3", prompt: "x", n: 1 })).rejects.toThrow();
+    expect(calls).toHaveLength(0);
+  });
+});

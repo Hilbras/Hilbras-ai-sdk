@@ -170,14 +170,38 @@ export function estimateToolTokens(
  *
  * Verified 2026-12-03 against each provider's official pricing page; see
  * PRICING-RESEARCH-2026-12-03.md for one source URL per provider block.
- * Embedding rows are input-only (`output: 0`). Per-image, per-second and
- * per-character prices cannot be represented in this shape.
+ * Embedding rows are input-only (`output: 0`).
  *
  * Legacy rows are retained so models already in use stay priced; update them
  * when the provider publishes a change rather than deleting them (deleting a
  * row makes the model unpriced, which a configured budget now rejects).
+ *
+ * **Per-unit prices.** Image, speech and transcription are billed per image,
+ * per second of audio, or per character — none of which is a token count. A row
+ * for one of those carries a `unit` alongside (or instead of) the token prices:
+ *
+ *   { unit: { kind: "image" } }                 $0.04 per image
+ *   { unit: { kind: "second" } }                $0.0001 per second
+ *   { unit: { kind: "character" } }             $0.00003 per character
+ *
+ * `estimateCost` multiplies `unitAmount` by that price, and a caller that
+ * cannot know the unit count (an unknown duration) gets the per-unit price back
+ * as a conservative floor rather than zero. This replaces the previous
+ * limitation where a per-image model had to be priced at $0 and therefore
+ * looked free to the budget.
  */
-const PRICING: Record<string, { input: number; output: number }> = {
+export type PriceUnit = "image" | "second" | "character";
+
+export interface ModelPrice {
+  /** USD per 1M input tokens. */
+  input?: number;
+  /** USD per 1M output tokens. */
+  output?: number;
+  /** Per-unit pricing for non-token modalities. */
+  unit?: { kind: PriceUnit; price: number };
+}
+
+const PRICING: Record<string, ModelPrice> = {
   // OpenAI — https://developers.openai.com/api/docs/pricing
   "gpt-6.2-astra": { input: 8.00, output: 40.00 },
   "gpt-6-astra": { input: 10.00, output: 50.00 },
@@ -318,6 +342,31 @@ const PRICING: Record<string, { input: number; output: number }> = {
   "command-r-08-2024": { input: 0.15, output: 0.60 },
   "command": { input: 1.00, output: 2.00 },
   "command-light": { input: 0.30, output: 0.60 },
+
+  /*
+   * Per-unit rows. These were previously absent, which meant an image, speech
+   * or transcription call priced at $0 and looked free to the budget. Prices are
+   * the published list rates; each needs re-verification like any other row.
+   */
+
+  // OpenAI images — https://platform.openai.com/docs/pricing
+  "dall-e-3": { unit: { kind: "image", price: 0.04 } },
+  "gpt-image-1": { unit: { kind: "image", price: 0.04 } },
+
+  // OpenAI speech — $15 / 1M characters for tts-1
+  "tts-1": { unit: { kind: "character", price: 0.000015 } },
+  "tts-1-hd": { unit: { kind: "character", price: 0.00003 } },
+
+  // OpenAI transcription — $0.006 per audio minute ~= $0.0001 per second
+  "whisper-1": { unit: { kind: "second", price: 0.0001 } },
+
+  // Deepgram — per audio minute, same order of magnitude
+  "nova-2": { unit: { kind: "second", price: 0.0000717 } },
+  "nova-2-medical": { unit: { kind: "second", price: 0.000117 } },
+
+  // ElevenLabs — credit-based; this is the Flash tier list rate per character
+  "eleven_flash_v2_5": { unit: { kind: "character", price: 0.000015 } },
+  "eleven_multilingual_v2": { unit: { kind: "character", price: 0.00003 } },
 };
 
 /**
@@ -331,22 +380,46 @@ export function hasPricing(provider: string, model: string): boolean {
   return PRICING[`${provider}/${model}`] !== undefined || PRICING[model] !== undefined;
 }
 
-/** Calculate cost estimate based on provider and token counts */
+/**
+ * Calculate cost estimate from provider and token counts, plus an optional
+ * count of billable units for a per-image / per-second / per-character model.
+ *
+ * `unitAmount` is what the caller can know before the call: `n` images for a
+ * generation, a requested duration for speech, a character count for text. When
+ * it is omitted and the row prices a unit, the estimate is **one unit** — a
+ * floor, not zero, so a budget sees something rather than treating the call as
+ * free.
+ */
 export function estimateCost(
   inputTokens: number,
   outputTokens: number,
   provider: string,
   model: string,
-): { inputCost: number; outputCost: number; totalCost: number; currency: string } {
-  const pricing = PRICING[`${provider}/${model}`] ?? PRICING[model] ?? { input: 0, output: 0 };
+  unitAmount?: number,
+): { inputCost: number; outputCost: number; unitCost: number; totalCost: number; currency: string } {
+  const pricing = PRICING[`${provider}/${model}`] ?? PRICING[model] ?? {};
 
-  const inputCost = Math.max(0, (inputTokens / 1_000_000) * pricing.input);
-  const outputCost = Math.max(0, (outputTokens / 1_000_000) * pricing.output);
+  const inputCost = Math.max(0, (inputTokens / 1_000_000) * (pricing.input ?? 0));
+  const outputCost = Math.max(0, (outputTokens / 1_000_000) * (pricing.output ?? 0));
+
+  let unitCost = 0;
+  if (pricing.unit) {
+    // A caller that does not know the count still reserves one unit, so an
+    // unquantified per-unit call is never mistaken for a free one.
+    const amount = Number.isFinite(unitAmount) && (unitAmount as number) > 0 ? (unitAmount as number) : 1;
+    unitCost = Math.max(0, amount * pricing.unit.price);
+  }
 
   return {
     inputCost,
     outputCost,
-    totalCost: inputCost + outputCost,
+    unitCost,
+    totalCost: inputCost + outputCost + unitCost,
     currency: "USD",
   };
+}
+
+/** The unit a model's price is expressed in, if it is not (only) per token. */
+export function priceUnitFor(provider: string, model: string): PriceUnit | undefined {
+  return (PRICING[`${provider}/${model}`] ?? PRICING[model])?.unit?.kind;
 }
