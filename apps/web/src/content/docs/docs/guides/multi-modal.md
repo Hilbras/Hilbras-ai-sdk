@@ -98,8 +98,13 @@ Providers supporting embeddings: openai, voyageai, cohere, huggingface,
 google-vertex, google-genai
 ```
 
-## A note on cost
+## Cost
 
-These paths are priced from the same catalog as chat, and a call under a
-configured budget reserves before it runs. An unpriced model fails closed here
-too.
+These paths are priced from the same table as chat, and a call under a configured
+budget **reserves before it runs** and releases on failure — the same guarantee
+as `complete`.
+
+One limitation worth knowing: the table is per token, while image, speech and
+transcription are billed per image, second or character. Those three reserve the
+**input token cost only**, so the reservation is a lower bound rather than the
+bill. `embed` and `rerank` report usage and settle at the measured figure.
