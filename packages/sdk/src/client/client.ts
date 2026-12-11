@@ -1161,9 +1161,24 @@ export class HilbrasClient implements AsyncDisposable {
     requestId: string,
     providerName: string,
     modelId: string,
-    _operation: string,
+    operation: string,
     fn: (signal: AbortSignal | undefined) => Promise<T>,
     userSignal: AbortSignal | undefined,
+    /**
+     * Token counts for the reservation.
+     *
+     * Multi-modal calls were the one path that never touched the budget: an
+     * `embed` under a `sessionBudget` recorded `requestCount: 0`, so a budget
+     * could not see — let alone refuse — any of the five non-chat operations.
+     * The reservation is made from these counts before the provider is called,
+     * exactly like `complete`.
+     *
+     * Output tokens are 0 for embeddings and rerank, which are input-priced.
+     * Image, speech and transcription are billed per image/second/character,
+     * which this shape cannot represent, so they reserve the input cost only
+     * and the docs say so.
+     */
+    tokens: { input: number; output: number } = { input: 0, output: 0 },
   ): Promise<T> {
     const startTime = performance.now();
     this._emit({ type: "request.start", requestId, timestamp: startTime, provider: providerName, model: modelId });
@@ -1173,6 +1188,32 @@ export class HilbrasClient implements AsyncDisposable {
       requestId, providerName, providerConfig ?? { name: providerName, baseUrl: "", authentication: { type: "none" }, adapter: "openai-compatible" } as ProviderConfig, undefined, userSignal,
     );
 
+    /*
+     * Refuse an unpriced model when a budget is configured, on the same rule the
+     * pipeline applies to chat: a budget that cannot price a call cannot bound
+     * it. Without this, `budget.allowUnpricedModels: false` was silently true
+     * for every multi-modal operation.
+     */
+    const estimatedCost = this._budgetTracker.estimate(modelId, providerName, tokens.input, tokens.output);
+    if (estimatedCost === 0 && this._budgetTracker.requiresPricedModels?.() === true) {
+      throw new RequestValidationError(
+        `No price is known for model "${modelId}" (provider "${providerName}"), so the configured budget cannot be enforced`,
+        `Add a pricing entry, or set budget.allowUnpricedModels: true to accept unaccounted spend`,
+      );
+    }
+
+    const reservation = this._budgetTracker.reserve(requestId, estimatedCost);
+    if (!reservation) {
+      // Same error the chat pipeline raises, so a caller sees one shape for
+      // "the budget refused this" whichever path it came from.
+      const remaining = this._budgetTracker.report().remainingBudget;
+      throw new ConfigurationError(
+        `Budget reservation rejected — ${operation} on "${modelId}" at $${estimatedCost.toFixed(4)} would exceed budget` +
+          (remaining === null ? "" : ` (remaining $${remaining.toFixed(4)})`),
+        "Raise the budget or reduce the input size",
+      );
+    }
+
     let lastError: Error | undefined;
     const maxAttempts = resolved.retry.maxRetries + 1;
 
@@ -1181,6 +1222,19 @@ export class HilbrasClient implements AsyncDisposable {
         try {
           const result = await fn(beginAttempt());
           circuitBreaker?.recordSuccess();
+          /*
+           * Settle at the measured cost. Embeddings report usage, so their real
+           * input tokens replace the estimate; everything else settles at the
+           * estimate, which is the honest bound for a per-item price this
+           * tracker cannot model.
+           */
+          const usage = (result as { usage?: { inputTokens?: number; totalTokens?: number } }).usage;
+          const actualInput = typeof usage?.inputTokens === "number" ? usage.inputTokens : tokens.input;
+          this._budgetTracker.settle(requestId, this._budgetTracker.estimate(modelId, providerName, actualInput, tokens.output), {
+            provider: providerName,
+            model: modelId,
+            phase: operation,
+          });
           this._emit({ type: "request.completed", requestId, timestamp: performance.now(), provider: providerName, model: modelId, durationMs: performance.now() - startTime, attempts: attempt + 1, structuredOutput: false });
           return result;
         } catch (err) {
@@ -1213,6 +1267,9 @@ export class HilbrasClient implements AsyncDisposable {
         }
       }
     } finally {
+      // A failed multi-modal call must not keep budget held; the path had no
+      // reservation at all before this change, so nothing released it.
+      this._budgetTracker.release(requestId);
       dispose();
     }
 
@@ -1241,9 +1298,10 @@ export class HilbrasClient implements AsyncDisposable {
       );
     }
     const requestId = this._nextRequestId();
+    const embedInput = Array.isArray(params.input) ? params.input.join("") : params.input;
     return this._runMultiModal(requestId, params.provider, params.model, "embed", (signal) =>
       adapter.embed!({ model: params.model, input: params.input, dimensions: params.dimensions, signal }),
-    params.signal);
+    params.signal, { input: this._estimateTokens(embedInput), output: 0 });
   }
 
   /**
@@ -1306,7 +1364,7 @@ export class HilbrasClient implements AsyncDisposable {
         model: params.model, prompt: params.prompt, n: params.n, size: params.size,
         quality: params.quality, style: params.style, responseFormat: params.responseFormat, signal,
       }),
-    params.signal);
+    params.signal, { input: this._estimateTokens(params.prompt), output: 0 });
   }
 
   // ─── Multi-Modal: Speech Synthesis ────────────────────────────────────
@@ -1339,7 +1397,7 @@ export class HilbrasClient implements AsyncDisposable {
         model: params.model, input: params.input, voice: params.voice,
         responseFormat: params.responseFormat, speed: params.speed, signal,
       }),
-    params.signal);
+    params.signal, { input: this._estimateTokens(params.input), output: 0 });
   }
 
   // ─── Multi-Modal: Transcription ───────────────────────────────────────
@@ -1373,7 +1431,7 @@ export class HilbrasClient implements AsyncDisposable {
         prompt: params.prompt, responseFormat: params.responseFormat,
         temperature: params.temperature, signal,
       }),
-    params.signal);
+    params.signal, { input: this._estimateTokens(params.prompt ?? ""), output: 0 });
   }
 
   // ─── Multi-Modal: Reranking ───────────────────────────────────────────
@@ -1402,7 +1460,7 @@ export class HilbrasClient implements AsyncDisposable {
     const requestId = this._nextRequestId();
     return this._runMultiModal(requestId, params.provider, params.model, "rerank", (signal) =>
       adapter.rerank!({ model: params.model, query: params.query, documents: params.documents, topN: params.topN, signal }),
-    params.signal);
+    params.signal, { input: this._estimateTokens([params.query, ...params.documents].join("")), output: 0 });
   }
 
   // ─── High-Level: streamText with Multi-Step Tool Calling ──────────────

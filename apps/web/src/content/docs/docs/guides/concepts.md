@@ -88,8 +88,17 @@ you rely on a number:
   the decision; the ledger follows what the provider reports.
 
 Every path settles the same way — `complete`, `stream`, `streamText`,
-structured output, and the multi-modal calls. A failed request releases its
+structured output, and the five multi-modal calls. A failed request releases its
 reservation without recording a cost, so a retry does not consume budget twice.
+
+### What the multi-modal paths reserve
+
+`embed`, `rerank`, `generateImage`, `generateSpeech` and `transcribe` reserve
+before the provider is called, exactly like chat. One honest difference: the
+pricing table is per token, while image, speech and transcription are billed per
+image, second or character. Those three reserve the **input token cost only**, so
+the reservation under-counts what the provider will charge. `embed` and `rerank`
+report token usage, so they settle at the measured figure.
 
 ## Fallbacks and routing
 

@@ -179,8 +179,35 @@ URL-or-bytes shape.
 `fal`, `replicate`, `black-forest-labs`. The rest are catalog entries where the API is a
 job-poll.
 
-**Acceptance:** same reservation/retry/settlement path as the other multi-modal calls,
-one live call in Track A.
+**Status: not started — and deliberately deprioritised, because starting it found a
+worse bug.** Reading the upstream video models showed the shape is a job poll
+(`POST` → `status` → `get`), not the single request/response all five current
+multi-modal adapters use. Building it on `_runMultiModal` first required checking that
+wrapper — and it did not touch the budget at all:
+
+```
+embed under sessionBudget: 10  ->  requestCount: 0, totalActual: 0
+```
+
+Every one of the five non-chat operations was invisible to the ledger. A budget
+could not price, refuse, or even count an `embed`; `allowUnpricedModels: false` was
+silently `true` for all of them. Two docs pages claimed the opposite, which is how the
+gap survived three releases.
+
+**Fixed instead (v5.3, `tests/multimodal-budget.test.ts`):** `_runMultiModal` now
+reserves before the call, settles at the provider's reported tokens for `embed`/`rerank`,
+and releases on failure and on the unpriced-model path. Five regression tests, all of
+which would have passed trivially against the old code by asserting the return value
+rather than the ledger.
+
+**One limitation now documented rather than hidden:** the pricing table is per token,
+while image, speech and transcription are billed per image/second/character. Those three
+reserve the input token cost only, so the reservation is a lower bound. Fixing it properly
+needs a per-unit price shape in `BudgetConfig`.
+
+**Revised order:** the job-poll lifecycle is a real adapter addition, so it becomes its
+own track after the per-unit pricing shape exists. Shipping `generateVideo` on the
+current single-shot wrapper would repeat the original mistake in a new place.
 
 ### B3. Schema-library parity
 
