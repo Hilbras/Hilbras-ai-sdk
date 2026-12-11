@@ -164,6 +164,14 @@ export async function POST(request: Request) {
           send("data: [DONE]\n\n");
         } catch (error) {
           status = "error";
+          /*
+           * Log before swallowing. This is the proxy's own failure path, and a
+           * caller only learns "upstream failed" — the operator needs the
+           * reason. `console.error` is deliberate rather than a logger import:
+           * this route runs on the edge, where the message is the only signal
+           * that reaches the platform log.
+           */
+          console.error("[v1/chat/completions] stream failed:", error instanceof Error ? error.message : error);
           send(`data: ${JSON.stringify({ error: { message: "Upstream provider request failed" } })}\n\n`);
           send("data: [DONE]\n\n");
         } finally {
