@@ -28,6 +28,7 @@
  */
 
 import type { SchemaValidator, StructuredOutputConfig } from "../types/schema.js";
+import { ConfigurationError } from "../errors/index.js";
 
 /**
  * Wrap a Zod schema for use with `complete()`.
@@ -166,4 +167,97 @@ function validateJsonSchemaField(value: unknown, schema: Record<string, unknown>
   }
 
   return errors;
+}
+
+// ─── Standard Schema ────────────────────────────────────────────────────────
+
+/**
+ * The slice of the Standard Schema v1 contract this adapter needs.
+ *
+ * Typed structurally rather than imported, so the SDK keeps its zero-dependency
+ * promise: a caller who has Zod, Valibot, ArkType or anything else implementing
+ * `~standard` passes it straight in, and a caller who has none pays nothing.
+ *
+ * Spec: https://github.com/standard-schema/standard-schema
+ */
+export interface StandardSchemaLike<T = unknown> {
+  readonly "~standard": {
+    readonly version: number;
+    readonly vendor: string;
+    readonly validate: (
+      value: unknown,
+    ) => { readonly value: T; readonly issues?: undefined } | { readonly issues: ReadonlyArray<{ readonly message: string }> } | Promise<{ readonly value: T; readonly issues?: undefined } | { readonly issues: ReadonlyArray<{ readonly message: string }> }>;
+  };
+}
+
+/** True when a value implements Standard Schema v1. */
+export function isStandardSchema(value: unknown): value is StandardSchemaLike {
+  if (typeof value !== "object" || value === null) return false;
+  const standard = (value as { "~standard"?: { version?: unknown; validate?: unknown } })["~standard"];
+  return typeof standard === "object" && standard !== null && standard.version === 1 && typeof standard.validate === "function";
+}
+
+/**
+ * Wrap any Standard Schema implementation for `output`.
+ *
+ * This is the library-agnostic path. Zod, Valibot and ArkType all ship
+ * `~standard`, so the same call site works with each:
+ *
+ * ```ts
+ * import { z } from "zod";
+ * const config = standardSchema(z.object({ name: z.string() }));
+ * ```
+ *
+ * `zodSchema` remains for Zod's own shape, and `jsonSchema` for a raw document.
+ * The difference matters at the edges: Valibot validates through `~run`/`parse`
+ * and has no `safeParse`, so `zodSchema(valibotSchema)` would compile only by
+ * accident and fail at the first call.
+ *
+ * Async implementations are supported because the spec allows a promise; the
+ * `SchemaValidator` contract is synchronous, so an async validator is rejected
+ * with a clear message rather than returning a `Promise` as data.
+ */
+export function standardSchema<T>(
+  schema: StandardSchemaLike<T>,
+  options?: { maxRepairAttempts?: number; repairInstructions?: string },
+): StructuredOutputConfig<T> {
+  if (!isStandardSchema(schema)) {
+    throw new ConfigurationError(
+      `standardSchema() needs a Standard Schema v1 implementation (a "~standard" property with version 1)`,
+      `For Zod use zodSchema(); for a raw document use jsonSchema(); Valibot, ArkType and Zod all expose ~standard`,
+    );
+  }
+
+  return {
+    schema: {
+      safeParse(data: unknown) {
+        const result = schema["~standard"].validate(data);
+
+        if (result instanceof Promise) {
+          /*
+           * The validator interface is synchronous, so an async schema cannot
+           * be awaited here. Throwing names the cause; returning a promise as
+           * "data" would surface much later as a confusing type error.
+           */
+          throw new ConfigurationError(
+            `Schema "${schema["~standard"].vendor}" validated asynchronously, which output() does not support`,
+            "Use a synchronous schema, or validate outside the SDK and omit output",
+          );
+        }
+
+        if (result.issues === undefined) {
+          return { success: true as const, data: result.value };
+        }
+
+        // Join the messages: the client only surfaces the error string, and a
+        // schema with three failing fields is more useful as three sentences.
+        return {
+          success: false as const,
+          error: new Error(result.issues.map((issue) => issue.message).join("; ")),
+        };
+      },
+    },
+    maxRepairAttempts: options?.maxRepairAttempts,
+    repairInstructions: options?.repairInstructions,
+  };
 }

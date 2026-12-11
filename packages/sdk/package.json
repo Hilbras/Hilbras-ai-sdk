@@ -1,7 +1,7 @@
 {
   "name": "@hilbras/sdk",
   "version": "5.2.3",
-  "description": "Provider-agnostic LLM client SDK — streaming, tool calling, embeddings, image generation, speech synthesis, transcription, reranking, circuit breaker, retry, reasoning normalization, cost enforcement, structured output with schema validation, type-safe tool builder, and SSRF-safe provider registration. Zero runtime dependencies.",
+  "description": "Provider-agnostic LLM client SDK \u2014 streaming, tool calling, embeddings, image generation, speech synthesis, transcription, reranking, circuit breaker, retry, reasoning normalization, cost enforcement, structured output with schema validation, type-safe tool builder, and SSRF-safe provider registration. Zero runtime dependencies.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -336,7 +336,9 @@
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "^7.3.8",
     "vitest": "^5.1.0",
-    "vue": "^3.5.45"
+    "vue": "^3.5.45",
+    "zod": "4.6.7",
+    "valibot": "1.6.0"
   },
   "publishConfig": {
     "access": "public"

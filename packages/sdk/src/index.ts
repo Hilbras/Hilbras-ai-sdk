@@ -87,7 +87,8 @@ export type { TaskRequirement, RoutingResult } from "./types/router.js";
 // ─── Structured Output ──────────────────────────────────────────────────────
 export type { SchemaValidator, StructuredOutputConfig, StreamObjectOptions, StreamObjectChunk } from "./types/schema.js";
 export { extractJson, buildJsonSystemInstruction, buildRepairPrompt, buildJsonModeParams } from "./output/structured.js";
-export { zodSchema, jsonSchema } from "./output/schema-helpers.js";
+export { zodSchema, jsonSchema, standardSchema, isStandardSchema } from "./output/schema-helpers.js";
+export type { StandardSchemaLike } from "./output/schema-helpers.js";
 
 // ─── Tool Builder ───────────────────────────────────────────────────────────
 export { tool, toolDef, dynamicTool } from "./types/tool-builder.js";
