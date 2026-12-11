@@ -264,9 +264,9 @@ See [Configuration](#configuration) and the [CHANGELOG.md](CHANGELOG.md).
 
 | Feature | Summary | Docs |
 |---|---|---|
-| **Provider abstraction** | 22 catalog providers (OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, Hugging Face, Deepgram, ElevenLabs, Voyage AI, Cohere, Cohere Rerank, xAI, Together, Fireworks, Mistral, Cerebras, DeepInfra, Perplexity) | [Providers](https://hilbras.dev/docs/guides/providers/) |
-| **Streaming** | Async iteration over text/reasoning/tool-call/usage/finish chunks | [Quickstart](https://hilbras.dev/docs/quickstart/) |
-| **Tool calling** | Native function calling + text-embedded `<tool_call>` markup | [Quickstart](https://hilbras.dev/docs/quickstart/) |
+| **Provider abstraction** | 22 catalog providers (OpenAI, Anthropic, Gemini, Azure, Groq, Ollama, Bedrock, Vertex AI, Hugging Face, Deepgram, ElevenLabs, Voyage AI, Cohere, Cohere Rerank, xAI, Together, Fireworks, Mistral, Cerebras, DeepInfra, Perplexity) | [Providers](https://sdk.hilbras.com/docs/guides/providers/) |
+| **Streaming** | Async iteration over text/reasoning/tool-call/usage/finish chunks | [Quickstart](https://sdk.hilbras.com/docs/quickstart/) |
+| **Tool calling** | Native function calling + text-embedded `<tool_call>` markup | [Quickstart](https://sdk.hilbras.com/docs/quickstart/) |
 | **Structured output** | Schema validation with automatic JSON repair | [Types in `dist/`](https://github.com/Hilbras/Hilbras-ai-sdk/tree/main/packages/sdk/src) |
 | **Model routing** | Pick the best model across providers by task, cost, capabilities | [Types in `dist/`](https://github.com/Hilbras/Hilbras-ai-sdk/tree/main/packages/sdk/src) |
 | **Circuit breaker** | Per-provider failure isolation with half-open recovery | [Types in `dist/`](https://github.com/Hilbras/Hilbras-ai-sdk/tree/main/packages/sdk/src) |
@@ -291,7 +291,7 @@ See [Configuration](#configuration) and the [CHANGELOG.md](CHANGELOG.md).
 | **Framework hooks** | Vue, Svelte, Solid, Qwik, Angular, Next.js, Astro, Remix | [`@hilbras/sdk/react`](https://github.com/Hilbras/Hilbras-ai-sdk/tree/main/packages/sdk/src/frameworks) |
 | **RAG primitives** | VectorStore, Retriever, RAGPipeline, chunking | [`@hilbras/sdk/rag`](https://github.com/Hilbras/Hilbras-ai-sdk/tree/main/packages/sdk/src/features/rag) |
 | **Provider catalog** | Runtime provider/model discovery with search | [Catalog source](https://github.com/Hilbras/Hilbras-ai-sdk/tree/main/packages/sdk/src/catalog) |
-| **Migration** | Guide from Vercel AI SDK | [Migration](https://hilbras.dev/docs/guides/migration/) |
+| **Migration** | Guide from Vercel AI SDK | [Migration](https://sdk.hilbras.com/docs/guides/migration/) |
 | **Fine-tuning** | Export training data in 6 formats, data splitting, quality validation | [`@hilbras/sdk/fine-tune`](https://github.com/Hilbras/Hilbras-ai-sdk/tree/main/packages/sdk/src/features/fine-tune) |
 | **Zero runtime deps** | Pure TypeScript, no transitive dependencies | — |
 
@@ -444,13 +444,13 @@ function CostDisplay() {
 ## Documentation
 
 The documentation site is built from this monorepo at
-[hilbras.dev/docs](https://hilbras.dev/docs/):
+[sdk.hilbras.com/docs](https://sdk.hilbras.com/docs/):
 
-- **[Overview](https://hilbras.dev/docs/)** — package map and how the pieces fit
-- **[Quickstart](https://hilbras.dev/docs/quickstart/)** — install and first request
-- **[Providers](https://hilbras.dev/docs/guides/providers/)** — adapter configuration
+- **[Overview](https://sdk.hilbras.com/docs/)** — package map and how the pieces fit
+- **[Quickstart](https://sdk.hilbras.com/docs/quickstart/)** — install and first request
+- **[Providers](https://sdk.hilbras.com/docs/guides/providers/)** — adapter configuration
   and the endpoints each one targets
-- **[Migration](https://hilbras.dev/docs/guides/migration/)** — the v5 breaking change
+- **[Migration](https://sdk.hilbras.com/docs/guides/migration/)** — the v5 breaking change
   (route helpers require authorization) and the Vercel AI SDK bridge
 
 In this repository:

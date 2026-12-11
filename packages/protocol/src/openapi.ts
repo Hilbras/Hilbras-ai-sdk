@@ -26,7 +26,7 @@ export function createOpenAPIDocument() {
       version: "0.0.0",
       description: "OpenAI-compatible inference plus workspace and key management.",
     },
-    servers: [{ url: "https://api.hilbras.dev" }],
+    servers: [{ url: "https://console.hilbras.com" }],
     paths: {
       "/v1/models": {
         get: {

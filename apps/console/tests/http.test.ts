@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { crossOriginRejection } from "../src/http";
 
-const url = "https://console.hilbras.dev/api/keys";
+const url = "https://console.hilbras.com/api/keys";
 
 describe("crossOriginRejection", () => {
   it("allows a request with no Origin header", () => {
@@ -11,7 +11,7 @@ describe("crossOriginRejection", () => {
   it("allows the request's own origin", () => {
     const request = new Request(url, {
       method: "POST",
-      headers: { origin: "https://console.hilbras.dev" },
+      headers: { origin: "https://console.hilbras.com" },
     });
     expect(crossOriginRejection(request)).toBeNull();
   });
