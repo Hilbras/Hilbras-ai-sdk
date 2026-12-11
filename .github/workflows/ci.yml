@@ -49,6 +49,11 @@ jobs:
       # verified.json, so the site cannot advertise a verification that has
       # been superseded — or, worse, one that never happened.
       - run: node packages/sdk/tools/gen-provider-matrix.mjs --check
+      # The provider table in the guide is generated from the catalog. Adding a
+      # provider without regenerating this is how the docs said 22 rows while the
+      # catalog had 27 — a drift `check:facts` cannot see, because it validates
+      # stats.json rather than prose.
+      - run: node packages/sdk/tools/gen-providers-doc.mjs --check
       - name: Engine overhead
         run: pnpm bench:overhead
         env:

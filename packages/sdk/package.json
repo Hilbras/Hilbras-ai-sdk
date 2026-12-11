@@ -260,7 +260,9 @@
     "bench:overhead": "node tools/bench-overhead.mjs",
     "check:docs": "bash tools/check-doc-examples.sh",
     "test:live": "HILBRAS_LIVE=1 vitest run tests/live --reporter=verbose",
-    "gen:matrix": "node tools/gen-provider-matrix.mjs"
+    "gen:matrix": "node tools/gen-provider-matrix.mjs",
+    "gen:providers-doc": "node tools/gen-providers-doc.mjs",
+    "check:providers-doc": "node tools/gen-providers-doc.mjs --check"
   },
   "engines": {
     "node": ">=22.13.0"

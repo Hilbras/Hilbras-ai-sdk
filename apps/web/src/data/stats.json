@@ -1,9 +1,9 @@
 {
   "version": "5.2.3",
-  "providerCount": 22,
+  "providerCount": 27,
   "adapterCount": 23,
   "frameworkCount": 10,
-  "testCount": 2364,
+  "testCount": 2374,
   "stars": 1,
   "generated": "2026-12-11"
 }

@@ -8,7 +8,7 @@ description: Which providers have been verified by a real API call, with the dat
      Do not edit by hand; run `pnpm --filter @hilbras/sdk gen:matrix`. -->
 
 Last run: 2026-12-11
-Verified: **0** of 22 · unverified: 22
+Verified: **0** of 27 · unverified: 27
 
 **What "verified" means here.** A live call was made with a real credential on the
 date in the last column, and the adapter parsed the answer. It does not mean every
@@ -40,6 +40,11 @@ a mocked fetch, but no real call has been recorded.
 | Voyage AI | `voyageai` | 4 | unverified | no live call recorded |  |
 | Deepgram | `deepgram` | 3 | unverified | no live call recorded |  |
 | ElevenLabs | `elevenlabs` | 4 | unverified | no live call recorded |  |
+| Alibaba (Qwen) | `alibaba` | 2 | unverified | no live call recorded |  |
+| Baseten | `baseten` | 1 | unverified | no live call recorded |  |
+| GMI Cloud | `gmicloud` | 2 | unverified | no live call recorded |  |
+| Moonshot AI (Kimi) | `moonshotai` | 2 | unverified | no live call recorded |  |
+| Z.ai (GLM) | `zai` | 2 | unverified | no live call recorded |  |
 
 ## How to verify one yourself
 
