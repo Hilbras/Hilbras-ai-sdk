@@ -1,11 +1,11 @@
 <h1 align="center">@hilbras/sdk</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-5.2.3-blue" alt="version">
+  <img src="https://img.shields.io/npm/v/@hilbras/sdk?label=version" alt="version">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="license">
   <img src="https://img.shields.io/badge/node-%3E%3D22.13-brightgreen" alt="node">
   <img src="https://img.shields.io/badge/types-strict-blueviolet" alt="types">
-  <img src="https://img.shields.io/badge/tests-2267%20passing-brightgreen" alt="tests">
+  <img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fsdk.hilbras.com%2Fbadges%2Ftests.json" alt="tests">
   <img src="https://img.shields.io/badge/runtime%20deps-zero-brightgreen" alt="zero deps">
 </p>
 

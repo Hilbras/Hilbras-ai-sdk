@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node scripts/gen-stats.mjs && node scripts/gen-badges.mjs && astro build",
+    "build:full": "node scripts/gen-stats.mjs --all && node scripts/gen-badges.mjs && astro build",
     "preview": "astro preview",
     "typecheck": "astro check",
     "lint": "oxlint src",
+    "gen:stats": "node scripts/gen-stats.mjs",
+    "gen:stats:full": "node scripts/gen-stats.mjs --all",
     "check:facts": "node scripts/check-facts.mjs",
     "test": "vitest run --passWithNoTests"
   },

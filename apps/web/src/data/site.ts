@@ -1,36 +1,34 @@
 /**
  * Every claim the public page makes about the package, in one place.
  *
- * The previous project shipped a version badge and a test-count badge that had
- * already gone stale, so the numbers here are not hand-written prose: `version`,
- * `adapterCount`, `providerCount` and `frameworkCount` are read back out of the
- * repository by `scripts/check-facts.mjs`, and CI fails if this file disagrees.
+ * The numbers are **not** written here. `scripts/gen-stats.mjs` derives them —
+ * version and counts from files in the repo, the test count from a real vitest
+ * run, stars from the GitHub API — and writes `stats.json`, imported below.
+ * This project has shipped a stale version badge and a test count wrong by
+ * hundreds; a hand-typed number is a number that goes wrong later.
  *
- * `testCount` has no cheap source to parse (it is a runtime report), so it is
- * the one value kept honest by running the suite; `pnpm --filter @hilbras/sdk
- * test` prints it, and CI runs the suite on every push anyway.
+ * The prose that is not a count (title, description, URLs) stays here.
  */
+import stats from "./stats.json";
+
+const { version, providerCount, adapterCount, frameworkCount, testCount, stars } = stats;
+
 export const site = {
   name: "@hilbras/sdk",
   brand: "Hilbras",
   product: "Hilbras SDK",
 
   title: "@hilbras/sdk — one engine for every model provider",
-  description:
-    "@hilbras/sdk is a zero-dependency TypeScript engine for 22 LLM providers: one call shape for streaming, tools and structured output, with budgets, retries, circuit breaking and an SSRF guard on by default. Edge-safe.",
-  shortDescription:
-    "22 providers behind one call shape, with budgets, retries and guardrails that ship on by default. Zero runtime dependencies.",
+  description: `@hilbras/sdk is a zero-dependency TypeScript engine for ${providerCount} LLM providers: one call shape for streaming, tools and structured output, with budgets, retries, circuit breaking and an SSRF guard on by default. Edge-safe.`,
+  shortDescription: `${providerCount} providers behind one call shape, with budgets, retries and guardrails that ship on by default. Zero runtime dependencies.`,
 
-  /** Must match `packages/sdk/package.json`. Checked by `pnpm check:facts`. */
-  version: "5.2.3",
-  /** Update when the suite changes size; there is no cheap source to parse. */
-  testCount: 2267,
-  /** Counted from `src/adapters/*.ts` classes by `pnpm check:facts`. */
-  adapterCount: 23,
-  /** Counted from `src/catalog/provider-catalog.ts` by `pnpm check:facts`. */
-  providerCount: 22,
-  /** Counted from `src/frameworks/*` by `pnpm check:facts`. */
-  frameworkCount: 10,
+  /** All derived. Never edit `stats.json` by hand — run `pnpm gen:stats`. */
+  version,
+  testCount,
+  providerCount,
+  adapterCount,
+  frameworkCount,
+  stars,
 
   /*
    * The public origin: every URL on the page and in the sitemap derives from

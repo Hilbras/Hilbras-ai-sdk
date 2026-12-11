@@ -11,6 +11,12 @@ Versioning is done locally and publishing is done by CI.
    git checkout -b release/x.y.z origin/main
    pnpm changeset version      # bumps versions and CHANGELOG.md, deletes the changeset
    # move the CHANGELOG intro block back above the new section
+
+   # The site publishes the version, the test count, the star count and the
+   # provider/adapter counts. Regenerate them so the release commit carries the
+   # new numbers, and the README badges pick them up with it.
+   pnpm --filter @hilbras/web gen:stats:full
+
    git commit -am "chore: release x.y.z"
    ```
 
@@ -76,3 +82,33 @@ a long-lived token can publish until it is rotated or revoked.
 - `pnpm changeset version` updates package versions and `CHANGELOG.md`; do not
   edit the version PR by hand unless the release needs an explicit dependency
   bump.
+
+## Published numbers
+
+The site and the README badges show six values, and none of them is typed by
+hand. `apps/web/scripts/gen-stats.mjs` derives them and writes
+`apps/web/src/data/stats.json`; `gen-badges.mjs` turns the same file into
+shields.io endpoint documents under `apps/web/public/badges/`.
+
+| Value | Source | When it refreshes |
+|---|---|---|
+| `version` | `packages/sdk/package.json` | every build |
+| `providerCount`, `adapterCount`, `frameworkCount` | repo files | every build |
+| `testCount` | a real `vitest run` | production builds |
+| `stars` | the GitHub API | production builds |
+
+Two of those need more than a file read. The Vercel project sets
+`HILBRAS_MEASURE_TESTS=1` and `HILBRAS_MEASURE_STARS=1` for production, so each
+production deploy re-measures the suite and re-reads the star count: the numbers
+always match the commit being deployed, with no commit of their own. Preview
+builds skip both — 90 seconds per PR is not worth recomputing a count that has
+not changed.
+
+`pnpm --filter @hilbras/web check:facts` (in CI) re-derives the four cheap
+values and fails if the committed `stats.json` disagrees, so a version bump that
+forgets `gen:stats` is caught before merge.
+
+Why not commit the numbers from CI: `main` is protected with
+`enforce_admins: true`, and the organization forbids Actions-created pull
+requests, so a bot cannot push a refresh commit. Deriving at build time is what
+remains — and it is better, because the numbers cannot lag the deploy.
