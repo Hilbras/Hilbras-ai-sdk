@@ -59,6 +59,19 @@ vercel ls hilbras-sdk | head -3   # newest first, one row per deployment
 
 ## Console (`apps/console`)
 
+**Status: not deployed.** There is no `hilbras-console` project in Vercel yet, and
+`console.hilbras.com` is not in DNS. The console builds and serves correctly against a
+real Postgres locally (verified: signup → API key → authenticated `/v1/models`), so
+the remaining work is provisioning, not code.
+
+To create it:
+
+1. New Vercel project from `Hilbras/Hilbras-ai-sdk`, root directory **repo root**
+   (not `apps/web` — the build filter needs the workspace).
+2. Add every required variable in the table below for **Production**.
+3. Run the migrations against the new database before the first request.
+4. Attach `console.hilbras.com` once the deployment is green.
+
 Host: Vercel, project `hilbras-console`.
 
 - Root directory: repo root

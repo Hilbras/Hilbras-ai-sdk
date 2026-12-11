@@ -11,6 +11,14 @@ export const ApiScope = z.enum([
   "images",
   "audio",
   "rerank",
+  /**
+   * Video generation, added when the SDK gained `generateVideo`.
+   *
+   * Separate from `images` on purpose: a video clip costs orders of magnitude
+   * more than an image, so a key trusted to generate images should not thereby
+   * be trusted to generate video.
+   */
+  "video",
   "admin",
 ]);
 

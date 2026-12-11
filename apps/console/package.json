@@ -9,7 +9,8 @@
     "start": "next start",
     "typecheck": "tsc6 -p tsconfig.json --noEmit",
     "lint": "oxlint app src",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "verify:e2e": "node scripts/verify-e2e.mjs"
   },
   "dependencies": {
     "@better-auth/passkey": "1.7.29",
