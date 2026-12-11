@@ -134,14 +134,48 @@ Pass `output` with a schema to get typed data back. The engine validates the
 model's response and runs a repair loop when it is malformed, so a bad first
 parse is retried with the parse error included rather than thrown.
 
-```ts fragment
-const result = await client.complete({
+Two ways to build it, and the difference matters:
+
+```ts
+import { HilbrasClient, jsonSchema } from "@hilbras/sdk";
+
+const client = new HilbrasClient();
+const messages = [{ role: "user" as const, content: "Extract the name and age." }];
+
+// `jsonSchema` and `zodSchema` already return a StructuredOutputConfig, so the
+// result is passed whole:
+const fromHelper = await client.complete({
   provider: "openai",
   model: "gpt-6-astra",
   messages,
-  output: { schema },
+  output: jsonSchema<{ name: string; age: number }>({
+    type: "object",
+    properties: { name: { type: "string" }, age: { type: "number" } },
+    required: ["name", "age"],
+  }),
 });
+
+// A hand-written validator goes under `schema`, which is the config's field:
+const fromValidator = await client.complete({
+  provider: "openai",
+  model: "gpt-6-astra",
+  messages,
+  output: {
+    schema: {
+      safeParse: (value: unknown) =>
+        typeof value === "object" && value !== null && "name" in value
+          ? { success: true as const, data: value as { name: string } }
+          : { success: false as const, error: new Error("expected { name }") },
+    },
+  },
+});
+
+void fromHelper;
+void fromValidator;
 ```
+
+Writing `output: { schema: jsonSchema(...) }` is a type error — the helper
+already returns the config.
 
 `streamObject()` is the streaming counterpart: it yields partial objects as
 they are assembled, plus the usual stream chunks.

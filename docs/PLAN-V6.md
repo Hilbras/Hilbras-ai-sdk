@@ -191,13 +191,36 @@ no new dependency) for:
 - policy and budget options reject unknown keys (6)
 - adapter configs per provider (10)
 
-**Blocker found while writing this plan:** `vitest --typecheck` spawns bare `tsc`, and
-this repo installs TypeScript under the alias `typescript6`, which exposes only the
-`tsc6` binary. The typechecker therefore fails with `spawn tsc ENOENT`. Fix first:
-either add a `typescript` alias that provides `tsc`, or point Vitest at the binary via
-`typecheck.checker` / a wrapper script. One-line fix, but it must land before C1.
+**Blocker, fixed in v5.3:** `vitest --typecheck` spawns bare `tsc`, and this repo
+installs TypeScript under the alias `typescript6`, which exposes only the `tsc6`
+binary — so the typechecker failed with `spawn tsc ENOENT`. Vitest accepts a path to
+an executable for `typecheck.checker`, so `./node_modules/.bin/tsc6` is the whole
+fix. No extra alias, no wrapper script.
 
-**Acceptance:** `vitest --typecheck` in CI; 40+ assertions.
+**Delivered (v5.3): 58 assertions in `tests/public-api.test-d.ts`,** run as part of
+`vitest run` (so a breaking API change fails CI without a separate command).
+Covering: `complete()` return-type inference with and without `output`; the
+`StreamChunk` union narrowing exhaustively and rejecting a bogus discriminant;
+policy/budget/config options rejecting unknown keys and wrong primitive types;
+`ProviderConfig.authentication` as a closed tagged union; multi-modal result shapes;
+`tool()` inference; and the extension points (`Transport`, `AIProvider`) being
+implementable by a caller.
+
+**Three real API defects the type tests found immediately:**
+
+1. **`CatalogProviderOptions` was not exported.** It is the fourth argument of
+   `addProviderFromCatalog`, so a caller could pass an inline object but could not
+   name its type. Exported from the root entry.
+2. **The docs used two incompatible forms for structured output.** `jsonSchema()`
+   and `zodSchema()` return a `StructuredOutputConfig`, not a validator — so
+   `output: jsonSchema(...)` is right and `output: { schema: jsonSchema(...) }` is a
+   type error. The concepts guide now shows both forms correctly, with a concrete
+   compiling example instead of a `fragment` the guard skipped.
+3. **`extractJson` returns a `string`, not a parsed value.** Worth pinning because
+   assuming otherwise leads to a redundant second parse.
+
+**Acceptance:** met — `vitest --typecheck` runs in CI; 58 assertions against the
+target of 40.
 
 ### C2. Bundler and packaging tests
 

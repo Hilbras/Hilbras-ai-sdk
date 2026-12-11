@@ -15,6 +15,21 @@ export const NextResponse = {
 export default defineConfig({
   test: {
     globals: true,
+    /*
+     * Type tests run in the same `vitest run`, so a breaking API change fails
+     * here rather than in a consumer's build. This repo pins TypeScript under
+     * an npm alias (`typescript@npm:@typescript/typescript6`), which installs
+     * only the `tsc6` binary — so the default `checker: "tsc"` fails with
+     * `spawn tsc ENOENT`. Pointing the checker at the alias's binary is the
+     * one-line fix; Vitest accepts a path to an executable and spawns it
+     * directly.
+     */
+    typecheck: {
+      enabled: true,
+      checker: "./node_modules/.bin/tsc6",
+      include: ["tests/**/*.test-d.ts"],
+      tsconfig: "./tsconfig.tests.json",
+    },
     // Cold module transforms and import-heavy provider contracts can exceed
     // the default 5s under parallel CI load; assertions remain unchanged.
     testTimeout: 15_000,

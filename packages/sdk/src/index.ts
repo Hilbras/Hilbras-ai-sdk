@@ -7,7 +7,12 @@
 
 // ─── Client ─────────────────────────────────────────────────────────────────
 export { HilbrasClient } from "./client/client.js";
-export type { HilbrasClientConfig } from "./client/client.js";
+/*
+ * `CatalogProviderOptions` is the fourth argument of `addProviderFromCatalog`.
+ * It was not exported, so a caller could pass an inline object but could not
+ * name its type — the kind of gap that only a type test finds.
+ */
+export type { HilbrasClientConfig, CatalogProviderOptions } from "./client/client.js";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 export type { Role, Message, ToolCall, ToolCallFunction } from "./types/messages.js";
