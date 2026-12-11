@@ -40,6 +40,10 @@ jobs:
       # site, so a documented snippet cannot drift into code that does not
       # compile (it caught `loadConfig` still imported from the root entry).
       - run: pnpm --filter @hilbras/sdk check:docs
+      # The landing page states a version and several counts; this fails if any
+      # of them stops matching the repository, so the public page cannot
+      # advertise a stale number.
+      - run: pnpm --filter @hilbras/web check:facts
       - name: Engine overhead
         run: pnpm bench:overhead
         env:

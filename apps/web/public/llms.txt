@@ -1,12 +1,13 @@
 # Hilbras
 
-> Provider-agnostic AI engine with routing, budgets, circuit breaking, RBAC, and request signing. Edge-safe root, zero runtime dependencies.
+> Provider-agnostic AI engine with routing, budgets, circuit breaking, RBAC, and request signing. Edge-safe root entry, zero runtime dependencies.
 
 ## Docs
 
-- [Documentation](https://hilbras.dev/docs/): overview and package map.
-- [Quickstart](https://hilbras.dev/docs/quickstart/): install and first completion.
-- [Providers](https://hilbras.dev/docs/guides/providers/): native adapters and the Vercel AI SDK bridge.
+- [Documentation](https://hilbras-sdk.vercel.app/docs/): overview and package map.
+- [Quickstart](https://hilbras-sdk.vercel.app/docs/quickstart/): install and first completion.
+- [Providers](https://hilbras-sdk.vercel.app/docs/guides/providers/): native adapters and the Vercel AI SDK bridge.
+- [Migration](https://hilbras-sdk.vercel.app/docs/guides/migration/): moving from v4 to v5.
 
 ## Packages
 
@@ -14,3 +15,9 @@
 - `@hilbras/ai-bridge` — `LanguageModelV4` to engine provider.
 - `@hilbras/ai-middleware` — policies inside `ai`'s `wrapLanguageModel`.
 - `@hilbras/protocol` — shared schemas and OpenAPI.
+
+## Source
+
+- Repository: https://github.com/Hilbras/Hilbras-ai-sdk
+- Package: https://www.npmjs.com/package/@hilbras/sdk
+- Changelog: https://github.com/Hilbras/Hilbras-ai-sdk/blob/main/packages/sdk/CHANGELOG.md

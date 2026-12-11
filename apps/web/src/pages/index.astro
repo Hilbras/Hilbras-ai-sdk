@@ -1,262 +1,292 @@
 ---
-const title = "Hilbras — the AI engine you can budget, route, and audit";
-const description =
-  "A provider-agnostic AI engine with routing, budgets, circuit breaking, RBAC, and request signing. Edge-safe. Zero runtime dependencies.";
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "Hilbras SDK",
-  applicationCategory: "DeveloperApplication",
-  operatingSystem: "Node, Bun, Deno, browsers, edge",
-  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-  url: "https://hilbras.dev",
-  description,
-};
+import Logo from '../components/Logo.astro';
+import SectionHead from '../components/SectionHead.astro';
+import Tick from '../components/Tick.astro';
+import { providers, site } from '../data/site';
+import Base from '../layouts/Base.astro';
+
+/*
+ * The strip renders the list twice on purpose: the animation translates by
+ * exactly -50%, so the second copy is what the eye is reading when the first one
+ * scrolls out of frame. Rendering it from the same array keeps the two copies
+ * from drifting apart.
+ */
+const marquee = [...providers, ...providers];
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href="https://hilbras.dev/" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content="https://hilbras.dev/" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-  </head>
-  <body>
-    <header class="shell nav">
-      <a class="brand" href="/">Hilbras</a>
-      <nav>
-        <a href="/docs/">Docs</a>
-        <a href="/docs/quickstart/">Quickstart</a>
-        <a href="https://console.hilbras.dev">Console</a>
+<Base>
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <header class="nav-blur">
+    <div class="wrap nav-inner">
+      {/*
+        The name comes from the visible text, not an aria-label: a label of
+        "Hilbras SDK home" failed WCAG 2.5.3 because "home" appears nowhere in
+        what the reader sees. The space before the span keeps the computed name
+        as two words rather than "HilbrasSDK".
+      */}
+      <a class="brand" href="#main">
+        <Logo size={28} />
+        <span>Hilbras <span class="brand-sub">SDK</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#capabilities">Capabilities</a>
+        <a href="#how">How it works</a>
+        <a href="#start">Get started</a>
+        <a href={site.docs}>Docs</a>
+        <a class="nav-cta" href={site.repository} target="_blank" rel="noreferrer">GitHub</a>
       </nav>
-    </header>
+      <button class="theme-toggle" type="button" id="theme-toggle" aria-label="Switch theme">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
 
-    <main class="shell">
-      <section class="hero">
-        <p class="eyebrow">AI infrastructure</p>
-        <h1>The AI engine you can budget, route, and audit.</h1>
-        <p class="lede">
-          Provider-agnostic, edge-safe, and zero-dependency at the core. Add
-          routing, budgets, circuit breaking, RBAC, and request signing to the
-          providers you already use.
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="bg-glow hero-glow" aria-hidden="true"></div>
+      <div class="grid-wash hero-grid" aria-hidden="true"></div>
+      <div class="wrap hero-inner">
+        <span class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          TypeScript LLM engine · v{site.version}
+        </span>
+        <h1>One engine.<br /><span class="gold-text">Every model.</span></h1>
+        <p class="muted hero-sub">
+          <code>{site.name}</code> puts {site.providerCount} providers behind a single call shape — streaming, tool
+          calling and validated structured output — with budgets, retries and guardrails, and no runtime dependencies.
         </p>
-        <div class="actions">
-          <a class="button primary" href="/docs/quickstart/">Start building</a>
-          <a class="button" href="/docs/">Read the docs</a>
+        <div class="hero-actions">
+          <a class="btn-gold" href={`${site.docs}quickstart/`}>
+            Start building
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+          </a>
+          <a class="btn-ghost" href={site.repository} target="_blank" rel="noreferrer">View on GitHub</a>
         </div>
-      </section>
+        <div class="muted trust">
+          <span><Tick size={12} />Zero runtime deps</span>
+          <span><Tick size={12} />Edge-safe root entry</span>
+          <span><Tick size={12} />MIT licensed</span>
+          <span><Tick size={12} />{site.testCount.toLocaleString("en-US")} tests</span>
+        </div>
 
-      <section class="grid" aria-label="Capabilities">
-        <article>
-          <h2>Policies, not glue</h2>
-          <p>Budgets, routing, retries, and degradation live in one execution path.</p>
-        </article>
-        <article>
-          <h2>Provider breadth</h2>
-          <p>22 catalog providers with native adapters, plus every Vercel AI SDK provider through the bridge.</p>
-        </article>
-        <article>
-          <h2>Edge by default</h2>
-          <p>The root entry has no Node built-ins. Server helpers live in <code>@hilbras/sdk/node</code>.</p>
-        </article>
-      </section>
+        <div class="hero-window">
+          <div class="code-window">
+<pre is:raw><span class="code-muted">// One client, any provider. A spend cap and a fallback chain included.</span>
+<span class="code-key">import</span> { HilbrasClient } <span class="code-key">from</span> <span class="code-str">'@hilbras/sdk'</span>;
 
-      <section class="code">
-        <h2>One call, every provider</h2>
-        <pre><code>{`import { HilbrasClient } from "@hilbras/sdk";
+<span class="code-key">const</span> client = <span class="code-key">new</span> HilbrasClient({ budget: { sessionBudget: <span class="code-str">2.5</span> } });
 
-const client = new HilbrasClient();
-client.addProviderFromCatalog("openai", "gpt-4.1-mini", process.env.OPENAI_API_KEY!);
+client.addProviderFromCatalog(<span class="code-str">'openai'</span>, <span class="code-str">'gpt-4o'</span>, process.env.OPENAI_API_KEY!);
+client.addProviderFromCatalog(<span class="code-str">'anthropic'</span>, <span class="code-str">'claude-sonnet-5'</span>, process.env.ANTHROPIC_API_KEY!);
 
-for await (const chunk of client.stream({
-  provider: "openai",
-  model: "gpt-4.1-mini",
-  messages: [{ role: "user", content: "Hello" }],
+<span class="code-key">for await</span> (<span class="code-key">const</span> chunk <span class="code-key">of</span> client.stream({
+  provider: <span class="code-str">'openai'</span>,
+  model: <span class="code-str">'gpt-4o'</span>,
+  messages: [{ role: <span class="code-str">'user'</span>, content: <span class="code-str">'Explain vector search'</span> }],
 })) {
-  if (chunk.type === "text") process.stdout.write(chunk.text);
-}`}</code></pre>
-      </section>
-    </main>
+  <span class="code-key">if</span> (chunk.type === <span class="code-str">'text'</span>) process.stdout.write(chunk.text);
+}
+<span class="code-muted">// text · reasoning · tool_call · usage · finish — typed, every time</span><span class="caret"></span></pre>
+          </div>
+        </div>
+      </div>
+      <div class="hairline"></div>
+    </section>
 
-    <footer class="shell">
-      <p>Apache-2.0 vendor subset · MIT first-party code</p>
-    </footer>
-  </body>
-</html>
+    <!-- Providers -->
+    <section class="band band-soft marquee-band" aria-label="Supported providers">
+      <p class="muted marquee-label">Bring the providers you already use</p>
+      <div class="wrap marquee-mask">
+        <div class="marquee" aria-hidden="true">
+          {marquee.map((provider) => (
+            <span class="muted"><i class="tick">{provider.initial}</i>{provider.name}</span>
+          ))}
+        </div>
+      </div>
+      <p class="sr-only">
+        {site.providerCount} providers are supported: {providers.map((provider) => provider.name).join(", ")}.
+      </p>
+    </section>
 
-<style>
-  :root {
-    color-scheme: dark;
-    --bg: #0a0a0a;
-    --fg: #ededed;
-    --muted: #a3a3a3;
-    --line: #262626;
-    --accent: #60a5fa;
-  }
+    <!-- Product -->
+    <section class="band" id="capabilities">
+      <div class="wrap section-pad">
+        <SectionHead eyebrow="A calmer provider layer" title="Swap the model. Keep the code.">
+          <p class="muted">
+            Provider differences belong in one place. Your application keeps calling <code>stream()</code> and
+            <code>complete()</code> while models, regions and vendors change underneath it.
+          </p>
+        </SectionHead>
 
-  * {
-    box-sizing: border-box;
-  }
+        <div class="grid-3">
+          <article class="card lift feature reveal">
+            <span class="icon-tile">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="5" r="2"></circle>
+                <circle cx="5" cy="19" r="2"></circle>
+                <circle cx="19" cy="19" r="2"></circle>
+                <path d="M12 7v4M7 17l4-4M17 17l-4-4"></path>
+              </svg>
+            </span>
+            <h3>One API, {site.adapterCount} adapters</h3>
+            <p>
+              Register a provider by its catalog id, then call the same methods everywhere. Swapping a vendor is a
+              string, not a rewrite — and the catalog knows each provider's models, context windows and pricing.
+            </p>
+            <span class="muted detail">{site.providerCount} providers · one client</span>
+          </article>
 
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--fg);
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-  }
+          <article class="card lift feature reveal">
+            <span class="icon-tile">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"><path d="M3 12h4l3 8 4-16 3 8h4"></path></svg>
+            </span>
+            <h3>Streaming with real semantics</h3>
+            <p>
+              Every chunk is typed — text, reasoning, tool call, usage, finish. SSE framing handles CRLF, usage is
+              accounted per provider, and a fallback that is priced and declared actually runs.
+            </p>
+            <span class="muted detail">Typed chunks · fallbacks</span>
+          </article>
 
-  .shell {
-    width: min(100% - 2rem, 68rem);
-    margin-inline: auto;
-  }
+          <article class="card lift feature reveal">
+            <span class="icon-tile">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3l7 4v5c0 4.4-2.9 8.4-7 9-4.1-.6-7-4.6-7-9V7z"></path>
+                <path d="M9 12l2 2 4-4"></path>
+              </svg>
+            </span>
+            <h3>Guardrails that ship on</h3>
+            <p>
+              Budgets with reservations that fail closed, retries with capped backoff, a circuit breaker, RBAC, an
+              audit log that redacts credentials — and an SSRF guard that rejects private ranges by default.
+            </p>
+            <span class="muted detail">Budgets · retries · SSRF</span>
+          </article>
+        </div>
+      </div>
+    </section>
 
-  .nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-block: 1.25rem;
-    border-bottom: 1px solid var(--line);
-  }
+    <!-- Capabilities grid -->
+    <section class="band band-soft">
+      <div class="wrap section-pad">
+        <SectionHead eyebrow="Everything in the box" title="Built for the parts that break." />
+        <div class="grid-4">
+          <div class="card cap reveal"><Tick /><span>Validated structured output, with a repair loop when the model returns malformed JSON</span></div>
+          <div class="card cap reveal"><Tick /><span>Tool calling — native where the provider supports it, and text-embedded where it does not</span></div>
+          <div class="card cap reveal"><Tick /><span>Cost tracking and budget alerts, priced per model</span></div>
+          <div class="card cap reveal"><Tick /><span>Retries, timeouts and a circuit breaker per provider</span></div>
+          <div class="card cap reveal"><Tick /><span>Fallback and priority routing across providers</span></div>
+          <div class="card cap reveal"><Tick /><span>RBAC, an audit log, prompt-injection checks and PII redaction</span></div>
+          <div class="card cap reveal"><Tick /><span>Hooks for React, Vue, Svelte, Solid, Qwik and Angular; handlers for Next.js, Astro and Remix</span></div>
+          <div class="card cap reveal"><Tick /><span>Runs on Node 22+, Bun and Deno, with no runtime dependencies</span></div>
+        </div>
+      </div>
+    </section>
 
-  .nav nav {
-    display: flex;
-    gap: 1.25rem;
-  }
+    <!-- How it works -->
+    <section class="band" id="how">
+      <div class="wrap section-pad">
+        <SectionHead eyebrow="Three steps" title="From install to first token." />
+        <div class="grid-3">
+          <article class="card step reveal">
+            <span class="step-num">01</span>
+            <h3>Install it</h3>
+            <p>One package, no transitive runtime dependencies. TypeScript types come with it.</p>
+            <div class="code-window"><pre>npm install {site.name}</pre></div>
+          </article>
+          <article class="card step reveal">
+            <span class="step-num">02</span>
+            <h3>Add your providers</h3>
+            <p>Bring keys for the services you already use, or point at a local Ollama endpoint.</p>
+            <div class="code-window"><pre is:raw>client.addProviderFromCatalog(<span class="code-str">'openai'</span>, <span class="code-str">'gpt-4o'</span>, key)</pre></div>
+          </article>
+          <article class="card step reveal">
+            <span class="step-num">03</span>
+            <h3>Make one request</h3>
+            <p>Stream or complete, with tools, schemas and fallback declared on the call.</p>
+            <div class="code-window"><pre is:raw><span class="code-key">await</span> client.stream({ provider, model, messages })</pre></div>
+          </article>
+        </div>
+      </div>
+    </section>
 
-  a {
-    color: inherit;
-    text-decoration-color: var(--line);
-    text-underline-offset: 0.2em;
-  }
+    <!-- Closing -->
+    <section class="closing" id="start">
+      <div class="wrap">
+        <div class="card reveal">
+          <h2 class="section-title">Start with one provider.</h2>
+          <p class="muted closing-lede">
+            Add a second when you need it — routing, fallback and budgets are already there.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-gold" href={site.npm} target="_blank" rel="noreferrer">npm install {site.name}</a>
+            <a class="btn-ghost" href={site.docs}>Read the docs</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
 
-  a:hover {
-    text-decoration-color: var(--accent);
-  }
-
-  .brand {
-    font-weight: 650;
-    letter-spacing: -0.02em;
-    text-decoration: none;
-  }
-
-  .hero {
-    padding-block: clamp(3rem, 8vw, 6rem) clamp(2rem, 5vw, 4rem);
-    max-width: 46rem;
-  }
-
-  .eyebrow {
-    margin: 0 0 0.75rem;
-    font-size: 0.8rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  h1 {
-    margin: 0;
-    font-size: clamp(2.25rem, 6vw, 4rem);
-    line-height: 1.05;
-    letter-spacing: -0.035em;
-    text-wrap: balance;
-  }
-
-  .lede {
-    margin: 1.5rem 0 0;
-    max-width: 40rem;
-    font-size: clamp(1.05rem, 2.2vw, 1.25rem);
-    color: var(--muted);
-    text-wrap: pretty;
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 2rem;
-  }
-
-  .button {
-    display: inline-block;
-    padding: 0.65rem 1.1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.6rem;
-    text-decoration: none;
-    transition: transform 150ms ease, border-color 150ms ease;
-  }
-
-  .button:hover {
-    transform: translateY(-1px);
-    border-color: var(--accent);
-  }
-
-  .button.primary {
-    background: var(--fg);
-    color: var(--bg);
-    border-color: var(--fg);
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-    gap: 1rem;
-    padding-block: 2rem;
-    border-top: 1px solid var(--line);
-  }
-
-  .grid article {
-    padding: 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: #111;
-  }
-
-  h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.1rem;
-    letter-spacing: -0.01em;
-  }
-
-  .grid p {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.95rem;
-  }
-
-  .code {
-    padding-block: 2rem 4rem;
-  }
-
-  pre {
-    overflow-x: auto;
-    padding: 1.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.75rem;
-    background: #111;
-    font-size: 0.9rem;
-    line-height: 1.55;
-  }
-
-  footer {
-    padding-block: 2rem;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: 0.85rem;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .button {
-      transition: none;
-    }
-  }
-</style>
+  <footer class="band-soft">
+    <div class="wrap foot">
+      <span class="muted">© <span id="year">2026</span> {site.brand} · {site.license} licensed</span>
+      <nav aria-label="Footer">
+        <a href={site.repository} target="_blank" rel="noreferrer">GitHub</a>
+        <a href={site.npm} target="_blank" rel="noreferrer">npm</a>
+        <a href={site.changelog} target="_blank" rel="noreferrer">Changelog</a>
+        <a href={site.licenseUrl} target="_blank" rel="noreferrer">License</a>
+      </nav>
+    </div>
+  </footer>
+</Base>
