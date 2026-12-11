@@ -155,7 +155,8 @@ export type { BackoffConfig } from "./reliability/backoff.js";
 export { ReasoningNormalizer } from "./reasoning/normalizer.js";
 
 // ─── Tokens ────────────────────────────────────────────────────────────────
-export { estimateTokens, estimateMessageTokens, estimateToolTokens, estimateCost, setTokenizer, getTokenizer } from "./tokens/counter.js";
+export { estimateTokens, estimateMessageTokens, estimateToolTokens, estimateCost, hasPricing, priceUnitFor, setTokenizer, getTokenizer } from "./tokens/counter.js";
+export type { ModelPrice, PriceUnit } from "./tokens/counter.js";
 export { cacheSystemMessage, cacheLastN, cacheAtIndex, autoCache, supportsCacheControl } from "./tokens/prompt-cache.js";
 export type { TokenEstimate, Tokenizer } from "./tokens/counter.js";
 export type { CacheControl, CacheableMessage } from "./tokens/prompt-cache.js";

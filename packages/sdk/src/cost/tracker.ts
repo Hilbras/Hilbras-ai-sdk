@@ -75,8 +75,16 @@ export class BudgetTracker {
       ? Math.max(0, assumedOutput)
       : BudgetTracker.DEFAULT_ESTIMATED_OUTPUT_TOKENS;
     const safeInput = Number.isFinite(inputTokens) ? Math.max(0, inputTokens) : 0;
-    const result = estimateCost(safeInput, safeOutput, provider, model);
-    return result.totalCost;
+    /*
+     * Token cost only. A per-unit row (image, second, character) would otherwise
+     * contribute its **one-unit floor** here, and the caller adds the real unit
+     * count on top — which double-charged $0.04 for a 3-image request
+     * ($0.16 instead of $0.12). The caller owns the unit count; this method owns
+     * the tokens.
+     */
+    const result = estimateCost(safeInput, safeOutput, provider, model, 0);
+    const tokenOnly = result.inputCost + result.outputCost;
+    return tokenOnly;
   }
 
   /**

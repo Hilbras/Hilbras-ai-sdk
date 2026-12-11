@@ -94,11 +94,23 @@ reservation without recording a cost, so a retry does not consume budget twice.
 ### What the multi-modal paths reserve
 
 `embed`, `rerank`, `generateImage`, `generateSpeech` and `transcribe` reserve
-before the provider is called, exactly like chat. One honest difference: the
-pricing table is per token, while image, speech and transcription are billed per
-image, second or character. Those three reserve the **input token cost only**, so
-the reservation under-counts what the provider will charge. `embed` and `rerank`
-report token usage, so they settle at the measured figure.
+before the provider is called, exactly like chat. Two of them are billed per
+token and two per unit, and the price table carries both shapes:
+
+| Call | Billed | Reserved |
+|---|---|---|
+| `embed`, `rerank` | per token | the estimate, then settled at reported usage |
+| `generateImage` | per image | `n` × the per-image price |
+| `generateSpeech` | per character | the character count × the per-character price |
+| `transcribe` | per second of audio | one second — the duration is unknown until the file is read |
+
+The transcription floor is deliberate: an unknown duration reserves **one unit**
+rather than zero, so the call is never mistaken for free. If you know the
+duration, pass it and the reservation will match.
+
+`estimateCost(input, output, provider, model, unitAmount?)` exposes the same
+arithmetic, and `priceUnitFor(provider, model)` tells you whether a model is
+priced per image, second or character.
 
 ## Fallbacks and routing
 

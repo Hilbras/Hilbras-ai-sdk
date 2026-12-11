@@ -100,11 +100,18 @@ google-vertex, google-genai
 
 ## Cost
 
-These paths are priced from the same table as chat, and a call under a configured
-budget **reserves before it runs** and releases on failure — the same guarantee
-as `complete`.
+A call under a configured budget **reserves before it runs** and releases on
+failure — the same guarantee as `complete`. The price table carries per-token and
+per-unit rates, so a per-image model is priced per image rather than looking
+free:
 
-One limitation worth knowing: the table is per token, while image, speech and
-transcription are billed per image, second or character. Those three reserve the
-**input token cost only**, so the reservation is a lower bound rather than the
-bill. `embed` and `rerank` report usage and settle at the measured figure.
+| Call | Reserved |
+|---|---|
+| `embed`, `rerank` | token estimate, settled at the reported usage |
+| `generateImage` | `n` × the per-image price |
+| `generateSpeech` | the character count × the per-character price |
+| `transcribe` | one second, since the audio duration is unknown until the file is read |
+
+An unknown per-unit count reserves **one unit**, never zero — a transcription
+whose duration you have not measured still costs the budget something rather than
+appearing free.

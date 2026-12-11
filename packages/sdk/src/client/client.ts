@@ -63,7 +63,7 @@ import type { OpenTelemetryExporter } from "../telemetry/opentelemetry.js";
 import type { HookEvent, HookEventType, HookListener } from "../types/observability.js";
 import { BudgetTracker } from "../cost/tracker.js";
 import type { BudgetConfig, CostReport } from "../cost/types.js";
-import { estimateTokens, type Tokenizer } from "../tokens/counter.js";
+import { estimateCost, estimateTokens, type Tokenizer } from "../tokens/counter.js";
 import { getProviderCatalog, getModelsForProvider, listProviders } from "../catalog/index.js";
 import type { AdapterName } from "../types/providers.js";
 import type { ModelCapabilities } from "../types/models.js";
@@ -1178,7 +1178,7 @@ export class HilbrasClient implements AsyncDisposable {
      * which this shape cannot represent, so they reserve the input cost only
      * and the docs say so.
      */
-    tokens: { input: number; output: number } = { input: 0, output: 0 },
+    tokens: { input: number; output: number; unitAmount?: number } = { input: 0, output: 0 },
   ): Promise<T> {
     const startTime = performance.now();
     this._emit({ type: "request.start", requestId, timestamp: startTime, provider: providerName, model: modelId });
@@ -1194,7 +1194,14 @@ export class HilbrasClient implements AsyncDisposable {
      * it. Without this, `budget.allowUnpricedModels: false` was silently true
      * for every multi-modal operation.
      */
-    const estimatedCost = this._budgetTracker.estimate(modelId, providerName, tokens.input, tokens.output);
+    /*
+     * `BudgetTracker.estimate` prices tokens only, so a per-image model would
+     * estimate at $0 here and be refused as unpriced. Add the unit cost from the
+     * price table directly: one unit is the floor when the caller cannot say how
+     * many images, seconds or characters the request will produce.
+     */
+    const unitPriced = estimateCost(0, 0, providerName, modelId, tokens.unitAmount).unitCost;
+    const estimatedCost = this._budgetTracker.estimate(modelId, providerName, tokens.input, tokens.output) + unitPriced;
     if (estimatedCost === 0 && this._budgetTracker.requiresPricedModels?.() === true) {
       throw new RequestValidationError(
         `No price is known for model "${modelId}" (provider "${providerName}"), so the configured budget cannot be enforced`,
@@ -1230,7 +1237,10 @@ export class HilbrasClient implements AsyncDisposable {
            */
           const usage = (result as { usage?: { inputTokens?: number; totalTokens?: number } }).usage;
           const actualInput = typeof usage?.inputTokens === "number" ? usage.inputTokens : tokens.input;
-          this._budgetTracker.settle(requestId, this._budgetTracker.estimate(modelId, providerName, actualInput, tokens.output), {
+          const settledCost =
+            this._budgetTracker.estimate(modelId, providerName, actualInput, tokens.output) +
+            estimateCost(0, 0, providerName, modelId, tokens.unitAmount).unitCost;
+          this._budgetTracker.settle(requestId, settledCost, {
             provider: providerName,
             model: modelId,
             phase: operation,
@@ -1364,7 +1374,7 @@ export class HilbrasClient implements AsyncDisposable {
         model: params.model, prompt: params.prompt, n: params.n, size: params.size,
         quality: params.quality, style: params.style, responseFormat: params.responseFormat, signal,
       }),
-    params.signal, { input: this._estimateTokens(params.prompt), output: 0 });
+    params.signal, { input: this._estimateTokens(params.prompt), output: 0, unitAmount: params.n ?? 1 });
   }
 
   // ─── Multi-Modal: Speech Synthesis ────────────────────────────────────
@@ -1397,7 +1407,7 @@ export class HilbrasClient implements AsyncDisposable {
         model: params.model, input: params.input, voice: params.voice,
         responseFormat: params.responseFormat, speed: params.speed, signal,
       }),
-    params.signal, { input: this._estimateTokens(params.input), output: 0 });
+    params.signal, { input: this._estimateTokens(params.input), output: 0, unitAmount: params.input.length });
   }
 
   // ─── Multi-Modal: Transcription ───────────────────────────────────────
