@@ -1,64 +1,115 @@
 ---
 title: Migration
-description: Move from the Vercel AI SDK or from a pre-4.2 Hilbras release.
+description: Move from a pre-4.2 Hilbras release, or from the Vercel AI SDK, including the model ids that changed and the addProviderFromCatalog signature.
 ---
 
-## From `@hilbras/sdk` < 4.2
+## From Hilbras 4.x to 5.x
 
-The root entry is now edge-safe. Move Node-only imports:
+### The root entry is edge-safe
+
+Node-only modules moved to `@hilbras/sdk/node`. The root entry has no static
+`node:` imports, so it runs on edge runtimes and in browsers.
 
 ```ts fragment
 // before
 import { loadConfig, RequestSigner } from "@hilbras/sdk";
 
 // after
-import { loadConfig, RequestSigner } from "@hilbras/sdk/node";
-```
-
-The `fragment` tag above tells the documentation example guard to skip this
-block: it deliberately shows an import that no longer compiles.
-
-Browser and edge code can use the new `WebCryptoRequestSigner` from the root:
-
-```ts
+import { loadConfig } from "@hilbras/sdk/node";
 import { WebCryptoRequestSigner } from "@hilbras/sdk";
-
-const signer = new WebCryptoRequestSigner({ secret: process.env.SIGNING_SECRET! });
-const signed = await signer.sign("https://api.example.com/v1/chat/completions", {
-  method: "POST",
-  body: JSON.stringify({ model: "gpt-4.1-mini" }),
-});
 ```
+
+The `fragment` tag tells the documentation guard to skip this block: it
+deliberately shows an import that no longer compiles.
 
 `OpenTelemetryExporter` also moved to `@hilbras/sdk/node`.
 
+### Providers are registered by catalog id
+
+`addProvider` with a hand-written base URL still exists for proxies and bespoke
+endpoints, but the catalog path is now the default and registers under the
+catalog id:
+
+```ts
+const client = new HilbrasClient();
+const id = client.addProviderFromCatalog("openai", "gpt-6-astra", apiKey);
+// id === "openai"
+```
+
+Two things changed for callers that worked around earlier bugs:
+
+- The registration key is the **catalog id**, not the provider's display name.
+  A client registered as `openai` is addressed as `provider: "openai"`; an
+  alias is still accepted because lookup falls back to the catalog label.
+- The helper **throws** with a specific message when a provider cannot work
+  from catalog values alone — Azure needs a `baseUrl`, Bedrock a `region`,
+  Vertex a project, Ollama an explicit `allowInsecure`. Previously it
+  registered a provider that failed on the first call instead.
+
+### Model ids moved with the catalog
+
+The catalog is generated from provider data, so ids age. Two common ones that
+changed: `claude-sonnet-4-5` is now `claude-sonnet-5`, and `gpt-4.1-mini` is
+now one of `gpt-6-astra`, `gpt-5.6-sol`, `gpt-5.6-terra` or `gpt-5.6-luna`.
+Ask the catalog rather than the docs:
+
+```ts fragment
+import { getModelsForProvider, listProviders, searchModels } from "@hilbras/sdk/catalog";
+
+listProviders();
+getModelsForProvider("anthropic").map((m) => m.id);
+searchModels("sonnet").map((m) => `${m.provider}/${m.model.id}`);
+```
+
+A stale id fails at the first call, not at registration, because the catalog
+cannot know what a provider added since it was generated.
+
+### Versioned endpoints are handled for you
+
+`baseUrl` values no longer need to include the API version, and no longer
+tolerate a duplicate. The helper appends `/v1` or `/v1beta` only when the base
+URL does not already end in a version segment, which is what broke Cohere,
+Voyage, ElevenLabs, Deepgram and Hugging Face in earlier releases.
+
 ## From the Vercel AI SDK
 
-Keep your `LanguageModelV4` provider and wrap it in the opposite direction:
+You do not have to choose. The bridge converts in both directions.
+
+### Use an AI SDK provider inside Hilbras
 
 ```ts fragment
 import { createAiSdkProvider } from "@hilbras/ai-bridge";
+import { openai } from "@ai-sdk/openai";
 
-// `openai` comes from @ai-sdk/openai and `client` is the HilbrasClient you
-// already created; both are shown here so the snippet compiles on its own.
-declare const openai: (model: string) => Parameters<typeof createAiSdkProvider>[0];
-declare const client: { addProvider: (p: unknown) => void };
-
-const provider = createAiSdkProvider(openai("gpt-4.1-mini"));
-client.addProvider(provider);
+client.addProvider(createAiSdkProvider(openai("gpt-6-astra")));
 ```
 
-To keep `ai` calls and add Hilbras policies:
+The wrapped provider gets routing, budgets, retries and the circuit breaker,
+because it joins the same execution path.
+
+### Keep `ai` and add Hilbras policies
 
 ```ts fragment
 import { wrapLanguageModel } from "ai";
 import { createHilbrasMiddleware } from "@hilbras/ai-middleware";
 
-declare const openai: (model: string) => unknown;
-declare const workspaceId: string;
-
 const model = wrapLanguageModel({
-  model: openai("gpt-4.1-mini"),
+  model: openai("gpt-6-astra"),
   middleware: createHilbrasMiddleware({ workspaceId, timeoutMs: 30_000 }),
 });
 ```
+
+This is the lower-commitment direction: existing `ai` code keeps working, and
+budgets, timeouts and usage reporting apply inside `wrapLanguageModel`.
+
+## From a hand-written fetch wrapper
+
+The parts worth adopting first, in order of how much they save you:
+
+1. **`addProviderFromCatalog`** — endpoint, auth and model metadata come from
+   the catalog, so you delete per-provider URL building.
+2. **`budget`** — reservations fail closed, which is the part hand-written
+   wrappers almost always get wrong.
+3. **`policy`** — retries, backoff, timeout and circuit breaking as one object.
+4. **The stream chunk union** — your wrapper's ad-hoc events become one
+   discriminated type that adapters normalise into.

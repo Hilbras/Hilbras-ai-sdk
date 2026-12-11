@@ -31,8 +31,15 @@ export default defineConfig({
           label: "Guides",
           items: [
             { label: "Providers", link: "/docs/guides/providers/" },
+            { label: "Core concepts", link: "/docs/guides/concepts/" },
+            { label: "Multi-modal", link: "/docs/guides/multi-modal/" },
+            { label: "Security", link: "/docs/guides/security/" },
             { label: "Migration", link: "/docs/guides/migration/" },
           ],
+        },
+        {
+          label: "Reference",
+          items: [{ label: "API reference", link: "/docs/api/" }],
         },
       ],
       customCss: ["./src/styles/custom.css"],
