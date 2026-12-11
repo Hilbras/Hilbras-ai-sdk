@@ -499,8 +499,7 @@ code.
 
 A correctness and safety release built from a whole-repo audit of 3.7.0. Every
 fix landed with a test that failed before it; the ids below are the audit's, so
-this doubles as the finding-to-fix map. Full inventory:
-[`SPEC-v3.8.0-audit-fixes.md`](./SPEC-v3.8.0-audit-fixes.md).
+this doubles as the finding-to-fix map.
 
 ### Security
 

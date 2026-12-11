@@ -224,12 +224,19 @@ Honest caveats, because they matter before you adopt it:
 - **The console is not deployed.** Its controls are tested locally; behaviour
   under real traffic is unproven.
 
+Known gaps, tracked but not closed:
+
+- OAuth providers and TOTP in the console (email/password and passkeys work).
+- A crypto rotation drill against a real KMS.
+- Golden streaming fixtures recorded from real provider traffic; the contract
+  suite uses hand-written OpenAI and Anthropic fixtures today.
+- One live call per provider with a real key — the last launch prerequisite.
+
 ## Documentation
 
 - **[hilbras.dev/docs](https://hilbras.dev/docs/)** — quickstart, providers, and the v5 migration guide
 - [`packages/sdk/README.md`](packages/sdk/README.md) — the published package README
 - [`packages/sdk/CHANGELOG.md`](packages/sdk/CHANGELOG.md) — full version history
-- [`PLAN.md`](PLAN.md) — architecture, milestones, and release status
 - [`docs/adr/`](docs/adr/) — the decisions behind the layout
 - [`docs/runbooks/`](docs/runbooks/) — deploy and release procedures
 
