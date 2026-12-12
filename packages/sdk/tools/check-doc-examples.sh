@@ -30,7 +30,11 @@ DOCS=("$ROOT/README.md" "$PKG/README.md" "$ROOT/apps/web/src/content/docs/docs/q
       "$ROOT/apps/web/src/content/docs/docs/guides/concepts.md" \
       "$ROOT/apps/web/src/content/docs/docs/guides/multi-modal.md" \
       "$ROOT/apps/web/src/content/docs/docs/guides/security.md" \
-      "$ROOT/apps/web/src/content/docs/docs/guides/migration.md")
+      "$ROOT/apps/web/src/content/docs/docs/guides/migration.md" \
+      "$ROOT/apps/web/src/content/docs/docs/guides/bridge.md" \
+      "$ROOT/apps/web/src/content/docs/docs/guides/codemod.md" \
+      "$ROOT/apps/web/src/content/docs/docs/examples.md" \
+      "$ROOT/apps/web/src/content/docs/docs/faq.md")
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT INT TERM
 
@@ -62,7 +66,10 @@ cd "$WORK"
 
 # Framework peer deps are optional in the SDK, so the checker needs them present.
 # Installed in one command because a later --no-save install prunes earlier ones.
-npm install --no-save --silent typescript @types/react @types/node react @angular/core >/dev/null 2>&1
+# `valibot` is installed so the Standard Schema example in the docs is really
+# typechecked rather than marked `fragment`. It is a devDependency of the package
+# for the same reason: the interop claim is worth verifying, not asserting.
+npm install --no-save --silent typescript @types/react @types/node react @angular/core valibot@1.6.0 >/dev/null 2>&1
 
 # npm install rewrites node_modules, so the link and the extracted examples are
 # re-established afterwards rather than before.

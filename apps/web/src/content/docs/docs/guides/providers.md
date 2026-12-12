@@ -1,6 +1,6 @@
 ---
 title: Providers
-description: All 22 catalog providers with their real endpoints, environment variables and model ids, plus the account-specific cases (Azure, Bedrock, Vertex, Ollama) and the Vercel AI SDK bridge.
+description: Every catalog provider with its real endpoint, environment variable and model ids, plus the account-specific cases (Azure, Bedrock, Vertex, Ollama) and the Vercel AI SDK bridge.
 ---
 
 Every provider below is addressable by its catalog id. The catalog carries the

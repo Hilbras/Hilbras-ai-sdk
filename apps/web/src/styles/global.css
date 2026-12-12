@@ -229,6 +229,22 @@ a {
   background-size: 100% 100%, 48px 48px, 48px 48px;
 }
 
+/*
+ * The note under the measured-facts grid. Narrower than the grid so it reads as
+ * a caveat rather than another claim, and capped at a comfortable measure.
+ */
+.measured-note {
+  max-width: 68ch;
+  margin: 28px auto 0;
+  font-size: 13px;
+  line-height: 1.65;
+  text-align: center;
+}
+
+.measured-note a {
+  color: var(--gold-text);
+}
+
 .card {
   border: 1px solid var(--line);
   border-radius: 16px;
