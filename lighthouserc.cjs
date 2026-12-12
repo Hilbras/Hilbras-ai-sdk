@@ -14,6 +14,11 @@ module.exports = {
         "http://localhost/index.html",
         "http://localhost/docs/index.html",
         "http://localhost/docs/quickstart/index.html",
+        // The generated and reference pages, so a regression in any of them
+        // fails the gate rather than going unnoticed.
+        "http://localhost/docs/faq/index.html",
+        "http://localhost/docs/errors/index.html",
+        "http://localhost/docs/examples/index.html",
       ],
       settings: {
         chromeFlags: "--no-sandbox --headless=new",

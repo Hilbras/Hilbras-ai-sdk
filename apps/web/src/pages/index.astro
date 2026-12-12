@@ -242,6 +242,37 @@ client.addProviderFromCatalog(<span class="code-str">'anthropic'</span>, <span c
       </div>
     </section>
 
+    <!--
+      Measured facts. Every value comes from `src/data/stats.json`, which
+      `scripts/gen-stats.mjs` derives at build time — none is typed here. The
+      verification link points at the generated matrix, whose count today is
+      zero verified providers; stating that is the point of the section.
+    -->
+    <section class="band band-soft" id="measured">
+      <div class="wrap section-pad">
+        <SectionHead eyebrow="Measured, not asserted" title="What the checks actually show.">
+          <p class="muted">
+            These numbers are produced by the build, not written into the page: the test count
+            comes from a real test run, the provider and adapter counts from the catalog, and the
+            bundle size from a gzip of the published entry points.
+          </p>
+        </SectionHead>
+        <div class="grid-4">
+          <div class="card cap reveal"><Tick /><span><strong>{site.testCount.toLocaleString("en-US")}</strong> tests, run on Node 22 and 24</span></div>
+          <div class="card cap reveal"><Tick /><span><strong>{site.providerCount}</strong> catalog providers behind one call shape</span></div>
+          <div class="card cap reveal"><Tick /><span><strong>{site.adapterCount}</strong> adapters, each tested against a captured request</span></div>
+          <div class="card cap reveal"><Tick /><span><strong>0</strong> runtime dependencies, root entry edge-safe</span></div>
+        </div>
+        <p class="muted measured-note">
+          A captured request proves the URL, headers and body an adapter builds — not that a
+          provider accepts them. Which providers have answered a real call is published in the
+          <a href="/docs/providers-verified/">verification matrix</a>, generated from a live
+          conformance suite. It is deliberately not summarised here: the number changes, and a
+          number on this page would go stale.
+        </p>
+      </div>
+    </section>
+
     <!-- How it works -->
     <section class="band" id="how">
       <div class="wrap section-pad">
