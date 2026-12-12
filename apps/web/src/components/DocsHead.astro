@@ -1,0 +1,84 @@
+---
+/*
+ * Overrides Starlight's `Head` so every docs page carries the same social and
+ * structured-data tags the landing page does.
+ *
+ * Measured before this existed: `grep -c 'og:image'` on the built
+ * /docs/quickstart/ returned 0, and there was no JSON-LD at all. A docs page
+ * shared on Slack or X rendered as a bare link, and search engines saw a page
+ * with a canonical and nothing else.
+ *
+ * Everything here derives from the page's own frontmatter plus the site origin,
+ * so a new page inherits it without being edited.
+ */
+import Default from "@astrojs/starlight/components/Head.astro";
+import { site } from "../data/site";
+
+const canonical = new URL(Astro.url.pathname, site.url).href;
+const socialImage = new URL("/og-image.png", site.url).href;
+
+// Starlight exposes the entry's frontmatter through `Astro.locals.starlightRoute`.
+const entry = Astro.locals.starlightRoute?.entry;
+const title = entry?.data?.title ?? site.title;
+const description = entry?.data?.description ?? site.description;
+
+/*
+ * `TechArticle` rather than `Article`: these are reference documents, and the
+ * type tells a crawler what kind of page it is. The publisher is the same
+ * `Organization` node the landing page declares, so the graph joins up rather
+ * than creating a second, unrelated entity.
+ *
+ * Deliberately absent: `datePublished`/`dateModified` (the content has no
+ * reliable per-page dates, and inventing them is the kind of claim this project
+ * keeps removing) and `aggregateRating` (no reviews exist).
+ */
+const breadcrumbs = [
+  { name: "Home", item: `${site.url}/` },
+  { name: "Documentation", item: `${site.url}/docs/` },
+  ...(Astro.url.pathname === "/docs/" ? [] : [{ name: title, item: canonical }]),
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": `${canonical}#article`,
+      headline: title,
+      description,
+      url: canonical,
+      inLanguage: "en",
+      isPartOf: { "@id": `${site.url}/#website` },
+      publisher: { "@id": `${site.url}/#organization` },
+      about: { "@id": `${site.url}/#software` },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${canonical}#breadcrumb`,
+      itemListElement: breadcrumbs.map((crumb, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: crumb.name,
+        item: crumb.item,
+      })),
+    },
+  ],
+};
+---
+
+<Default {...Astro.props}>
+  <slot name="head" />
+</Default>
+
+<!--
+  Appended after Starlight's own tags. Starlight already emits a canonical and a
+  description for docs pages; these are the ones it omits.
+-->
+<meta property="og:image" content={socialImage} />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={`${title} — ${site.product}`} />
+<meta name="twitter:image" content={socialImage} />
+<meta name="twitter:image:alt" content={`${title} — ${site.product}`} />
+<script type="application/ld+json" set:html={JSON.stringify(structuredData)} />

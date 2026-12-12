@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## 5.2.3
+## [5.2.3] - 2026-12-11
 
 ### Patch Changes
 
@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     tarball ships `dist/` only and there is no `brand/` directory), so npmjs.com
     and GitHub both showed a broken image.
 
-## 5.2.2
+## [5.2.2] - 2026-12-11
 
 ### Patch Changes
 
@@ -36,7 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     against the built package. It caught a missing `HilbrasClient` import and an
     uncatalogued model id (`claude-sonnet-4-5`) in the first draft.
 
-## 5.2.1
+## [5.2.1] - 2026-12-11
 
 ### Patch Changes
 
@@ -62,7 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `pnpm --filter @hilbras/sdk check:docs` runs in `ci.yml` and `release.yml`.
   - Removed five unreferenced mutation scripts from `packages/sdk/tools/`.
 
-## 5.2.0
+## [5.2.0] - 2026-12-11
 
 ### Minor Changes
 
@@ -107,7 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Tests: `tests/catalog-open-items.test.ts` (19 tests) and 33 catalog-matrix
   assertions cover each item; the full suite is 2,267 tests.
 
-## 5.1.0
+## [5.1.0] - 2026-12-10
 
 ### Minor Changes
 
@@ -152,7 +152,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## 5.0.1
+## [5.0.1] - 2026-12-10
 
 ### Patch Changes
 
@@ -167,7 +167,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added a local HTTP test that exercises the real request path, headers, body
     mapping, usage reporting, and multi-block text assembly.
 
-## 5.0.0
+## [5.0.0] - 2026-12-10
 
 ### Major Changes
 

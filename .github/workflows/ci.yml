@@ -54,6 +54,13 @@ jobs:
       # catalog had 27 — a drift `check:facts` cannot see, because it validates
       # stats.json rather than prose.
       - run: node packages/sdk/tools/gen-providers-doc.mjs --check
+      # The changelog and error pages are generated from CHANGELOG.md and
+      # errors/index.ts. Both had drifted when this was added: the changelog used
+      # two heading formats and the newest seven releases had no dates at all.
+      - run: node packages/sdk/tools/gen-docs-pages.mjs --check
+      # Every internal /docs link in the built site must resolve. The site
+      # shipped 27 dead links once, so this is a gate rather than a spot check.
+      - run: node apps/web/scripts/check-links.mjs
       - name: Engine overhead
         run: pnpm bench:overhead
         env:

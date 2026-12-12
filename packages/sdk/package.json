@@ -1,7 +1,7 @@
 {
   "name": "@hilbras/sdk",
   "version": "5.2.3",
-  "description": "Provider-agnostic LLM client SDK \u2014 streaming, tool calling, embeddings, image generation, speech synthesis, transcription, reranking, circuit breaker, retry, reasoning normalization, cost enforcement, structured output with schema validation, type-safe tool builder, and SSRF-safe provider registration. Zero runtime dependencies.",
+  "description": "Provider-agnostic LLM client SDK — streaming, tool calling, embeddings, image generation, speech synthesis, transcription, reranking, circuit breaker, retry, reasoning normalization, cost enforcement, structured output with schema validation, type-safe tool builder, and SSRF-safe provider registration. Zero runtime dependencies.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -262,7 +262,9 @@
     "test:live": "HILBRAS_LIVE=1 vitest run tests/live --reporter=verbose",
     "gen:matrix": "node tools/gen-provider-matrix.mjs",
     "gen:providers-doc": "node tools/gen-providers-doc.mjs",
-    "check:providers-doc": "node tools/gen-providers-doc.mjs --check"
+    "check:providers-doc": "node tools/gen-providers-doc.mjs --check",
+    "gen:docs-pages": "node tools/gen-docs-pages.mjs",
+    "check:docs-pages": "node tools/gen-docs-pages.mjs --check"
   },
   "engines": {
     "node": ">=22.13.0"
