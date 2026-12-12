@@ -12,6 +12,12 @@
  * Checks, per page in `dist/`:
  *   - `href` starting with `/` resolves to a file or a directory index
  *   - `#anchor` links whose target heading exists on the same page
+ *   - every referenced `/_astro/*.css` and `/_astro/*.js` file exists
+ *
+ * The asset check exists because a stale Astro content cache once shipped pages
+ * pointing at a hashed stylesheet the build never emitted. `href` links were all
+ * fine, so this guard passed while twelve pages had unstyled code blocks. A
+ * referenced asset is a link like any other and belongs in the same check.
  *
  * Not checked: external URLs (network, flaky), and `mailto:`/`tel:`.
  */
@@ -57,11 +63,26 @@ function resolves(urlPath) {
 const allPages = pages();
 const problems = [];
 let linkCount = 0;
+let assetCount = 0;
+const assetsSeen = new Map();
 
 for (const file of allPages) {
   const html = readFileSync(file, "utf8");
   const page = `/${relative(dist, file).replace(/index\.html$/, "").replace(/\\/g, "/")}`;
   const localSlugs = slugsIn(html);
+
+  /*
+   * Assets are collected separately from `href`s because a stylesheet lives in
+   * `<link href>` and a script in `<script src>`. Only `_astro/` is checked: it
+   * is the bundler's output, so a missing file there is always a build bug
+   * rather than a hand-authored path that might legitimately be external.
+   */
+  for (const match of html.matchAll(/(?:href|src)="(\/_astro\/[^"]+\.(?:css|js))"/g)) {
+    const asset = match[1];
+    assetCount += 1;
+    if (!assetsSeen.has(asset)) assetsSeen.set(asset, existsSync(join(dist, asset.replace(/^\//, ""))));
+    if (!assetsSeen.get(asset)) problems.push(`${page} -> ${asset} (referenced asset missing)`);
+  }
 
   for (const match of html.matchAll(/<a[^>]+href="([^"]+)"/g)) {
     const href = match[1];
@@ -89,7 +110,9 @@ for (const file of allPages) {
   }
 }
 
-console.log(`link check: ${linkCount} internal links across ${allPages.length} pages`);
+console.log(
+  `link check: ${linkCount} internal links and ${assetCount} asset references across ${allPages.length} pages`,
+);
 
 if (problems.length > 0) {
   for (const problem of problems.slice(0, 25)) console.error(`  ${problem}`);
@@ -97,4 +120,4 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
-console.log("link check: all internal links resolve");
+console.log("link check: all internal links and assets resolve");
