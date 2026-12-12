@@ -3,6 +3,8 @@ title: Hilbras documentation
 description: A zero-dependency TypeScript engine for every major LLM provider — routing, budgets, retries, circuit breaking, RBAC and an SSRF guard in one execution path.
 ---
 
+import stats from "../../../data/stats.json";
+
 Hilbras is a provider-agnostic execution engine for LLM APIs. You keep calling
 `complete()` and `stream()`; the engine decides which provider serves the call,
 what it is allowed to cost, and what happens when it fails.
@@ -33,7 +35,7 @@ const answer = await client.complete({
 
 | Concern | What it means in practice |
 |---|---|
-| **Provider registry** | 22 catalog providers, registered by id. The catalog supplies the endpoint, auth scheme, model ids, context windows and pricing. |
+| **Provider registry** | {stats.providerCount} catalog providers, registered by id. The catalog supplies the endpoint, auth scheme, model ids, context windows and pricing. |
 | **Execution policy** | Retries with capped exponential backoff, per-request timeouts, and a per-provider circuit breaker. Five presets: `production`, `fast`, `cheap`, `maximum`, `balanced`. |
 | **Budgets** | A request reserves its worst-case cost *before* the provider is called. An unpriced model cannot run under a budget — it fails closed rather than running free. |
 | **Fallbacks** | A fallback runs only if the model is declared by its provider and priced by the tracker. |
