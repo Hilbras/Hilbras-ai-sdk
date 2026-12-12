@@ -4,6 +4,16 @@ Status: **complete** (2026-12-12) — all nine work items merged as #162
 Scope: every public page on `sdk.hilbras.com`, plus the SEO layer underneath it.
 Baseline: 10 pages, Lighthouse SEO 1.00, 0 of 28 providers live-verified.
 
+Follow-up (2026-12-12, #164 + #165): the visual layer was still stock Starlight,
+so the docs gained a real Expressive Code config (`apps/web/ec.config.mjs`) and a
+structure pass on top of the tokens. The same work uncovered a build bug that had
+already shipped: Astro's content cache pins content-hashed asset filenames into
+page HTML, so 12 of 17 pages referenced a stylesheet the build never emitted and
+rendered with no code-block styling at all. `scripts/clear-content-cache.mjs` now
+runs before every build, and `check-links.mjs` verifies referenced `_astro`
+assets exist — it previously checked only page `href`s, which is why the guard
+stayed green on a site whose code blocks had no styling.
+
 This plan covers the two approved decisions:
 
 - changelog and error pages are **generated from source** with a CI staleness check;
