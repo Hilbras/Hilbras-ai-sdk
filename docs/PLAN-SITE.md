@@ -1,6 +1,6 @@
 # Site & docs upgrade — full plan
 
-Status: **in progress** (2026-12-12)
+Status: **complete** (2026-12-12) — all nine work items merged as #162
 Scope: every public page on `sdk.hilbras.com`, plus the SEO layer underneath it.
 Baseline: 10 pages, Lighthouse SEO 1.00, 0 of 28 providers live-verified.
 
